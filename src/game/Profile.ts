@@ -1,26 +1,14 @@
 import type { Mission, Stat } from './Booklet';
 
-export type ItemKind = 'beanie' | 'gear' | 'rescue';
+import { defaultGear, GEAR, gearItem, SLOTS, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
 
-export interface ShopItem {
-  id: string;
-  kind: ItemKind;
-  price: number;
-  /** Couleur du bonnet ou des skis / de la planche ; null = celle d'origine. */
-  color: number | null;
-}
+export const RESCUE_PRICE = 250;
+/** Échange de gemmes contre des flocons, pour qui en a trop. */
+export const SWAP_GEMS = 10;
+export const SWAP_FLAKES = 1000;
 
-export const ITEMS: ShopItem[] = [
-  { id: 'beanie-red', kind: 'beanie', price: 0, color: 0xc62828 },
-  { id: 'beanie-green', kind: 'beanie', price: 150, color: 0x2e7d32 },
-  { id: 'beanie-blue', kind: 'beanie', price: 150, color: 0x1d5fd1 },
-  { id: 'beanie-gold', kind: 'beanie', price: 600, color: 0xe0a800 },
-  { id: 'gear-classic', kind: 'gear', price: 0, color: null },
-  { id: 'gear-ice', kind: 'gear', price: 300, color: 0x6fd3ff },
-  { id: 'gear-candy', kind: 'gear', price: 300, color: 0xff5aa5 },
-  { id: 'gear-gold', kind: 'gear', price: 800, color: 0xf2c230 },
-  { id: 'rescue', kind: 'rescue', price: 250, color: null },
-];
+/** Cotes publiques du cadeau mystère (affichées, comme l'exige l'App Store pour les tirages). */
+export const GIFT_ODDS = { item: 0.12, gems: 0.08, rescue: 0.2, flakes: 0.6 } as const;
 
 /** Défis tirés selon la date : tout le monde a le même ce jour-là. */
 const DAILY: Mission[] = [
@@ -33,6 +21,7 @@ const DAILY: Mission[] = [
   { stat: 'boosts', goal: 2, scope: 'run' },
 ];
 export const DAILY_REWARD = 300;
+export const DAILY_GEMS = 2;
 
 /** Bonus améliorables : chaque niveau allonge leur durée. */
 export type Power = 'magnet' | 'sleigh' | 'boots' | 'double';
@@ -43,13 +32,13 @@ export const MAX_UPGRADE = UPGRADE_COSTS.length;
 export const HEADSTART_PRICE = 400;
 export const GIFT_PRICE = 750;
 
-export type Reward = { kind: 'flakes'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
+export type Reward = { kind: 'flakes'; n: number } | { kind: 'gems'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
 
 interface ProfileData {
   bank: number;
+  gems: number;
   owned: string[];
-  beanie: string;
-  gear: string;
+  equip: Record<Slot, string>;
   rescues: number;
   daily: { day: string; done: boolean };
   rider: string;
@@ -67,9 +56,9 @@ export const today = () => {
 
 const fresh = (): ProfileData => ({
   bank: 0,
-  owned: ['beanie-red', 'gear-classic'],
-  beanie: 'beanie-red',
-  gear: 'gear-classic',
+  gems: 0,
+  owned: SLOTS.map((slot) => defaultGear(slot).id),
+  equip: Object.fromEntries(SLOTS.map((slot) => [slot, defaultGear(slot).id])) as Record<Slot, string>,
   rescues: 0,
   daily: { day: today(), done: false },
   rider: 'alex',
@@ -84,7 +73,11 @@ function load(): ProfileData {
     if (raw) {
       const saved = JSON.parse(raw);
       const base = fresh();
-      return { ...base, ...saved, upgrades: { ...base.upgrades, ...saved.upgrades } };
+      const data: ProfileData = { ...base, ...saved, upgrades: { ...base.upgrades, ...saved.upgrades }, equip: { ...base.equip, ...saved.equip } };
+      // Anciennes sauvegardes : bonnet équipé à part, catalogue sans emplacements.
+      if (typeof saved.beanie === 'string' && gearItem(saved.beanie)) data.equip.beanie = saved.beanie;
+      data.owned = [...new Set([...base.owned, ...(saved.owned ?? [])])].filter((id) => gearItem(id));
+      return data;
     }
   } catch {}
   return fresh();
@@ -102,41 +95,64 @@ export class Profile {
     return this.data.rescues;
   }
 
+  get gems() {
+    return this.data.gems;
+  }
+
   owns(id: string) {
     return this.data.owned.includes(id);
   }
 
-  equipped(kind: 'beanie' | 'gear') {
-    return kind === 'beanie' ? this.data.beanie : this.data.gear;
+  equipped(slot: Slot): GearItem {
+    return gearItem(this.data.equip[slot]) ?? defaultGear(slot);
   }
 
-  color(kind: 'beanie' | 'gear') {
-    return ITEMS.find((i) => i.id === this.equipped(kind))?.color ?? null;
+  /** Bonus cumulés de l'équipement porté ; skis ou planche selon la discipline. */
+  bonus(discipline: 'ski' | 'board'): Required<Bonus> {
+    const total: Required<Bonus> = { score: 0, flakes: 0, agility: 0, tricks: 0, clarity: 0 };
+    for (const slot of SLOTS) {
+      if ((slot === 'skis' && discipline !== 'ski') || (slot === 'board' && discipline !== 'board')) continue;
+      for (const [k, v] of Object.entries(this.equipped(slot).bonus)) total[k as BonusStat] += v ?? 0;
+    }
+    return total;
   }
 
-  /** Achète (ou équipe si déjà possédé). Renvoie false si pas assez de flocons. */
-  buy(id: string) {
-    const item = ITEMS.find((i) => i.id === id);
+  /** Achète (si besoin) puis équipe. */
+  buyGear(id: string) {
+    const item = gearItem(id);
     if (!item) return false;
-    if (item.kind !== 'rescue' && this.owns(id)) {
-      this.equip(item);
-      return true;
-    }
-    if (this.data.bank < item.price) return false;
-    this.data.bank -= item.price;
-    if (item.kind === 'rescue') this.data.rescues++;
-    else {
+    if (!this.owns(id)) {
+      const wallet = item.currency === 'gems' ? this.data.gems : this.data.bank;
+      if (wallet < item.price) return false;
+      if (item.currency === 'gems') this.data.gems -= item.price;
+      else this.data.bank -= item.price;
       this.data.owned.push(id);
-      this.equip(item);
     }
+    this.data.equip[item.slot] = id;
     this.save();
     return true;
   }
 
-  private equip(item: ShopItem) {
-    if (item.kind === 'beanie') this.data.beanie = item.id;
-    if (item.kind === 'gear') this.data.gear = item.id;
+  buyRescue() {
+    if (this.data.bank < RESCUE_PRICE) return false;
+    this.data.bank -= RESCUE_PRICE;
+    this.data.rescues++;
     this.save();
+    return true;
+  }
+
+  earnGems(n: number) {
+    if (n <= 0) return;
+    this.data.gems += n;
+    this.save();
+  }
+
+  swapGems() {
+    if (this.data.gems < SWAP_GEMS) return false;
+    this.data.gems -= SWAP_GEMS;
+    this.data.bank += SWAP_FLAKES;
+    this.save();
+    return true;
   }
 
   get rider() {
@@ -205,16 +221,19 @@ export class Profile {
     return true;
   }
 
-  /** Tire et crédite le contenu d'un cadeau mystère. */
+  /** Tire et crédite le contenu d'un cadeau mystère, selon GIFT_ODDS. */
   openGift(): Reward {
     const r = Math.random();
-    const locked = ITEMS.filter((i) => i.kind !== 'rescue' && !this.owns(i.id));
+    const locked = GEAR.filter((g) => g.currency === 'flakes' && g.price > 0 && !this.owns(g.id));
     let reward: Reward;
-    if (r < 0.12 && locked.length) {
+    if (r < GIFT_ODDS.item && locked.length) {
       const item = locked[Math.floor(Math.random() * locked.length)];
       this.data.owned.push(item.id);
       reward = { kind: 'item', id: item.id };
-    } else if (r < 0.34) {
+    } else if (r < GIFT_ODDS.item + GIFT_ODDS.gems) {
+      this.data.gems += 5;
+      reward = { kind: 'gems', n: 5 };
+    } else if (r < GIFT_ODDS.item + GIFT_ODDS.gems + GIFT_ODDS.rescue) {
       this.data.rescues++;
       reward = { kind: 'rescue' };
     } else {
@@ -259,6 +278,7 @@ export class Profile {
     if (this.dailyRun < this.daily.goal) return false;
     this.data.daily.done = true;
     this.data.bank += DAILY_REWARD;
+    this.data.gems += DAILY_GEMS;
     this.save();
     return true;
   }

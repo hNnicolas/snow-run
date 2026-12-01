@@ -85,8 +85,9 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **Shop**: golden flakes are the currency.
   - **Riders**: Alex and Mia, then Nina, Bjorn, Lily and Rudy to unlock, each on skis or a snowboard.
   - **Upgrades**: five levels for the magnet, sleigh, spring boots and double points, each one lasting longer.
-  - **Gear**: beanies and ski or board colours.
+  - **Gear**: skis, snowboards, race suits, goggles and beanies in four rarities (Classic, Rare, Epic, Legendary). Each piece gives a bonus: score, flakes, agility (faster lane changes), trick points or visibility in heavy snow.
   - **Items**: rescue sleds, head starts (fly the start of a run in Santa's sleigh) and mystery gifts.
+  - **Gems**: the premium currency for legendary gear. Earned by playing (booklet levels, daily challenge, word of the day, mystery gifts); gem packs will come with the iOS app.
 - 360s on kickers, close calls, gifts, medals and a best score per run.
 
 ## Accessibility and comfort
@@ -104,6 +105,10 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **No allocation per frame**: instanced meshes for scenery and pickups, pools for moving objects and terrain chunks.
 - **Procedural audio**: music, snow glide (ski and snowboard each have their own sound), avalanches and effects are all synthesized live with the Web Audio API. No sound files.
 - **Procedural sky and weather**: gradient sky with sun, moon, clouds, stars and aurora, plus fog, wind and snowfall that follow the weather.
+
+## In-app purchases (iOS, planned)
+
+Purchases go through a small `StoreProvider` interface (`src/core/Store.ts`). The web build ships a store with no purchases; the iOS build (Capacitor) will plug in StoreKit with `setStore()`, using the product IDs listed in `GEM_PACKS`. Everything in the game can still be earned by playing, and mystery gift odds are shown in the shop.
 
 ## Development
 

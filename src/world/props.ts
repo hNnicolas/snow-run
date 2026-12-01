@@ -1,4 +1,5 @@
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -487,9 +488,9 @@ export function buildBeanie(color: number) {
   ]);
 }
 
-export function buildGoggles() {
+export function buildGoggles(lens = 0xffa21a) {
   return merge([
-    part(new BoxGeometry(0.34, 0.1, 0.05), 0xffa21a, [0, 0, 0]),
+    part(new BoxGeometry(0.34, 0.1, 0.05), lens, [0, 0, 0]),
     part(new BoxGeometry(0.36, 0.035, 0.36), 0x1b1b1f, [0, 0, -0.16]),
   ]);
 }
@@ -558,4 +559,32 @@ export function buildBoots() {
     part(new BoxGeometry(0.3, 0.05, 0.54), 0xf2c230, [x, 0.0, -0.06]),
   ];
   return merge([...boot(-0.18), ...boot(0.18)]);
+}
+
+
+/** Veste de course ajustée à un buste (boîte dans le repère local du torse), bande et dossard au dos. */
+export function buildVest(box: Box3, color: number, accent: number) {
+  const size = box.getSize(new Vector3());
+  const c = box.getCenter(new Vector3());
+  const w = size.x * 1.08;
+  const h = size.y * 0.86;
+  const d = size.z * 1.14;
+  const cy = c.y - size.y * 0.05;
+  const t = Math.min(w, d) * 0.04;
+  return merge([
+    part(new BoxGeometry(w, h, d), color, [c.x, cy, c.z]),
+    part(new BoxGeometry(w + t, h * 0.16, d + t), accent, [c.x, cy + h * 0.18, c.z]),
+    part(new BoxGeometry(w * 0.5, h * 0.34, t), 0xf4f6fa, [c.x, cy - h * 0.12, c.z - d / 2 - t / 2]),
+    part(new BoxGeometry(w * 0.5, h * 0.34, t), 0xf4f6fa, [c.x, cy - h * 0.12, c.z + d / 2 + t / 2]),
+  ]);
+}
+
+/** Dossard dorsal (face +z), dimensionné dans le repère du torse. */
+export function buildBackBib(span: number, color: number, accent: number) {
+  const t = span * 0.06;
+  return merge([
+    part(new BoxGeometry(span, span * 0.95, t), color, [0, 0, 0]),
+    part(new BoxGeometry(span * 1.02, span * 0.16, t * 1.2), accent, [0, span * 0.3, 0]),
+    part(new BoxGeometry(span * 0.55, span * 0.36, t * 1.4), 0xf4f6fa, [0, -span * 0.12, 0]),
+  ]);
 }

@@ -703,7 +703,7 @@ dialog.gift .btn--primary { width: 100%; }
 #dlg-shop { width: min(96vw, 640px); }
 .shop__tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
   padding: 4px;
   margin: 6px 0 10px;
@@ -712,6 +712,8 @@ dialog.gift .btn--primary { width: 100%; }
 }
 .shop__tabs [role='tab'] {
   min-height: 44px;
+  padding: 0 2px;
+  font-size: clamp(0.72rem, 2.9vw, 0.95rem);
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -784,3 +786,113 @@ dialog.gift .btn--primary { width: 100%; }
 .shop__icon--headstart::after { content: '»'; }
 .shop__icon--gift { background: linear-gradient(135deg, #c8202f 50%, #f2c230 50%); }
 .shop__icon--gift::after { content: '?'; }
+
+/* Équipement : cartes par emplacement, rareté, bonus */
+.shop__gems { margin-left: 12px; }
+.shop__gems b { color: #9fe0ff; }
+.shop__hint { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+.gear__summary {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 207, 77, 0.18), rgba(74, 182, 255, 0.12));
+  border: 1px solid rgba(255, 207, 77, 0.4);
+}
+.gear__summary h3 { margin: 0 0 4px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.gear__summary ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gear__summary li, .gear-card__bonus li {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.gear__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.gear-card {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+  padding: 8px 8px 10px;
+  border-radius: 14px;
+  border: 2px solid color-mix(in srgb, var(--rarity) 55%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rarity) 22%, #13244a), #0e1a38);
+}
+.gear-card.is-worn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 207, 77, 0.25); }
+.gear-card__rarity { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rarity); }
+.gear-card__name { font-weight: 900; }
+.gear-card__bonus { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: center; min-height: 2.6em; }
+.gear-card .shop__btn { width: 100%; }
+.gear-card__art { position: relative; width: 84px; height: 56px; display: block; }
+.gear-card__art--skis::before, .gear-card__art--skis::after {
+  content: '';
+  position: absolute;
+  left: 8px; right: 8px;
+  height: 9px;
+  border-radius: 6px 12px 12px 6px;
+  background: linear-gradient(90deg, var(--c) 70%, var(--a));
+  transform: rotate(-18deg);
+}
+.gear-card__art--skis::before { top: 18px; }
+.gear-card__art--skis::after { top: 32px; }
+.gear-card__art--board::before {
+  content: '';
+  position: absolute;
+  inset: 20px 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--c), var(--a) 50%, var(--c));
+  transform: rotate(-18deg);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+.gear-card__art--suit::before {
+  content: '';
+  position: absolute;
+  left: 18px; right: 18px; top: 4px; bottom: 2px;
+  border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(180deg, var(--a) 0 18%, var(--c) 18%);
+}
+.gear-card__art--suit::after {
+  content: '7';
+  position: absolute;
+  left: 30px; right: 30px; top: 22px; height: 22px;
+  border-radius: 3px;
+  background: #f4f6fa;
+  color: #1b1305;
+  font-weight: 900;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+.gear-card__art--goggles::before {
+  content: '';
+  position: absolute;
+  left: 4px; right: 4px; top: 24px; height: 8px;
+  background: #1b1b1f;
+  border-radius: 4px;
+}
+.gear-card__art--goggles::after {
+  content: '';
+  position: absolute;
+  left: 16px; right: 16px; top: 14px; height: 26px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff8 0 20%, var(--c) 35%);
+  border: 3px solid #1b1b1f;
+}
+.gear-card__art--beanie::before {
+  content: '';
+  position: absolute;
+  left: 18px; right: 18px; top: 10px; bottom: 8px;
+  border-radius: 40px 40px 6px 6px;
+  background: linear-gradient(180deg, var(--c) 72%, #f4f1ea 72%);
+}
+.gear-card__art--beanie::after {
+  content: '';
+  position: absolute;
+  left: 34px; top: 2px; width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #f4f1ea;
+}
+.shop__icon--gems { background: linear-gradient(135deg, #9fe0ff, #4a7dff); }
+.shop__icon--gems::after { content: '◆'; }
+.shop__icon--swap { background: #1f9d55; }
+.shop__icon--swap::after { content: '⇄'; }

@@ -168,13 +168,14 @@
       </dialog>
       <dialog id="dlg-shop" class="dialog--wide" aria-labelledby="shop-title">
         <h2 id="shop-title" data-i18n="shop.title">Ski shop</h2>
-        <p class="shop__bank"><span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b></p>
+        <p class="shop__bank"><span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b> <span class="shop__gems"><span data-i18n="shop.tab.gems">Gems</span> <b id="shop-gems">0</b></span></p>
         <p class="sr-only" id="shop-status" role="status"></p>
         <div class="shop__tabs" id="shop-tabs" role="tablist" data-i18n-label="shop.title">
           <button type="button" role="tab" id="tab-riders" data-tab="riders" aria-controls="shop-list" data-i18n="shop.tab.riders">Riders</button>
-          <button type="button" role="tab" id="tab-upgrades" data-tab="upgrades" aria-controls="shop-list" data-i18n="shop.tab.upgrades">Upgrades</button>
           <button type="button" role="tab" id="tab-gear" data-tab="gear" aria-controls="shop-list" data-i18n="shop.tab.gear">Gear</button>
+          <button type="button" role="tab" id="tab-upgrades" data-tab="upgrades" aria-controls="shop-list" data-i18n="shop.tab.upgrades">Upgrades</button>
           <button type="button" role="tab" id="tab-items" data-tab="items" aria-controls="shop-list" data-i18n="shop.tab.items">Items</button>
+          <button type="button" role="tab" id="tab-gems" data-tab="gems" aria-controls="shop-list" data-i18n="shop.tab.gems">Gems</button>
         </div>
         <div id="shop-list" class="shop" role="tabpanel" tabindex="0"></div>
         <div class="actions">

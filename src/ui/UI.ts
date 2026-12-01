@@ -4,22 +4,28 @@ import { applyI18n, fmt, getLang, t, type Key } from './i18n';
 import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
 import {
   DAILY_REWARD,
+  GIFT_ODDS,
   GIFT_PRICE,
   HEADSTART_PRICE,
-  ITEMS,
   MAX_UPGRADE,
   POWER_STEP,
   profile,
+  RESCUE_PRICE,
+  SWAP_FLAKES,
+  SWAP_GEMS,
   UPGRADE_COSTS,
-  type ItemKind,
   type Power,
   type Reward,
 } from '../game/Profile';
 import { RIDERS } from '../game/Riders';
+import { GEAR, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
+import { GEM_PACKS, store } from '../core/Store';
 
 const POWERS: Power[] = ['magnet', 'sleigh', 'boots', 'double'];
-type ShopTab = 'riders' | 'upgrades' | 'gear' | 'items';
-const SHOP_TABS: ShopTab[] = ['riders', 'upgrades', 'gear', 'items'];
+type ShopTab = 'riders' | 'gear' | 'upgrades' | 'items' | 'gems';
+const SHOP_TABS: ShopTab[] = ['riders', 'gear', 'upgrades', 'items', 'gems'];
+const GEAR_SLOTS: Slot[] = ['skis', 'board', 'suit', 'goggles', 'beanie'];
+const BONUS_STATS: BonusStat[] = ['score', 'flakes', 'agility', 'tricks', 'clarity'];
 
 export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
 
@@ -58,6 +64,8 @@ export interface UIHandlers {
   chooseRider: (id: string) => Promise<boolean>;
   upgrade: (p: Power) => boolean;
   buyItem: (id: 'rescue' | 'headstart' | 'gift') => boolean;
+  swapGems: () => boolean;
+  buyPack: (id: string) => Promise<boolean>;
   headstart: () => void;
 }
 
@@ -124,7 +132,7 @@ export class UI {
       let name = '';
       let selector = '';
       if (d.item) {
-        name = t(`item.${d.item}` as Key);
+        name = t(`gear.${d.item}` as Key);
         ok = h.buy(d.item);
         selector = `[data-item="${d.item}"]`;
       } else if (d.rider) {
@@ -136,6 +144,14 @@ export class UI {
         name = t(`power.${d.upgrade}.name` as Key);
         ok = h.upgrade(d.upgrade as Power);
         selector = `[data-upgrade="${d.upgrade}"]`;
+      } else if (d.swap) {
+        name = t('shop.tab.gems');
+        ok = h.swapGems();
+        selector = '[data-swap]';
+      } else if (d.pack) {
+        name = t('shop.tab.gems');
+        ok = await h.buyPack(d.pack);
+        selector = `[data-pack="${d.pack}"]`;
       } else if (d.consumable) {
         name = t(`item.${d.consumable}` as Key);
         ok = h.buyItem(d.consumable as 'rescue' | 'headstart' | 'gift');
@@ -421,7 +437,13 @@ export class UI {
         box.classList.add('is-open');
         audioCue();
         $('gift-reward').textContent =
-          r.kind === 'flakes' ? fmt('gift.flakes', { n: r.n }) : r.kind === 'rescue' ? t('gift.rescue') : fmt('gift.item', { item: t(`item.${r.id}` as Key) });
+          r.kind === 'flakes'
+            ? fmt('gift.flakes', { n: r.n })
+            : r.kind === 'gems'
+              ? fmt('gift.gems', { n: r.n })
+              : r.kind === 'rescue'
+                ? t('gift.rescue')
+                : fmt('gift.item', { item: t(`gear.${r.id}` as Key) });
         btn.textContent = t(left > 0 ? 'gift.next' : 'gift.done');
         return;
       }
@@ -498,6 +520,7 @@ export class UI {
 
   private renderShop() {
     $('shop-bank').textContent = profile.bank.toLocaleString('en');
+    $('shop-gems').textContent = profile.gems.toLocaleString('en');
     const panel = $('shop-list');
     document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((tab) => {
       const on = tab.dataset.tab === this.shopTab;
@@ -542,7 +565,7 @@ export class UI {
     }
     if (this.shopTab === 'items') {
       const items: { id: 'rescue' | 'headstart' | 'gift'; cost: number; stock: number | null }[] = [
-        { id: 'rescue', cost: ITEMS.find((i) => i.id === 'rescue')!.price, stock: profile.rescues },
+        { id: 'rescue', cost: RESCUE_PRICE, stock: profile.rescues },
         { id: 'headstart', cost: HEADSTART_PRICE, stock: profile.headstarts },
         { id: 'gift', cost: GIFT_PRICE, stock: null },
       ];
@@ -551,30 +574,68 @@ export class UI {
         const label = price(it.cost);
         return `<li class="shop__item">
           <span class="shop__icon shop__icon--${it.id}" aria-hidden="true"></span>
-          <span class="shop__name">${name}<span class="shop__desc">${t(`item.${it.id}.desc` as Key)}${it.stock === null ? '' : ` ${fmt('shop.owned', { n: it.stock })}`}</span></span>
+          <span class="shop__name">${name}<span class="shop__desc">${t(`item.${it.id}.desc` as Key)}${it.stock === null ? '' : ` ${fmt('shop.owned', { n: it.stock })}`}${it.id === 'gift' ? ` ${giftOdds()}` : ''}</span></span>
           <button type="button" class="btn shop__btn" data-consumable="${it.id}" aria-label="${name}: ${label}">${label}</button>
         </li>`;
       }).join('')}</ul>`;
       return;
     }
-    const groups: ItemKind[] = ['beanie', 'gear'];
-    panel.innerHTML = groups.map((kind) => {
-      const items = ITEMS.filter((i) => i.kind === kind).map((item) => {
-        const name = t(`item.${item.id}` as Key);
-        const owned = item.kind !== 'rescue' && profile.owns(item.id);
-        const worn = item.kind !== 'rescue' && profile.equipped(item.kind) === item.id;
-        const label = worn ? t('shop.worn') : owned ? t('shop.wear') : profile.bank >= item.price ? fmt('shop.buy', { n: item.price }) : fmt('shop.need', { n: item.price });
-        const swatch = item.color === null ? (item.kind === 'gear' ? '#d8282f' : '#c8202f') : `#${item.color.toString(16).padStart(6, '0')}`;
-        const extra = item.kind === 'beanie' ? `<span class="shop__desc">${t('shop.beanieNote')}</span>` : '';
-        return `<li class="shop__item${worn ? ' is-worn' : ''}">
-          <span class="shop__swatch" style="background:${swatch}" aria-hidden="true"></span>
-          <span class="shop__name">${name}${extra}</span>
-          <button type="button" class="btn shop__btn" data-item="${item.id}" ${worn ? 'aria-pressed="true"' : item.kind !== 'rescue' ? 'aria-pressed="false"' : ''} aria-label="${name}: ${label}">${label}</button>
+    if (this.shopTab === 'gems') {
+      const packs = GEM_PACKS.map((pk) => {
+        const cost = store.available ? store.price(pk.id) : null;
+        const label = cost ?? t('shop.gems.soon');
+        return `<li class="shop__item">
+          <span class="shop__icon shop__icon--gems" aria-hidden="true"></span>
+          <span class="shop__name">${fmt('shop.gems.pack', { n: pk.gems })}${pk.extra ? `<span class="shop__desc">${fmt('shop.gems.extra', { n: pk.extra })}</span>` : ''}</span>
+          <button type="button" class="btn shop__btn" data-pack="${pk.id}" ${store.available ? '' : 'disabled'} aria-label="${fmt('shop.gems.pack', { n: pk.gems })}: ${label}">${label}</button>
         </li>`;
       }).join('');
-      return `<section class="shop__group"><h3>${t(`shop.${kind}` as Key)}</h3><ul class="shop__list">${items}</ul></section>`;
-    }).join('');
+      const swap = profile.gems >= SWAP_GEMS ? fmt('shop.gems.swapBtn', { n: SWAP_GEMS }) : fmt('shop.gems.need', { n: SWAP_GEMS });
+      panel.innerHTML = `<p class="shop__hint">${t('shop.gems.earn')}</p>
+        <ul class="shop__list">
+          <li class="shop__item">
+            <span class="shop__icon shop__icon--swap" aria-hidden="true"></span>
+            <span class="shop__name">${fmt('shop.gems.swap', { gems: SWAP_GEMS, flakes: SWAP_FLAKES.toLocaleString('en') })}</span>
+            <button type="button" class="btn shop__btn" data-swap="1" aria-label="${fmt('shop.gems.swap', { gems: SWAP_GEMS, flakes: SWAP_FLAKES })}: ${swap}">${swap}</button>
+          </li>
+          ${packs}
+        </ul>
+        ${store.available ? '' : `<p class="shop__hint">${t('shop.gems.web')}</p>`}`;
+      return;
+    }
+    // Équipement : résumé des bonus actifs, puis chaque emplacement.
+    const total = profile.bonus(this.discipline());
+    const active = BONUS_STATS.filter((k) => total[k] > 0).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round(total[k] * 100) })}</li>`);
+    panel.innerHTML = `<div class="gear__summary"><h3>${t('gear.yourBonus')}</h3><ul>${active.join('') || `<li>${t('gear.noBonus')}</li>`}</ul></div>` +
+      GEAR_SLOTS.map((slot) => {
+        const cards = GEAR.filter((g) => g.slot === slot).map((g) => this.gearCard(g)).join('');
+        return `<section class="shop__group"><h3>${t(`slot.${slot}` as Key)}</h3><ul class="gear__grid">${cards}</ul></section>`;
+      }).join('');
   }
+
+  private discipline(): 'ski' | 'board' {
+    return this.selectedRider();
+  }
+
+  private gearCard(g: GearItem) {
+    const name = t(`gear.${g.id}` as Key);
+    const owned = profile.owns(g.id);
+    const worn = profile.equipped(g.slot).id === g.id;
+    const wallet = g.currency === 'gems' ? profile.gems : profile.bank;
+    const cost = g.currency === 'gems' ? fmt('shop.gemsPrice', { n: g.price }) : g.price.toLocaleString('en');
+    const label = worn ? t('shop.worn') : owned ? t('shop.wear') : wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
+    const bonus = BONUS_STATS.filter((k) => g.bonus[k]).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round((g.bonus[k] ?? 0) * 100) })}</li>`).join('');
+    const swatch = `#${g.color.toString(16).padStart(6, '0')}`;
+    const accent = g.accent ? `#${g.accent.toString(16).padStart(6, '0')}` : swatch;
+    return `<li class="gear-card${worn ? ' is-worn' : ''}" style="--rarity:${RARITY_COLOR[g.rarity]}">
+      <span class="gear-card__art gear-card__art--${g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>
+      <span class="gear-card__rarity">${t(`rarity.${g.rarity}` as Key)}</span>
+      <span class="gear-card__name">${name}</span>
+      <ul class="gear-card__bonus">${bonus || `<li>${t('gear.cosmetic')}</li>`}</ul>
+      <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" aria-label="${name}: ${label}">${label}</button>
+    </li>`;
+  }
+
 
   /** Toast libre ; « big » pour les passages de niveau du carnet. */
   toastText(text: string, big = false) {
@@ -672,6 +733,10 @@ export class UI {
     if (d.open) d.close();
   }
 }
+
+/** Cotes du cadeau mystère, affichées en clair. */
+const giftOdds = () =>
+  fmt('gift.odds', { item: Math.round(GIFT_ODDS.item * 100), gems: Math.round(GIFT_ODDS.gems * 100), rescue: Math.round(GIFT_ODDS.rescue * 100), flakes: Math.round(GIFT_ODDS.flakes * 100) });
 
 const giftsLeft = (n: number) => (n > 1 ? fmt('gift.left', { n }) : n === 1 ? t('gift.leftOne') : '');
 

@@ -62,6 +62,8 @@ export class World {
   private quality: QualityProfile;
   softLights = false;
   relaxed = false;
+  /** Bonus de visibilité des masques (0..1). */
+  clarity = 0;
   /** Météo tirée au sort pendant une descente ; null hors course (valeurs du parcours). */
   private weather: { level: WeatherLevel; target: number; value: number; timer: number; cover: number; coverTarget: number; wind: number } | null = null;
 
@@ -195,7 +197,8 @@ export class World {
     const w = this.def.weather;
     const a = this.ambiance;
     const snow = this.weather ? this.weather.value : lerp(w.snow[0], w.snow[1], progress);
-    const fogK = lerp(w.fog[0], w.fog[1], progress) * (this.weather ? lerp(1.15, 0.4, snow) : 1);
+    // Masques de qualité : la brume recule (visibilité accrue par neige et blizzard).
+    const fogK = lerp(w.fog[0], w.fog[1], progress) * (this.weather ? lerp(1.15, 0.4, snow) : 1) * (1 + this.clarity * 0.8);
     this.fog.near = a.fogNear * fogK;
     this.fog.far = Math.min(a.fogFar * fogK, this.quality.viewDistance);
     const gust = w.wind * (this.weather ? (0.5 + snow * 1.1) * this.weather.wind : 1);

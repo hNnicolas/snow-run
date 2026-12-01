@@ -1,5 +1,6 @@
 import { Color, Group, Mesh, Vector3 } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
+import { store } from '../core/Store';
 import { curveTree } from '../world/CurvedWorld';
 import { audio } from '../audio/Audio';
 import type { Engine } from '../core/Engine';
@@ -30,6 +31,8 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 
 const PLAYER_HALF_W = 0.45;
+const LEVEL_GEMS = 5;
+const WORD_GEMS = 3;
 const RESCUE_TIME = 3;
 const SAVE_COSTS = [1, 2];
 const PLAYER_HALF_L = 0.55;
@@ -82,6 +85,8 @@ export class Game {
   private banked = false;
   private lastDt = 1 / 60;
   private headstartWindow = 0;
+  /** Bonus de l'équipement porté (boutique). */
+  private bonus = profile.bonus('ski');
 
   constructor(private engine: Engine) {
     this.world = new World(engine.scene, engine.quality);
@@ -122,7 +127,7 @@ export class Game {
       settingsChange: (k, v) => settings.set(k, v),
       headstart: () => this.useHeadstart(),
       buy: (id) => {
-        const ok = profile.buy(id);
+        const ok = profile.buyGear(id);
         if (ok) {
           audio.present();
           this.spawnPlayer();
@@ -142,8 +147,18 @@ export class Game {
         if (ok) audio.star();
         return ok;
       },
+      swapGems: () => {
+        const ok = profile.swapGems();
+        if (ok) audio.present();
+        return ok;
+      },
+      buyPack: async (id) => {
+        const gems = await store.buy(id);
+        profile.earnGems(gems);
+        return gems > 0;
+      },
       buyItem: (id) => {
-        const ok = id === 'rescue' ? profile.buy('rescue') : profile.buyConsumable(id);
+        const ok = id === 'rescue' ? profile.buyRescue() : profile.buyConsumable(id);
         if (!ok) return false;
         audio.present();
         if (id === 'gift') this.ui.openGifts(1, () => profile.openGift(), () => this.ui.refreshShop());
@@ -161,6 +176,7 @@ export class Game {
       },
       levelUp: (level, mult) => {
         this.gifts++;
+        profile.earnGems(LEVEL_GEMS);
         audio.star();
         this.ui.levelUp(level, mult);
       },
@@ -259,7 +275,15 @@ export class Game {
       prev.rig.dispose();
       this.trail.mesh.removeFromParent();
     }
-    this.player = new Player(this.world.track, model, this.discipline, profile.color('beanie') ?? def.beanie, profile.color('gear'));
+    const suit = profile.equipped('suit');
+    const gear = profile.equipped(this.discipline === 'ski' ? 'skis' : 'board');
+    this.player = new Player(this.world.track, model, this.discipline, profile.equipped('beanie').color ?? def.beanie, gear.color, {
+      suit: suit.price > 0 ? { color: suit.color, accent: suit.accent ?? 0xffffff } : null,
+      lens: profile.equipped('goggles').color,
+    });
+    this.bonus = profile.bonus(this.discipline);
+    this.player.agility = 1 + this.bonus.agility;
+    this.world.clarity = this.bonus.clarity;
     this.player.events = {
       jump: () => {
         audio.jump();
@@ -495,7 +519,7 @@ export class Game {
     if (spin >= Math.PI * 1.9) {
       this.tricks++;
       this.stat('tricks');
-      this.addScore(300, 'toast.trick');
+      this.addScore(Math.round(300 * (1 + this.bonus.tricks)), 'toast.trick');
     } else if (air > 1.0) {
       this.addScore(100, 'toast.air');
     }
@@ -885,7 +909,7 @@ export class Game {
     booklet.save();
     if (this.banked || this.state === 'menu') return;
     this.banked = true;
-    profile.deposit(this.flakes);
+    profile.deposit(Math.round(this.flakes * (1 + this.bonus.flakes)));
   }
 
   /** « Save me » : la luge de secours remet le joueur en piste, invulnérable un instant. */
@@ -998,6 +1022,7 @@ export class Game {
     this.burstAt(this.tmpAt.set(p.position.x, p.position.y + 1.8, p.position.z - 0.5), 30, this.fxColor.setHex(0xff4a3d), true);
     if (complete) {
       audio.victory();
+      profile.earnGems(WORD_GEMS);
       this.ui.wordDone(this.points(2500));
     } else this.ui.letterFound(letter);
   }
@@ -1041,7 +1066,7 @@ export class Game {
 
   /** Ajoute des points multipliés par le carnet ; renvoie le gain réel. */
   private points(n: number) {
-    const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1);
+    const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1) * (1 + this.bonus.score);
     this.score += gain;
     this.stat('score', gain);
     return Math.round(gain);

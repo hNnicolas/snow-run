@@ -3,7 +3,7 @@ import { surfaceY, type RampFrame } from './Ramps';
 import type { Track } from '../world/Track';
 import { LANE_WIDTH } from '../world/Track';
 import { clamp, damp, lerp } from '../util/math';
-import { Rig, type Discipline, type RiderModel } from './Rig';
+import { Rig, type Discipline, type Outfit, type RiderModel } from './Rig';
 import type { CharacterName } from '../core/Assets';
 
 export const GRAVITY = 30;
@@ -76,6 +76,8 @@ export class Player {
   private flyTimer = 0;
   /** Bottes à ressort : multiplie la poussée du saut. */
   jumpScale = 1;
+  /** Skis agiles : ressort latéral plus raide, couloir rejoint plus vite. */
+  agility = 1;
   /** En l'air après une bosse : on reste près de la neige et on peut encore sauter. */
   private crestAir = false;
   private lastGroundV = 0;
@@ -92,8 +94,8 @@ export class Player {
   heading = 0;
   pitch = 0;
 
-  constructor(private track: Track, character: CharacterName | RiderModel, discipline: Discipline, beanie: number | null, gear: number | null = null) {
-    this.rig = new Rig(character, discipline, beanie, true, gear);
+  constructor(private track: Track, character: CharacterName | RiderModel, discipline: Discipline, beanie: number | null, gear: number | null = null, outfit: Outfit = {}) {
+    this.rig = new Rig(character, discipline, beanie, true, gear, outfit);
     this.reset();
   }
 
@@ -248,7 +250,7 @@ export class Player {
     this.coyote = Math.max(0, this.coyote - dt);
 
     const targetD = this.lane * LANE_WIDTH;
-    const w = this.state === 'crash' ? 4 : LANE_STIFFNESS;
+    const w = this.state === 'crash' ? 4 : LANE_STIFFNESS * this.agility;
     this.lateralV += (w * w * (targetD - this.d) - 2 * w * this.lateralV) * dt;
     this.d += this.lateralV * dt;
 
