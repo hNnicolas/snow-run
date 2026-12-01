@@ -87,7 +87,7 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
   - **Upgrades**: five levels for the magnet, sleigh, spring boots and double points, each one lasting longer.
   - **Gear**: skis, snowboards, race suits, goggles and beanies in four rarities (Classic, Rare, Epic, Legendary). Each piece gives a bonus: score, flakes, agility (faster lane changes), trick points or visibility in heavy snow.
   - **Items**: rescue sleds, head starts (fly the start of a run in Santa's sleigh) and mystery gifts.
-  - **Gems**: the premium currency for legendary gear. Earned by playing (booklet levels, daily challenge, word of the day, mystery gifts); gem packs will come with the iOS app.
+  - **Gems**: the premium currency for legendary gear. Earned by playing (booklet levels, daily challenge, word of the day, mystery gifts); gem packs are planned for the iOS app.
 - 360s on kickers, close calls, gifts, medals and a best score per run.
 
 ## Accessibility and comfort

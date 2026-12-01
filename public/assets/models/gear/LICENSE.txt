@@ -1,0 +1,6 @@
+snowboard.glb : "Snowboard" by Geldvillager — https://poly.pizza/m/sMbO7OqgNX
+goggles.glb   : "Ski Goggles" by iPoly3D — https://poly.pizza/m/4YCjSY3U6H
+jacket.glb    : "Jacket" by Polygonal Mind — https://poly.pizza/m/eeKk3ObCbf (texture removed, recoloured in code)
+
+License: CC0 1.0 Universal (public domain)
+https://creativecommons.org/publicdomain/zero/1.0/

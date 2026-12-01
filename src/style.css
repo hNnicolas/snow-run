@@ -757,7 +757,6 @@ dialog.gift .btn--primary { width: 100%; }
 }
 .rider-card.is-locked img { filter: saturate(0.35) brightness(0.8); }
 .rider-card__name { font-weight: 900; font-size: 1.05rem; }
-.rider-card__tag { font-size: 0.75rem; color: var(--muted); min-height: 2.2em; line-height: 1.1; }
 .rider-card .shop__btn { width: 100%; }
 .shop__item--upgrade .shop__name { gap: 3px; }
 .shop__pips { display: flex; gap: 4px; }
@@ -896,3 +895,10 @@ dialog.gift .btn--primary { width: 100%; }
 .shop__icon--gems::after { content: '◆'; }
 .shop__icon--swap { background: #1f9d55; }
 .shop__icon--swap::after { content: '⇄'; }
+.gear-card__img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rarity) 35%, #e9f1fb), color-mix(in srgb, var(--rarity) 20%, #1d3466) 72%);
+}
+.gear-card__bonus:empty { display: none; }

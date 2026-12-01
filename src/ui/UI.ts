@@ -20,6 +20,7 @@ import {
 import { RIDERS } from '../game/Riders';
 import { GEAR, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
 import { GEM_PACKS, store } from '../core/Store';
+import { gearPreview } from './GearPreview';
 
 const POWERS: Power[] = ['magnet', 'sleigh', 'boots', 'double'];
 type ShopTab = 'riders' | 'gear' | 'upgrades' | 'items' | 'gems';
@@ -518,7 +519,7 @@ export class UI {
     if ($<HTMLDialogElement>('dlg-shop').open) this.renderShop();
   }
 
-  private renderShop() {
+  private renderShop(): void {
     $('shop-bank').textContent = profile.bank.toLocaleString('en');
     $('shop-gems').textContent = profile.gems.toLocaleString('en');
     const panel = $('shop-list');
@@ -539,7 +540,6 @@ export class UI {
         return `<li class="rider-card${current ? ' is-current' : ''}${owned ? '' : ' is-locked'}">
           <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.jpg" alt="" width="160" height="200" loading="lazy" decoding="async" />
           <span class="rider-card__name">${name}</span>
-          <span class="rider-card__tag">${t(`rider.${r.id}.tag` as Key)}</span>
           <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}: ${label}">${label}</button>
         </li>`;
       }).join('')}</ul>`;
@@ -581,32 +581,33 @@ export class UI {
       return;
     }
     if (this.shopTab === 'gems') {
-      const packs = GEM_PACKS.map((pk) => {
-        const cost = store.available ? store.price(pk.id) : null;
-        const label = cost ?? t('shop.gems.soon');
-        return `<li class="shop__item">
+      const packs = store.available
+        ? GEM_PACKS.map((pk) => {
+            const label = store.price(pk.id) ?? '';
+            return `<li class="shop__item">
           <span class="shop__icon shop__icon--gems" aria-hidden="true"></span>
           <span class="shop__name">${fmt('shop.gems.pack', { n: pk.gems })}${pk.extra ? `<span class="shop__desc">${fmt('shop.gems.extra', { n: pk.extra })}</span>` : ''}</span>
-          <button type="button" class="btn shop__btn" data-pack="${pk.id}" ${store.available ? '' : 'disabled'} aria-label="${fmt('shop.gems.pack', { n: pk.gems })}: ${label}">${label}</button>
+          <button type="button" class="btn shop__btn" data-pack="${pk.id}" aria-label="${fmt('shop.gems.pack', { n: pk.gems })}: ${label}">${label}</button>
         </li>`;
-      }).join('');
+          }).join('')
+        : '';
       const swap = profile.gems >= SWAP_GEMS ? fmt('shop.gems.swapBtn', { n: SWAP_GEMS }) : fmt('shop.gems.need', { n: SWAP_GEMS });
-      panel.innerHTML = `<p class="shop__hint">${t('shop.gems.earn')}</p>
-        <ul class="shop__list">
+      panel.innerHTML = `<ul class="shop__list">
           <li class="shop__item">
             <span class="shop__icon shop__icon--swap" aria-hidden="true"></span>
             <span class="shop__name">${fmt('shop.gems.swap', { gems: SWAP_GEMS, flakes: SWAP_FLAKES.toLocaleString('en') })}</span>
             <button type="button" class="btn shop__btn" data-swap="1" aria-label="${fmt('shop.gems.swap', { gems: SWAP_GEMS, flakes: SWAP_FLAKES })}: ${swap}">${swap}</button>
           </li>
           ${packs}
-        </ul>
-        ${store.available ? '' : `<p class="shop__hint">${t('shop.gems.web')}</p>`}`;
+        </ul>`;
       return;
     }
-    // Équipement : résumé des bonus actifs, puis chaque emplacement.
+    // Équipement : vignettes 3D chargées à la première ouverture, puis rendu de l'onglet.
+    if (!gearPreview.ready) void gearPreview.load().then(() => gearPreview.renderAll(GEAR) && this.refreshShop());
+    else gearPreview.renderAll(GEAR);
     const total = profile.bonus(this.discipline());
     const active = BONUS_STATS.filter((k) => total[k] > 0).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round(total[k] * 100) })}</li>`);
-    panel.innerHTML = `<div class="gear__summary"><h3>${t('gear.yourBonus')}</h3><ul>${active.join('') || `<li>${t('gear.noBonus')}</li>`}</ul></div>` +
+    panel.innerHTML = (active.length ? `<div class="gear__summary"><h3>${t('gear.yourBonus')}</h3><ul>${active.join('')}</ul></div>` : '') +
       GEAR_SLOTS.map((slot) => {
         const cards = GEAR.filter((g) => g.slot === slot).map((g) => this.gearCard(g)).join('');
         return `<section class="shop__group"><h3>${t(`slot.${slot}` as Key)}</h3><ul class="gear__grid">${cards}</ul></section>`;
@@ -625,13 +626,14 @@ export class UI {
     const cost = g.currency === 'gems' ? fmt('shop.gemsPrice', { n: g.price }) : g.price.toLocaleString('en');
     const label = worn ? t('shop.worn') : owned ? t('shop.wear') : wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
     const bonus = BONUS_STATS.filter((k) => g.bonus[k]).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round((g.bonus[k] ?? 0) * 100) })}</li>`).join('');
+    const preview = gearPreview.url(g.id);
     const swatch = `#${g.color.toString(16).padStart(6, '0')}`;
     const accent = g.accent ? `#${g.accent.toString(16).padStart(6, '0')}` : swatch;
     return `<li class="gear-card${worn ? ' is-worn' : ''}" style="--rarity:${RARITY_COLOR[g.rarity]}">
-      <span class="gear-card__art gear-card__art--${g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>
+      ${preview ? `<img class="gear-card__img" src="${preview}" alt="" width="96" height="96" />` : `<span class="gear-card__art gear-card__art--${g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>`}
       <span class="gear-card__rarity">${t(`rarity.${g.rarity}` as Key)}</span>
       <span class="gear-card__name">${name}</span>
-      <ul class="gear-card__bonus">${bonus || `<li>${t('gear.cosmetic')}</li>`}</ul>
+      <ul class="gear-card__bonus">${bonus}</ul>
       <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" aria-label="${name}: ${label}">${label}</button>
     </li>`;
   }
