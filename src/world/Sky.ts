@@ -48,7 +48,7 @@ export class Sky {
           float h = d.y;
           vec3 col = h > 0.0
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
-            : mix(uHorizon, uBottom, smoothstep(0.0, -0.25, h));
+            : mix(uHorizon, uBottom, smoothstep(0.0, -0.035, h));
           // Voile neigeux : le ciel se rapproche de l'horizon et s'éteint un peu.
           col = mix(col, uHorizon * 0.92, uOvercast * 0.55);
           col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));
@@ -109,7 +109,7 @@ export class Sky {
     const u = this.mat.uniforms;
     u.uTop.value.copy(a.sky.top);
     u.uHorizon.value.copy(a.sky.horizon);
-    u.uBottom.value.copy(a.sky.bottom);
+    u.uBottom.value.copy(a.fog);
     u.uSunDir.value.copy(a.sunDir);
     u.uSunColor.value.copy(a.sunColor);
     u.uSunDisc.value = a.sunDisc;
@@ -119,6 +119,11 @@ export class Sky {
   }
 
   /** 0 = ciel dégagé, 1 = forte chute de neige. */
+  /** Sous l'horizon : couleur du brouillard, pour fondre le terrain lointain courbé dans la brume. */
+  setFog(color: Color) {
+    this.mat.uniforms.uBottom.value.copy(color);
+  }
+
   /** clear : 0..1, ciel bleu profond quand il fait beau et peu nuageux. */
   setWeather(overcast: number, cover = 1, clear = 0) {
     const u = this.mat.uniforms;

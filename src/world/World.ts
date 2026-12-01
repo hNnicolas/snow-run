@@ -208,6 +208,7 @@ export class World {
     this.fog.color.copy(a.fog).lerp(this.tmpColor.setScalar(Math.min(1, grey * 1.08)), overcast * 0.55);
     this.sun.intensity = a.sunIntensity * (1 - overcast * 0.45);
     this.mountains.setVeil(overcast);
+    this.sky.setFog(this.fog.color);
     this.sky.setWeather(overcast, this.weather?.cover ?? 1, this.weather ? Math.max(0, 1 - snow * 4) * (1 - Math.min(1, this.weather.cover)) : 0);
   }
 
@@ -217,7 +218,8 @@ export class World {
     const first = Math.max(0, Math.floor((s - 50) / CHUNK_LENGTH));
     const last = Math.floor((s + ahead) / CHUNK_LENGTH);
     if (first !== this.chunkRange.first || last !== this.chunkRange.last) {
-      this.terrain.update(first * CHUNK_LENGTH, last * CHUNK_LENGTH + 1);
+      // Deux tronçons de neige en amont, même avant le départ : les caméras qui tournent ne voient jamais le vide.
+      this.terrain.update((first - 2) * CHUNK_LENGTH, last * CHUNK_LENGTH + 1);
       for (let i = this.chunkRange.first; i < first; i++) {
         this.scenery.release(i);
         this.spawner.release(i);
