@@ -1,71 +1,136 @@
 # Snow Run
 
-**Play:** https://snow-run-six.vercel.app · mirror: https://hnnicolas.github.io/snow-run/
+**A 3D Christmas downhill runner for the browser, built with Three.js and TypeScript.**
 
-A 3D Christmas downhill runner for the browser, built with **Three.js** and TypeScript.
-Ski or snowboard down three runs — Christmas Village (sunset), Frozen Forest (day), Arctic Extreme (night & blizzard) — dodging obstacles, jumping kickers and collecting golden flakes.
-Weather is rolled at random on every run (clear to heavy snow), and avalanches can dump debris across the piste.
+### ▶ Play now: **[snow-run-six.vercel.app](https://snow-run-six.vercel.app)**
+
+Mirror: [hnnicolas.github.io/snow-run](https://hnnicolas.github.io/snow-run/) · Works on desktop and mobile, no install, no account.
+
+![Snow Run: skiing down the Christmas Village at sunset](docs/screenshots/village.jpg)
+
+Ski or snowboard down three snowy runs: weave between lanes, jump kickers and snowcats, duck under banners and collect golden flakes. Clear the missions of your ski school booklet to raise your score multiplier.
+
+---
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Home screen with the rider on the slope](docs/screenshots/home.jpg) | ![Frozen Forest by day, with the chairlift](docs/screenshots/forest.jpg) |
+| **Home**: the rider idles on the slope behind the menu. | **Frozen Forest**: daylight, chairlift and pine forest. |
+| ![Arctic Extreme at night under the aurora](docs/screenshots/arctic.jpg) | ![Flying over the slope in Santa's sleigh](docs/screenshots/sleigh.jpg) |
+| **Arctic Extreme**: night, blizzard and aurora. | **Santa's sleigh**: fly over the run and grab the flakes in the air. |
+
+<p align="center">
+  <img src="docs/screenshots/booklet.jpg" alt="Ski booklet with level stamps, missions and the word of the day" width="380">
+  &nbsp;
+  <img src="docs/screenshots/gift.jpg" alt="Opening a mystery gift" width="320">
+</p>
+<p align="center"><em>The ski school booklet and a mystery gift.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" alt="Snow Run on a phone: home screen and a night run" width="520">
+</p>
+<p align="center"><em>On a phone: swipe to play.</em></p>
+
+---
+
+## The runs
+
+| Run | Difficulty | Length | Mood |
+|---|---|---|---|
+| Christmas Village | Easy | 1.9 km | Sunset, glowing chalets, chairlift |
+| Frozen Forest | Medium | 2.5 km | Clear day, pine forest, bridges |
+| Arctic Extreme | Hard | 3.0 km | Night, blizzard, aurora, ice tunnels |
+
+Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** can send snow and rocks sliding across the piste. One lane always stays open.
 
 ## Controls
 
-| | Keyboard | Touch |
+| Action | Keyboard | Touch |
 |---|---|---|
-| Change lane | ← → / A D | swipe left / right |
-| Jump | ↑ / W / Space | swipe up |
-| Crouch | ↓ / S | swipe down |
-| Pause | Esc / P | ⏸ button |
+| Change lane | ← → or A D | Swipe left / right |
+| Jump | ↑, W or Space | Swipe up |
+| Crouch | ↓ or S | Swipe down |
+| Pause | Esc or P | ⏸ button |
 
 A jump pressed just before landing fires on touchdown, and you can still jump a split second after riding off a bump.
 
-## Ski booklet
+## Features
 
-The ski school booklet holds 6 levels (Snowflake, 1st Star, 2nd Star, 3rd Star, Bronze Star, Gold Star) of 3 missions each.
-Clear all 3 missions to get the stamp: each stamp raises the score multiplier by one, up to x7.
-Missions marked "in one run" restart at every run; the others add up over time.
+### Ski school booklet
+Six levels (Snowflake, 1st Star, 2nd Star, 3rd Star, Bronze Star, Gold Star) of three missions each: jump, change lanes, collect flakes, close calls, 360s on kickers, finish each run, big scores…
+Clear all three missions to get the stamp: each stamp raises your **score multiplier** by one, up to **x7**, and gives you a mystery gift.
+The booklet also holds the **daily challenge** (+300 flakes), the same for everyone on a given day.
 
-## Word of the day
+### Word of the day
+The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss one and it comes back further down. Find all seven in a day for +2,500 points.
 
-The letters T-H-R-E-E-J-S appear on the slopes one at a time, in order. Miss one and it comes back further down.
-Collect all 7 in a day for +2,500 points (multiplied). The hunt resets every day.
+### Power-ups
 
-## Power-ups and extras
+| | |
+|---|---|
+| ⭐ **Shield** | Absorbs one hit. |
+| ⚡ **Boost pad** | Burst of speed, double points, smash through obstacles. |
+| 🧲 **Flake magnet** | Pulls nearby flakes from every lane. |
+| 🛷 **Santa's sleigh** | Fly over the run for a few seconds. |
+| 👢 **Spring boots** | Much higher jumps, high enough to land on a snowcat roof. |
+| ✖️2 **Double points** | Twice the points for a while. |
+| 🎁 **Mystery gift** | Opened at the end of the run: flakes, a rescue sled or a shop item. |
 
-- Golden flakes are also a currency: spend them in the shop on beanies, ski/board colours and rescue sleds.
-- Rescue sled: after a crash, spend one (then two) to keep going.
-- Mystery gifts: grab one on the slopes or earn one with each booklet level, then open it at the end of the run (flakes, rescue sleds or shop items).
-- Spring boots: much higher jumps for a while, enough to land on a snowcat roof.
-- Flake magnet pulls nearby flakes from every lane, Santa's sleigh flies you over the run, x2 doubles points for a while.
-- After a hit, the ski instructor (a yeti on Arctic Extreme) chases you until you recover.
-- Snowcats: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.
-- The ski booklet also shows the daily challenge (reward: 300 flakes).
+### More
+- **Snowcats**: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.
+- **Chaser**: after a hit, the ski instructor (a yeti on Arctic Extreme) is right behind you until you recover. A second hit and he catches you.
+- **Keep going?**: after a crash, spend a rescue sled (one, then two) to get back on the slope.
+- **Shop**: golden flakes are also a currency for beanies, ski and board colours, and rescue sleds.
+- 360s on kickers, close calls, gifts, medals and a best score per run.
 
+## Accessibility and comfort
+
+- Full keyboard play, visible focus, native dialogs with proper focus handling.
+- Screen reader announcements for key events (start, hits, missions, letters).
+- Settings: **Reduce motion** (no camera shake or wobbling), **Soft lights** (no bloom or flashes), **Relaxed mode** (slower, more forgiving).
+- Adaptive quality: drops to a lighter profile automatically when the frame rate falls.
+
+## Under the hood
+
+- **Three.js only**, no game framework: ~230 kB of JavaScript gzipped.
+- **Curved world**: a vertex shader bend chained onto the existing material patches gives the rolling horizon. Tune it live with `?curve=0.0012` (or `?curve=0` to turn it off).
+- **Fixed-step physics** (1/120 s sub-steps) for the same trajectories at any frame rate, with jump buffering and coyote time.
+- **No allocation per frame**: instanced meshes for scenery and pickups, pools for moving objects and terrain chunks.
+- **Procedural audio**: music, snow glide (ski and snowboard each have their own sound), avalanches and effects are all synthesized live with the Web Audio API. No sound files.
+- **Procedural sky and weather**: gradient sky with sun, moon, clouds, stars and aurora, plus fog, wind and snowfall that follow the weather.
 
 ## Development
 
 ```bash
 pnpm install
-pnpm dev      # http://localhost:5173
-pnpm build    # production build in dist/ (BASE_PATH=/snow-run/ for GitHub Pages)
+pnpm dev       # http://localhost:5173
+pnpm build     # production build in dist/
 pnpm preview
 ```
 
-Requires Node 20+.
+Requires Node 20+. For GitHub Pages, build with `BASE_PATH=/snow-run/`.
 
-## Architecture
+Pushes to `main` deploy automatically to Vercel and GitHub Pages.
+
+### Project structure
 
 ```
 src/
-  core/   Engine (renderer, bloom, loop), Assets (glTF loading), Input, Quality, Settings
-  world/  Track (analytic slope), Terrain (chunks), CurvedWorld (horizon bend, ?curve=), Scenery, ChairLift,
-          Sky, Mountains, Snowfall, props
-  game/   Game (state machine, collisions, score), Player (fixed-step physics), Rig (character + animation),
+  core/   Engine (renderer, bloom, loop), Assets (glTF), Input, Quality, Settings
+  world/  Track, Terrain (chunks), CurvedWorld, Scenery, ChairLift, Sky, Mountains, Snowfall, props
+  game/   Game (state machine, collisions, score), Player (physics), Rig (rider + animation),
           Spawner (obstacles, pickups, snowcats), Booklet (missions), Profile (flakes, shop, daily),
           LetterToken, Chaser, CameraRig, courses
   fx/     Particles, Trail
-  audio/  Web Audio synth (music + SFX, no files)
-  ui/     DOM UI (accessible dialogs, HUD), texts
+  audio/  Web Audio synth
+  ui/     DOM UI (HUD, dialogs), texts
 ```
+
+Progress is saved in the browser only (`localStorage`): booklet, shop, settings and best scores.
 
 ## Credits
 
-See [ASSETS_CREDITS.md](ASSETS_CREDITS.md). All third-party assets are CC0.
+3D models by [Kenney](https://kenney.nl) (Holiday Kit, Nature Kit, Mini Characters) and the snow texture by Poly Haven, all CC0. Details in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
+Chalets, chairlift, kickers, snowcats, the sky, terrain, music and sound effects are original to this project.

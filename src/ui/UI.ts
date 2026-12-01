@@ -396,7 +396,7 @@ export class UI {
     if (current) {
       working.innerHTML = `${t('booklet.working')}: <span style="color:${current.color}">${t(`level.${current.id}`)}</span>`;
       $('booklet-missions').innerHTML = current.missions.map((m, i) => {
-        const v = booklet.progress(i);
+        const v = Math.floor(booklet.progress(i));
         const done = booklet.isDone(i);
         const label = missionLabel(m);
         return `<li class="mission${done ? ' is-done' : ''}">
@@ -416,7 +416,7 @@ export class UI {
     }
     const d = profile.daily;
     const daily = $('booklet-daily');
-    daily.textContent = `${missionLabel(d)} — ${profile.dailyDone ? t('home.dailyDone') : `${profile.dailyProgress} / ${d.goal.toLocaleString('en')} · ${fmt('home.reward', { n: DAILY_REWARD })}`}`;
+    daily.textContent = `${missionLabel(d)} — ${profile.dailyDone ? t('home.dailyDone') : `${Math.floor(profile.dailyProgress).toLocaleString('en')} / ${d.goal.toLocaleString('en')} · ${fmt('home.reward', { n: DAILY_REWARD })}`}`;
     daily.classList.toggle('is-done', profile.dailyDone);
     const found = booklet.lettersFound;
     $('booklet-word').innerHTML = [...WORD].map((ch, i) => `<li class="${i < found ? 'is-found' : ''}">${ch}${i < found ? `<span class="lvl__stamp" aria-hidden="true">${t('booklet.stamp')}</span>` : ''}<span class="sr-only">, ${t(i < found ? 'booklet.done' : 'booklet.todo')}</span></li>`).join('');
