@@ -1,4 +1,6 @@
 import {
+  CanvasTexture,
+  CylinderGeometry,
   DynamicDrawUsage,
   Euler,
   Group,
@@ -8,6 +10,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   Quaternion,
+  SRGBColorSpace,
   Vector3,
 } from "three";
 import { assets, type ProtoName } from "../core/Assets";
@@ -18,20 +21,58 @@ import { Scatter } from "../world/Scatter";
 import {
   buildBanner,
   buildBoostPad,
+  buildGroomer,
   buildIceBlock,
   buildKicker,
+  buildMagnet,
+  buildRamp,
+  buildSleighIcon,
   buildStar,
   bulbGeometry,
   bulbMaterials,
   goldMaterial,
   iceMaterial,
   propMaterial,
+  propMaterialNoSnow,
 } from "../world/props";
 import type { CourseDef, ObstacleKind } from "./courses";
-import { GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
+import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
 import { Rig } from "./Rig";
+import { curveTree } from "../world/CurvedWorld";
 
 export type HitType = "block" | "low" | "high";
+
+/** Dameuse : rampe droite puis toit plat praticable. */
+export const GROOMER_LEN = 7;
+export const GROOMER_ROOF = 2.6;
+const GROOMER_RAMP = 6;
+
+let coinMaterial: MeshStandardMaterial | null = null;
+
+/** Pièce « x2 » face caméra, texture dessinée une seule fois. */
+function doubleMaterial() {
+  if (coinMaterial) return coinMaterial;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#1f9d55";
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#ffffff";
+  g.font = "900 64px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("x2", 64, 70);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  coinMaterial = new MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.5 });
+  return coinMaterial;
+}
+
+function doubleCoin() {
+  const g = new CylinderGeometry(0.5, 0.5, 0.12, 24);
+  g.rotateX(Math.PI / 2);
+  return g;
+}
 
 export interface Obstacle {
   kind: ObstacleKind;
@@ -57,7 +98,7 @@ export interface Obstacle {
   };
 }
 
-export type PickupKind = "flake" | "present" | "star" | "boost";
+export type PickupKind = "flake" | "present" | "star" | "boost" | "magnet" | "sleigh" | "double";
 
 export interface Pickup {
   kind: PickupKind;
@@ -99,6 +140,7 @@ export class Spawner {
   private generated = -1;
   private r: Rng;
   private pickupMeshes: Record<PickupKind, InstancedMesh[]>;
+  private groomerPool: InstancedMesh;
   private specs: Partial<Record<ObstacleKind, StaticSpec[]>> = {};
   private bannerBulbs: Vector3[] = [];
   relaxed = false;
@@ -146,6 +188,8 @@ export class Spawner {
     bulbMaterials.forEach((m, i) =>
       this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m),
     );
+    this.scatter.registerGeometry("groomer", buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, true);
+    this.scatter.registerGeometry("groomerRamp", buildRamp(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF), propMaterial, true);
     this.scatter.registerGeometry(
       "kicker",
       buildKicker(LANE_WIDTH - 0.3, 7, 1.7),
@@ -295,11 +339,20 @@ export class Spawner {
         return m;
       });
     this.pickupMeshes = {
-      flake: mk(flake, 220),
+      flake: mk(flake, 260),
       present: mk(present, 24),
       star: mk(star, 8),
       boost: mk(boost, 12),
+      magnet: mk([{ geometry: buildMagnet(), material: propMaterialNoSnow }], 6),
+      sleigh: mk([{ geometry: buildSleighIcon(), material: propMaterialNoSnow }], 4),
+      double: mk([{ geometry: doubleCoin(), material: doubleMaterial() }], 6),
     };
+    this.groomerPool = new InstancedMesh(buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, 6);
+    this.groomerPool.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.groomerPool.frustumCulled = false;
+    this.groomerPool.castShadow = true;
+    this.groomerPool.count = 0;
+    this.group.add(this.groomerPool);
   }
 
   get boostMaterial() {
@@ -368,6 +421,10 @@ export class Spawner {
           this.addStatic(chunk, s + 3, l, r.chance(0.5) ? "tree" : "rock");
       return;
     }
+    if (p > 0.12 && r.chance(0.04 + this.def.difficulty * 0.025)) {
+      this.addGroomer(chunk, s, p);
+      return;
+    }
     const kind = this.pickKind(p);
     if (kind === "sled" || kind === "reindeer") {
       this.addCrossing(chunk, s, kind);
@@ -433,6 +490,12 @@ export class Spawner {
         taken: false,
         phase: 0,
       });
+    else if (r.chance(0.05))
+      this.pickups.push({ kind: "magnet", s: s + 12, d: lane * LANE_WIDTH, alt: 1.2, chunk, taken: false, phase: r.next() * 6 });
+    else if (p > 0.15 && r.chance(0.035))
+      this.pickups.push({ kind: "sleigh", s: s + 12, d: lane * LANE_WIDTH, alt: 1.1, chunk, taken: false, phase: r.next() * 6 });
+    else if (r.chance(0.045))
+      this.pickups.push({ kind: "double", s: s + 12, d: lane * LANE_WIDTH, alt: 1.3, chunk, taken: false, phase: r.next() * 6 });
     else if (r.chance(0.08))
       this.pickups.push({
         kind: "present",
@@ -443,6 +506,79 @@ export class Spawner {
         taken: false,
         phase: r.next() * 6,
       });
+  }
+
+  /** Dameuse garée (rampe + toit) ou qui descend lentement dans un couloir bloqué. */
+  private addGroomer(chunk: number, s: number, p: number) {
+    const r = this.r;
+    const free = this.nextFree();
+    const lane = r.pick([-1, 0, 1].filter((l) => l !== free));
+    const d = lane * LANE_WIDTH;
+    if (r.chance(0.35 + p * 0.25)) {
+      const v = this.expectedSpeed(s);
+      this.obstacles.push({
+        kind: "groomer",
+        type: "block",
+        s,
+        d,
+        halfW: 1.35,
+        halfL: GROOMER_LEN / 2,
+        height: GROOMER_ROOF,
+        chunk,
+        hit: false,
+        passed: false,
+        move: { from: 0, to: 0, speed: 0, started: false, t: 0, downhill: v * 0.45, limit: s + SKIER_RESERVE * v },
+      });
+      this.flakeLine(chunk, s - 8, free, 5);
+      this.nextRow += SKIER_RESERVE * v;
+      return;
+    }
+    const s0 = s;
+    const body = s0 + GROOMER_RAMP + GROOMER_LEN / 2;
+    this.place("groomerRamp", s0, d, this.yawAt(s0), new Vector3(1, 1, 1), chunk, 0.02);
+    this.place("groomer", body, d, this.yawAt(body), new Vector3(1, 1, 1), chunk, 0.02);
+    this.kickers.push({ s: s0, lane, length: GROOMER_RAMP, height: GROOMER_ROOF, flat: GROOMER_LEN, chunk });
+    this.obstacles.push({
+      kind: "groomer",
+      type: "block",
+      s: body,
+      d,
+      halfW: 1.35,
+      halfL: GROOMER_LEN / 2,
+      height: GROOMER_ROOF,
+      chunk,
+      hit: false,
+      passed: false,
+    });
+    for (let i = 0; i < 4; i++)
+      this.pickups.push({ kind: "flake", s: s0 + GROOMER_RAMP + 0.8 + i * 1.8, d, alt: GROOMER_ROOF + 0.9, chunk, taken: false, phase: i * 0.4 });
+    const other = [-1, 0, 1].find((l) => l !== free && l !== lane);
+    if (other !== undefined && r.chance(0.5)) this.addStatic(chunk, body, other, "rock");
+    this.nextRow += GROOMER_RAMP + GROOMER_LEN;
+  }
+
+  /** Ligne de flocons en altitude pour le traîneau volant, en zigzag entre les couloirs. */
+  airFlakes(from: number, to: number, alt: number) {
+    let lane = 0;
+    for (let s = from; s < to; s += 3) {
+      if (Math.floor(s / 24) % 2 === 0) lane = Math.max(-1, Math.min(1, lane + (this.r.chance(0.5) ? 1 : -1)));
+      this.pickups.push({ kind: "flake", s, d: lane * LANE_WIDTH, alt, chunk: Math.floor(s / CHUNK_LENGTH), taken: false, phase: s * 0.1 });
+    }
+  }
+
+  /** Couloir sans obstacle plein autour de s (pour la lettre du jour). */
+  letterSpot(from: number, maxS: number): { s: number; lane: number } | null {
+    for (let s = from; s < Math.min(from + 80, maxS); s += 6) {
+      const lanes = this.r.chance(0.5) ? [0, -1, 1] : [1, 0, -1];
+      for (const lane of lanes) {
+        const d = lane * LANE_WIDTH;
+        const blocked =
+          this.obstacles.some((o) => o.type !== "high" && Math.abs(o.s - s) < o.halfL + 8 && Math.abs(o.d - d) < o.halfW + 1.2) ||
+          this.kickers.some((k) => k.lane === lane && s > k.s - 6 && s < k.s + k.length + (k.flat ?? 0) + 25);
+        if (!blocked) return { s, lane };
+      }
+    }
+    return null;
   }
 
   private flakeLine(chunk: number, s: number, lane: number, n: number) {
@@ -459,17 +595,20 @@ export class Spawner {
     }
   }
 
-  /** Flocons sur la trajectoire exacte d'un saut centré sur l'obstacle. */
+  /** Flocons sur la trajectoire d'un saut manuel (descente plus rapide), apex au-dessus de l'obstacle. */
   private flakeArc(chunk: number, s: number, lane: number) {
     const v = this.expectedSpeed(s);
-    const T = (2 * JUMP_V) / GRAVITY;
+    const up = JUMP_V / GRAVITY;
+    const peak = (JUMP_V * JUMP_V) / (2 * GRAVITY);
+    const down = Math.sqrt((2 * peak) / (GRAVITY * FALL_BOOST));
     for (let i = 0; i <= 6; i++) {
-      const t = (i / 6) * T;
+      const t = (i / 6) * (up + down) - up;
+      const h = t < 0 ? peak - 0.5 * GRAVITY * t * t : peak - 0.5 * GRAVITY * FALL_BOOST * t * t;
       this.pickups.push({
         kind: "flake",
-        s: s - (v * T) / 2 + v * t,
+        s: s + v * t,
         d: lane * LANE_WIDTH,
-        alt: 0.9 + JUMP_V * t - 0.5 * GRAVITY * t * t,
+        alt: 0.9 + h,
         chunk,
         taken: false,
         phase: i * 0.4,
@@ -628,6 +767,7 @@ export class Spawner {
     const dir = this.r.chance(0.5) ? 1 : -1;
     obj.scale.x = dir;
     const ph = this.def.pisteHalf;
+    curveTree(obj);
     this.group.add(obj);
     this.obstacles.push({
       kind,
@@ -727,6 +867,7 @@ export class Spawner {
         1.3,
         this.r.range(0, 6),
       );
+      curveTree(obj);
       this.group.add(obj);
       const from = side * (ph + 12 + Math.abs(lane - side) * 2);
       this.obstacles.push({
@@ -777,6 +918,21 @@ export class Spawner {
     view: number,
     reducedMotion: boolean,
   ) {
+    let g = 0;
+    for (const o of this.obstacles) {
+      if (o.kind !== "groomer" || !o.move) continue;
+      const m = o.move;
+      if (o.s - ps < Math.max(pSpeed, 15) * SKIER_START) m.started = true;
+      if (m.started && !o.hit) o.s = Math.min(o.s + (m.downhill ?? 0) * dt, m.limit ?? Infinity);
+      if (g >= this.groomerPool.instanceMatrix.count || o.s > ps + view || o.s < ps - 20) continue;
+      const pos = this.track.toWorld(o.s, o.d, tmpV);
+      tmpQ.setFromEuler(tmpE.set(Math.atan((this.track.base(o.s + 1) - this.track.base(o.s - 1)) / 2), this.yawAt(o.s), 0, "YXZ"));
+      tmpM.compose(pos, tmpQ, tmpS.setScalar(1));
+      this.groomerPool.setMatrixAt(g++, tmpM);
+    }
+    this.groomerPool.count = g;
+    this.groomerPool.instanceMatrix.needsUpdate = true;
+
     for (const o of this.obstacles) {
       if (!o.move || !o.obj) continue;
       const m = o.move;
@@ -834,6 +990,9 @@ export class Spawner {
       present: 0,
       star: 0,
       boost: 0,
+      magnet: 0,
+      sleigh: 0,
+      double: 0,
     };
     for (const p of this.pickups) {
       if (p.taken || p.s < ps - 4 || p.s > ps + view) continue;
@@ -854,7 +1013,9 @@ export class Spawner {
             ? 1.7
             : p.kind === "star"
               ? 1.4
-              : 1.1;
+              : p.kind === "boost"
+                ? 1.1
+                : 1.5;
       if (p.kind === "flake") pos.y -= 0.42;
       if (p.kind === "present") pos.y -= 0.5;
       tmpQ.setFromEuler(tmpE.set(0, spin, 0));

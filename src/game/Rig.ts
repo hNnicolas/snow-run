@@ -23,6 +23,7 @@ import {
   propMaterialNoSnow,
 } from "../world/props";
 import { damp } from "../util/math";
+import { curveTree } from "../world/CurvedWorld";
 
 export type Discipline = "ski" | "board";
 
@@ -119,6 +120,7 @@ export class Rig {
     discipline: Discipline,
     beanieColor: number | null = 0xc62828,
     hero = false,
+    gearColor: number | null = null,
   ) {
     this.discipline = discipline;
     const asset = assets.character(name);
@@ -159,7 +161,7 @@ export class Rig {
     if (discipline === "ski") {
       facing.rotation.y = Math.PI;
       for (const sx of [-1, 1]) {
-        const ski = new Mesh(buildSki(), propMaterialNoSnow);
+        const ski = new Mesh(buildSki(gearColor ?? undefined), propMaterialNoSnow);
         ski.castShadow = true;
         ski.position.set(sx * 0.27, 0.03, 0.05);
         this.skis.push(ski);
@@ -175,7 +177,7 @@ export class Rig {
       }
     } else {
       facing.rotation.y = Math.PI / 2;
-      this.board = new Mesh(buildSnowboard(), propMaterialNoSnow);
+      this.board = new Mesh(buildSnowboard(gearColor ?? undefined), propMaterialNoSnow);
       this.board.castShadow = true;
       this.board.position.y = 0.03;
       this.body.add(this.board);
@@ -190,6 +192,7 @@ export class Rig {
     this.bones.head.add(goggles);
     this.body.add(facing);
     this.root.add(this.body);
+    curveTree(this.root);
     this.play("idle");
   }
 

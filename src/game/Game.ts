@@ -1,4 +1,6 @@
-import { Color, Vector3 } from 'three';
+import { Color, Group, Mesh, Vector3 } from 'three';
+import { assets, type ProtoName } from '../core/Assets';
+import { curveTree } from '../world/CurvedWorld';
 import { audio } from '../audio/Audio';
 import type { Engine } from '../core/Engine';
 import { Input, type Action } from '../core/Input';
@@ -11,9 +13,13 @@ import { clamp, lerp } from '../util/math';
 import type { AmbianceId } from '../world/ambiances';
 import { LANE_WIDTH } from '../world/Track';
 import { World } from '../world/World';
+import { booklet, WORD, type Stat } from './Booklet';
+import { Chaser } from './Chaser';
+import { LetterToken } from './LetterToken';
+import { profile } from './Profile';
 import { CameraRig } from './CameraRig';
 import { COURSES, type CourseId } from './courses';
-import { Player } from './Player';
+import { FLY_HEIGHT, Player } from './Player';
 import type { Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
 
@@ -25,6 +31,10 @@ const RIDERS: Record<Discipline, { character: 'character-male-g' | 'character-fe
 };
 
 const PLAYER_HALF_W = 0.45;
+const MAGNET_TIME = 8;
+const DOUBLE_TIME = 10;
+const SLEIGH_TIME = 6;
+const RESCUE_TIME = 2.5;
 const PLAYER_HALF_L = 0.55;
 
 export class Game {
@@ -56,7 +66,20 @@ export class Game {
   private fireworksTimer = 0;
   private resultsShown = false;
   private tmp = new Vector3();
+  private tmpV = new Vector3();
+  private tmpAt = new Vector3();
+  private right = new Vector3();
+  private fxColor = new Color();
   private snowColor = new Color(0xffffff);
+  private letterToken = new LetterToken(WORD);
+  private letter: { s: number; lane: number } | null = null;
+  private letterRetry = 0;
+  private chaser: Chaser;
+  private sleigh: { group: Group; deer: Group };
+  private powers = { magnet: 0, double: 0, sleigh: 0, rescue: 0 };
+  private rescueUsed = false;
+  private banked = false;
+  private lastDt = 1 / 60;
 
   constructor(private engine: Engine) {
     this.world = new World(engine.scene, engine.quality);
@@ -67,6 +90,9 @@ export class Game {
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
     this.sparks = new Particles(260, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
     engine.scene.add(this.spray.points, this.sparks.points);
+    this.chaser = new Chaser();
+    this.sleigh = this.buildSleigh();
+    engine.scene.add(this.letterToken.group, this.chaser.root, this.sleigh.group);
 
     this.ui = new UI({
       play: () => this.goto('rider'),
@@ -91,11 +117,29 @@ export class Game {
         audio.ui();
       },
       settingsChange: (k, v) => settings.set(k, v),
+      buy: (id) => {
+        const ok = profile.buy(id);
+        if (ok) {
+          audio.present();
+          this.spawnPlayer();
+        }
+        return ok;
+      },
       interact: () => {
         if (this.state !== 'menu' || audio.ready) audio.unlock();
         else audio.unlock();
       },
     });
+    booklet.events = {
+      mission: (level, i) => {
+        audio.present();
+        this.ui.missionDone(level.missions[i]);
+      },
+      levelUp: (level, mult) => {
+        audio.star();
+        this.ui.levelUp(level, mult);
+      },
+    };
     settings.subscribe((s, k) => this.applySetting(s, k));
     this.applyAll(settings.get());
 
@@ -103,6 +147,7 @@ export class Game {
     engine.onSlowFrames = () => this.degradeQuality();
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
+      if (document.hidden) booklet.save();
     });
   }
 
@@ -177,9 +222,12 @@ export class Game {
       prev.rig.dispose();
       this.trail.mesh.removeFromParent();
     }
-    this.player = new Player(this.world.track, r.character, this.discipline, r.beanie);
+    this.player = new Player(this.world.track, r.character, this.discipline, profile.color('beanie') ?? r.beanie, profile.color('gear'));
     this.player.events = {
-      jump: () => audio.jump(),
+      jump: () => {
+        audio.jump();
+        this.stat('jumps');
+      },
       launch: () => {
         audio.jump();
         this.camera.kick(6);
@@ -255,9 +303,21 @@ export class Game {
     this.ui.show('hud');
     this.ui.resetHud();
     this.score = this.flakes = this.presents = this.tricks = this.close = 0;
+    booklet.save();
+    booklet.startRun();
     this.runTime = 0;
     this.invuln = 0;
     this.resultsShown = false;
+    this.letter = null;
+    this.letterRetry = 0;
+    this.powers = { magnet: 0, double: 0, sleigh: 0, rescue: 0 };
+    this.rescueUsed = false;
+    this.banked = false;
+    this.chaser.setCourse(this.course === 'arctic');
+    profile.startRun();
+    this.ui.letters(booklet.lettersFound);
+    this.ui.multiplier(booklet.multiplier);
+    this.ui.powers(this.powers);
     this.player.reset(2);
     this.player.rig.play('idle');
     this.trail.reset();
@@ -313,9 +373,9 @@ export class Game {
     const n = Math.round(40 * dt * 60 * this.engine.quality.density) / 10;
     for (let i = 0; i < n; i++) {
       const d = c.side * (ph + 4 + Math.random() * 22);
-      const at = track.toWorld(c.s + (Math.random() - 0.5) * 16, d, new Vector3());
+      const at = track.toWorld(c.s + (Math.random() - 0.5) * 16, d, this.tmpAt);
       at.y += Math.random() * 2;
-      const v = new Vector3(-c.side * (4 + Math.random() * 6), 1 + Math.random() * 3, (Math.random() - 0.5) * 3);
+      const v = this.tmpV.set(-c.side * (4 + Math.random() * 6), 1 + Math.random() * 3, (Math.random() - 0.5) * 3);
       this.spray.emit(at, v, 0.9 + Math.random() * 0.9, 1.4 + Math.random(), this.snowColor, 2.5);
     }
   }
@@ -328,6 +388,7 @@ export class Game {
   }
 
   private quit() {
+    this.endRun();
     this.ui.closeAllDialogs();
     audio.suspend(false);
     audio.silenceMotion();
@@ -365,11 +426,12 @@ export class Game {
 
   private onLaneChange(dir: number) {
     audio.laneChange();
+    this.stat('lanes');
     const p = this.player;
     const n = Math.round(14 * this.engine.quality.density);
     for (let i = 0; i < n; i++) {
       this.tmp.set(p.position.x - dir * 0.4, p.position.y + 0.1, p.position.z + 0.3);
-      const v = new Vector3(-dir * (2 + Math.random() * 3), 1.5 + Math.random() * 2, 2 + Math.random() * 2);
+      const v = this.tmpV.set(-dir * (2 + Math.random() * 3), 1.5 + Math.random() * 2, 2 + Math.random() * 2);
       this.spray.emit(this.tmp, v, 0.16 + Math.random() * 0.12, 0.7, this.snowColor, 1.2);
     }
   }
@@ -381,11 +443,12 @@ export class Game {
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2;
       this.tmp.set(p.position.x, p.position.y + 0.1, p.position.z);
-      this.spray.emit(this.tmp, new Vector3(Math.cos(a) * 3, 1.2, Math.sin(a) * 3 + 2), 0.2, 0.6, this.snowColor, 0.8);
+      this.spray.emit(this.tmp, this.tmpV.set(Math.cos(a) * 3, 1.2, Math.sin(a) * 3 + 2), 0.2, 0.6, this.snowColor, 0.8);
     }
     if (this.state !== 'playing') return;
     if (spin >= Math.PI * 1.9) {
       this.tricks++;
+      this.stat('tricks');
       this.addScore(300, 'toast.trick');
     } else if (air > 1.0) {
       this.addScore(100, 'toast.air');
@@ -393,6 +456,7 @@ export class Game {
   }
 
   private frame(dt: number, time: number) {
+    this.lastDt = dt;
     this.stateTime += dt;
     const p = this.player;
     const def = COURSES[this.course];
@@ -419,14 +483,18 @@ export class Game {
       case 'playing':
         this.runTime += dt;
         this.invuln = Math.max(0, this.invuln - dt);
+        const s0 = p.s;
         p.update(dt, targetSpeed * (p.wobble > 0 ? 0.9 : 1), false);
-        this.score += p.speed * dt * (p.boost > 0 ? 2 : 1);
+        this.stat('distance', p.s - s0);
+        this.points(p.speed * dt * (p.boost > 0 ? 2 : 1));
         this.checkCollisions();
         this.checkPickups();
         this.ui.hud(this.score, this.flakes, p.s, progress);
         this.ui.shield(p.shield);
         this.tickAvalanche(dt, progress);
         this.tickWeather(dt, progress);
+        this.tickPowers(dt);
+        this.tickLetter(dt, time);
         if (p.s >= def.length) this.finish();
         break;
       case 'paused':
@@ -445,6 +513,11 @@ export class Game {
 
     if (this.state !== 'paused') {
       p.animate(dt, reduced, def.speed[1]);
+      this.updateSleigh();
+      const chasing = this.state === 'playing' && p.wobble > 0;
+      if (this.state === 'menu' || this.state === 'rider' || this.state === 'course') this.chaser.reset();
+      else this.chaser.update(dt, this.world.track, p, chasing, reduced);
+      if (this.state !== 'playing') this.letterToken.hide();
       this.effects(dt, def.speed[1]);
       this.spray.update(dt);
       this.sparks.update(dt);
@@ -519,7 +592,7 @@ export class Game {
     const p = this.player;
     const ratio = clamp(p.speed / maxSpeed, 0, 1);
     this.snowColor.copy(this.world.ambiance.snowTint);
-    const right = this.tmp.set(Math.cos(p.heading), 0, -Math.sin(p.heading)).clone();
+    const right = this.right.set(Math.cos(p.heading), 0, -Math.sin(p.heading));
     this.trail.push(p.position, right, p.grounded && p.speed > 1);
     if (p.grounded && p.speed > 3) {
       const carve = clamp(Math.abs(p.lateralVelocity) / 10, 0, 1);
@@ -527,8 +600,8 @@ export class Game {
       const n = Math.floor(rate * dt + Math.random());
       for (let i = 0; i < n; i++) {
         const side = this.discipline === 'ski' ? (Math.random() < 0.5 ? -0.2 : 0.2) : (Math.random() - 0.5) * 0.5;
-        const pos = new Vector3(p.position.x + right.x * side, p.position.y + 0.08, p.position.z + 0.7);
-        const v = new Vector3(right.x * (Math.random() - 0.5) * 2 - p.lateralVelocity * 0.25, 0.6 + Math.random() * 1.4 + carve * 1.5, p.speed * 0.12);
+        const pos = this.tmpAt.set(p.position.x + right.x * side, p.position.y + 0.08, p.position.z + 0.7);
+        const v = this.tmpV.set(right.x * (Math.random() - 0.5) * 2 - p.lateralVelocity * 0.25, 0.6 + Math.random() * 1.4 + carve * 1.5, p.speed * 0.12);
         this.spray.emit(pos, v, 0.09 + Math.random() * 0.1 + carve * 0.08, 0.55 + Math.random() * 0.3, this.snowColor, 0.6);
       }
     }
@@ -547,7 +620,8 @@ export class Game {
 
   private checkCollisions() {
     const p = this.player;
-    const alt = p.altitude;
+    if (p.flying) return;
+    const alt = p.heightAboveSnow;
     for (const o of this.world.spawner.obstacles) {
       if (o.hit) continue;
       const ds = Math.abs(o.s - p.s);
@@ -573,6 +647,7 @@ export class Game {
     const gap = Math.abs(o.d - p.d) - o.halfW - PLAYER_HALF_W;
     if (gap < 1.3 && gap > 0) {
       this.close++;
+      this.stat('close');
       audio.nearMiss();
       this.addScore(50, 'toast.close');
     }
@@ -581,7 +656,7 @@ export class Game {
   private onHit(o: Obstacle) {
     o.hit = true;
     const p = this.player;
-    this.burstAt(new Vector3(p.position.x, p.position.y + 0.8, p.position.z - 1), 30, new Color(0xffffff), false);
+    this.burstAt(this.tmpAt.set(p.position.x, p.position.y + 0.8, p.position.z - 1), 30, this.fxColor.setHex(0xffffff), false);
     if (p.boost > 0) {
       audio.hit();
       this.camera.shake(0.25);
@@ -598,7 +673,13 @@ export class Game {
       this.ui.toast('toast.shieldBreak');
       return;
     }
+    if (this.powers.rescue > 0) return;
     if (p.wobble > 0) {
+      if (!this.rescueUsed && profile.useRescue()) {
+        this.rescue();
+        return;
+      }
+      this.chaser.caught = true;
       this.crash();
       return;
     }
@@ -618,19 +699,23 @@ export class Game {
     this.input.enabled = false;
     p.state = 'crash';
     p.rig.play('die', 0.1, true);
+    this.endRun();
     audio.crash();
     audio.silenceMotion();
     this.camera.mode = 'crash';
     this.camera.shake(0.6);
     for (let i = 0; i < 60; i++) {
       this.tmp.set(p.position.x, p.position.y + 0.5, p.position.z);
-      this.spray.emit(this.tmp, new Vector3((Math.random() - 0.5) * 6, 2 + Math.random() * 4, -p.speed * 0.15), 0.25, 1.2, this.snowColor, 2);
+      this.spray.emit(this.tmp, this.tmpV.set((Math.random() - 0.5) * 6, 2 + Math.random() * 4, -p.speed * 0.15), 0.25, 1.2, this.snowColor, 2);
     }
     this.ui.announce('sr.crash', true);
   }
 
   private finish() {
     const p = this.player;
+    this.stat('finish');
+    this.points(500);
+    booklet.save();
     this.state = 'finished';
     this.stateTime = 0;
     this.input.enabled = false;
@@ -639,7 +724,6 @@ export class Game {
     audio.victory();
     audio.silenceMotion();
     this.camera.mode = 'finish';
-    this.score += 500;
     this.ui.announce('sr.finish', true);
   }
 
@@ -662,7 +746,8 @@ export class Game {
 
   private checkPickups() {
     const p = this.player;
-    const alt = p.altitude;
+    const alt = p.heightAboveSnow;
+    if (this.powers.magnet > 0) this.pullFlakes(alt);
     for (const k of this.world.spawner.pickups) {
       if (k.taken) continue;
       const ds = Math.abs(k.s - p.s);
@@ -671,48 +756,204 @@ export class Game {
       if (k.kind !== 'boost' && Math.abs(k.alt - (alt + 0.9)) > 1.5) continue;
       if (k.kind === 'boost' && alt > 0.6) continue;
       k.taken = true;
-      const at = this.world.track.toWorld(k.s, k.d, new Vector3());
+      const at = this.world.track.toWorld(k.s, k.d, this.tmpAt);
       at.y += k.alt;
       switch (k.kind) {
         case 'flake':
           this.flakes++;
-          this.score += 10;
+          this.stat('flakes');
+          this.points(10);
           audio.flake();
-          this.burstAt(at, 10, new Color(0xffd24a), true);
+          this.burstAt(at, 10, this.fxColor.setHex(0xffd24a), true);
           break;
         case 'present':
           this.presents++;
+          this.stat('presents');
           audio.present();
           this.addScore(250, 'toast.present');
-          this.burstAt(at, 26, new Color(0xff5a5a), true);
+          this.burstAt(at, 26, this.fxColor.setHex(0xff5a5a), true);
           break;
         case 'star':
           p.shield = true;
+          this.stat('shields');
           audio.star();
           this.ui.toast('toast.shield');
           this.ui.announce('hud.shield');
-          this.burstAt(at, 30, new Color(0x9fe0ff), true);
+          this.burstAt(at, 30, this.fxColor.setHex(0x9fe0ff), true);
           break;
         case 'boost':
           p.boost = 3;
+          this.stat('boosts');
           audio.boost();
           this.camera.kick(9);
           this.ui.toast('toast.boost');
-          this.burstAt(at, 20, new Color(0x33d6ff), true);
+          this.burstAt(at, 20, this.fxColor.setHex(0x33d6ff), true);
+          break;
+        case 'magnet':
+        case 'double':
+        case 'sleigh':
+          this.startPower(k.kind);
+          this.burstAt(at, 24, this.fxColor.setHex(k.kind === 'magnet' ? 0xff5a5a : k.kind === 'double' ? 0x3dff8b : 0xffd24a), true);
           break;
       }
     }
   }
 
+  /** Fin de descente : flocons versés à la banque, carnet sauvegardé (une seule fois). */
+  private endRun() {
+    booklet.save();
+    if (this.banked || this.state === 'menu') return;
+    this.banked = true;
+    profile.deposit(this.flakes);
+  }
+
+  private rescue() {
+    const p = this.player;
+    this.rescueUsed = true;
+    this.powers.rescue = RESCUE_TIME;
+    this.invuln = RESCUE_TIME;
+    p.wobble = 0;
+    audio.shieldBreak();
+    audio.star();
+    this.camera.shake(0.3);
+    this.ui.toast('toast.rescue');
+    this.ui.announce('sr.rescue', true);
+  }
+
+  private startPower(kind: 'magnet' | 'double' | 'sleigh') {
+    const p = this.player;
+    if (kind === 'magnet') this.powers.magnet = MAGNET_TIME;
+    if (kind === 'double') this.powers.double = DOUBLE_TIME;
+    if (kind === 'sleigh') {
+      this.powers.sleigh = SLEIGH_TIME;
+      p.fly(SLEIGH_TIME);
+      this.world.spawner.airFlakes(p.s + 18, p.s + 18 + p.speed * (SLEIGH_TIME - 1.2), FLY_HEIGHT + 0.9);
+      this.camera.kick(8);
+    }
+    audio.boost();
+    this.ui.toast(`toast.${kind}`);
+    this.ui.announce(`toast.${kind}`);
+    this.ui.powers(this.powers);
+  }
+
+  private tickPowers(dt: number) {
+    const w = this.powers;
+    const before = Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh);
+    w.magnet = Math.max(0, w.magnet - dt);
+    w.double = Math.max(0, w.double - dt);
+    w.sleigh = Math.max(0, w.sleigh - dt);
+    w.rescue = Math.max(0, w.rescue - dt);
+    if (Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh) !== before) this.ui.powers(w);
+  }
+
+  /** Aimant : les flocons proches glissent vers le joueur, tous couloirs confondus. */
+  private pullFlakes(alt: number) {
+    const p = this.player;
+    const k = 1 - Math.exp(-10 * this.lastDt);
+    for (const f of this.world.spawner.pickups) {
+      if (f.taken || f.kind !== 'flake') continue;
+      const ahead = f.s - p.s;
+      if (ahead < -1 || ahead > 18) continue;
+      f.d += (p.d - f.d) * k;
+      f.alt += (alt + 0.9 - f.alt) * k;
+    }
+  }
+
+  private tickLetter(dt: number, time: number) {
+    const found = booklet.lettersFound;
+    const p = this.player;
+    if (found >= WORD.length) {
+      this.letterToken.hide();
+      this.letter = null;
+      return;
+    }
+    if (this.letter && this.letter.s < p.s - 4) this.letter = null;
+    if (!this.letter) {
+      this.letterToken.hide();
+      this.letterRetry -= dt;
+      if (this.letterRetry > 0) return;
+      this.letterRetry = 0.5;
+      this.letter = this.world.spawner.letterSpot(p.s + 150, COURSES[this.course].length - 60);
+      if (!this.letter) return;
+      this.letterToken.setLetter(WORD[found]);
+    }
+    const L = this.letter;
+    const d = L.lane * LANE_WIDTH;
+    const track = this.world.track;
+    this.letterToken.place(track.toWorld(L.s, d, this.tmpAt), -Math.atan(track.dcx(L.s)), time, settings.get().reducedMotion);
+    if (Math.abs(L.s - p.s) > 1.5 || Math.abs(d - p.d) > 1.4 || p.heightAboveSnow > 3.8) return;
+    this.letter = null;
+    this.letterToken.hide();
+    const letter = WORD[found];
+    const complete = booklet.foundLetter();
+    this.ui.letters(booklet.lettersFound);
+    audio.present();
+    this.burstAt(this.tmpAt.set(p.position.x, p.position.y + 1.8, p.position.z - 0.5), 30, this.fxColor.setHex(0xff4a3d), true);
+    if (complete) {
+      audio.victory();
+      this.ui.wordDone(this.points(2500));
+    } else this.ui.letterFound(letter);
+  }
+
+  private buildSleigh() {
+    const group = new Group();
+    const deer = new Group();
+    const add = (target: Group, name: ProtoName, x: number, z: number, scale: number, rotY = 0) => {
+      for (const part of assets.proto(name).parts) {
+        const m = new Mesh(part.geometry, part.material);
+        m.position.set(x, 0, z);
+        m.scale.setScalar(scale);
+        m.rotation.y = rotY;
+        m.castShadow = true;
+        target.add(m);
+      }
+    };
+    add(group, 'sled', 0, 0.2, 2.2, Math.PI);
+    add(deer, 'reindeer', -0.7, -3.2, 1.6, Math.PI);
+    add(deer, 'reindeer', 0.7, -3.2, 1.6, Math.PI);
+    group.add(deer);
+    group.visible = false;
+    curveTree(group);
+    return { group, deer };
+  }
+
+  private updateSleigh() {
+    const p = this.player;
+    const show = p.flying || this.powers.rescue > 0;
+    this.sleigh.group.visible = show;
+    if (!show) return;
+    this.sleigh.deer.visible = p.flying;
+    this.sleigh.group.position.copy(p.position);
+    this.sleigh.group.position.y -= 0.15;
+    this.sleigh.group.rotation.set(0, p.heading, 0);
+  }
+
   private addScore(points: number, toast: Parameters<UI['toast']>[0]) {
-    this.score += points;
-    this.ui.toast(toast, points);
+    this.ui.toast(toast, this.points(points));
+  }
+
+  /** Ajoute des points multipliés par le carnet ; renvoie le gain réel. */
+  private points(n: number) {
+    const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1);
+    this.score += gain;
+    this.stat('score', gain);
+    return Math.round(gain);
+  }
+
+  /** Les missions ne comptent qu'en descente, jamais sous l'autopilote du menu. */
+  private stat(s: Stat, n = 1) {
+    if (this.state !== 'playing') return;
+    booklet.track(s, n, this.course);
+    if (profile.trackDaily(s, n)) {
+      audio.star();
+      this.ui.dailyDone();
+    }
   }
 
   private burstAt(at: Vector3, n: number, color: Color, glow: boolean) {
     const target = glow && !settings.get().softLights ? this.sparks : this.spray;
     for (let i = 0; i < n; i++) {
-      const v = new Vector3((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5 - this.player.speed * 0.4);
+      const v = this.tmpV.set((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5 - this.player.speed * 0.4);
       target.emit(at, v, glow ? 0.12 : 0.22, 0.6 + Math.random() * 0.4, color, 0.5);
     }
   }
@@ -724,13 +965,13 @@ export class Game {
     this.fireworksTimer = 0.45;
     const p = this.player;
     const colors = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xff7ad9];
-    const c = new Color(colors[Math.floor(Math.random() * colors.length)]);
-    const at = new Vector3(p.position.x + (Math.random() - 0.5) * 30, p.position.y + 14 + Math.random() * 8, p.position.z - 25 - Math.random() * 15);
+    const c = this.fxColor.setHex(colors[Math.floor(Math.random() * colors.length)]);
+    const at = this.tmpAt.set(p.position.x + (Math.random() - 0.5) * 30, p.position.y + 14 + Math.random() * 8, p.position.z - 25 - Math.random() * 15);
     for (let i = 0; i < 40; i++) {
       const a = Math.random() * Math.PI * 2;
       const e = Math.acos(Math.random() * 2 - 1);
       const sp = 6 + Math.random() * 2;
-      this.sparks.emit(at, new Vector3(Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp), 0.35, 1.4, c, 0);
+      this.sparks.emit(at, this.tmpV.set(Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp), 0.35, 1.4, c, 0);
     }
   }
 }

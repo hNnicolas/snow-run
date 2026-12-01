@@ -9,6 +9,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import { CURVE_APPLY, CURVE_DECL, curveUniforms } from '../world/CurvedWorld';
 
 export class Particles {
   readonly points: Points;
@@ -44,15 +45,17 @@ export class Particles {
       transparent: true,
       depthWrite: false,
       blending: opts.additive ? AdditiveBlending : NormalBlending,
-      uniforms: { uPixelRatio: { value: opts.pixelRatio ?? 1 } },
+      uniforms: { uPixelRatio: { value: opts.pixelRatio ?? 1 }, ...curveUniforms },
       vertexShader: /* glsl */ `
         attribute float aSize; attribute vec3 aColor; attribute float aAlpha;
         uniform float uPixelRatio;
+        ${CURVE_DECL}
         varying vec3 vColor; varying float vAlpha;
         void main() {
           vColor = aColor; vAlpha = aAlpha;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mv;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          ${CURVE_APPLY}
+          vec4 mv = mvPosition;
           gl_PointSize = aSize * uPixelRatio * 600.0 / max(-mv.z, 0.3);
         }`,
       fragmentShader: /* glsl */ `
@@ -75,15 +78,19 @@ export class Particles {
   emit(p: Vector3, v: Vector3, size: number, life: number, color: Color, spread = 0) {
     const i = this.cursor;
     this.cursor = (this.cursor + 1) % this.max;
-    this.pos.set([p.x, p.y, p.z], i * 3);
-    this.vel.set(
-      [v.x + (Math.random() - 0.5) * spread, v.y + Math.random() * spread * 0.6, v.z + (Math.random() - 0.5) * spread],
-      i * 3,
-    );
+    const j = i * 3;
+    this.pos[j] = p.x;
+    this.pos[j + 1] = p.y;
+    this.pos[j + 2] = p.z;
+    this.vel[j] = v.x + (Math.random() - 0.5) * spread;
+    this.vel[j + 1] = v.y + Math.random() * spread * 0.6;
+    this.vel[j + 2] = v.z + (Math.random() - 0.5) * spread;
     this.life[i] = life;
     this.maxLife[i] = life;
     this.size[i] = size;
-    this.col.set([color.r, color.g, color.b], i * 3);
+    this.col[j] = color.r;
+    this.col[j + 1] = color.g;
+    this.col[j + 2] = color.b;
     this.alpha[i] = 1;
   }
 

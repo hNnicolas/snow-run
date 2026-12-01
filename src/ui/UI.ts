@@ -1,6 +1,8 @@
 import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
-import { applyI18n, getLang, t, type Key } from './i18n';
+import { applyI18n, fmt, getLang, t, type Key } from './i18n';
+import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
+import { DAILY_REWARD, ITEMS, profile, type ItemKind } from '../game/Profile';
 
 export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
 
@@ -38,6 +40,8 @@ export interface UIHandlers {
   courseChange: (c: CourseId) => void;
   settingsChange: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   interact: () => void;
+  /** Achète ou équipe un article ; false si pas assez de flocons. */
+  buy: (id: string) => boolean;
 }
 
 export interface Results {
@@ -58,6 +62,9 @@ export class UI {
   private hudCache = { score: -1, flakes: -1, dist: -1, progress: -1 };
   private srTimer = 0;
   private settingsReturn: HTMLElement | null = null;
+  private dialogReturn: HTMLElement | null = null;
+  private lettersCache = -1;
+  private multCache = -1;
 
   constructor(private h: UIHandlers) {
     applyI18n();
@@ -85,6 +92,22 @@ export class UI {
     $('btn-settings').addEventListener('click', () => this.openSettings());
     $('btn-pause-settings').addEventListener('click', () => this.openSettings());
     $('btn-credits').addEventListener('click', () => $<HTMLDialogElement>('dlg-credits').showModal());
+    for (const id of ['btn-booklet', 'btn-pause-booklet', 'btn-results-booklet']) $(id).addEventListener('click', () => this.openBooklet());
+    $('btn-booklet-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-booklet').close());
+    $('btn-shop').addEventListener('click', () => this.openShop());
+    $('btn-shop-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-shop').close());
+    for (const id of ['dlg-booklet', 'dlg-shop']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
+    $('shop-list').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-item]');
+      if (!b) return;
+      const id = b.dataset.item!;
+      const name = t(`item.${id}` as Key);
+      const ok = h.buy(id);
+      $('shop-status').textContent = ok ? fmt('shop.done', { item: name }) : fmt('shop.poor', { item: name });
+      this.renderShop();
+      this.refreshHome();
+      $('shop-list').querySelector<HTMLButtonElement>(`button[data-item="${id}"]`)?.focus();
+    });
     $('btn-sound').addEventListener('click', () => {
       const on = !(settings.get().music || settings.get().sfx);
       h.settingsChange('music', on);
@@ -170,6 +193,7 @@ export class UI {
     for (const [k, id] of Object.entries(map)) $(id).classList.toggle('is-active', k === screen);
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
+    if (screen === 'home') this.refreshHome();
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -223,6 +247,7 @@ export class UI {
     this.hudCache = { score: -1, flakes: -1, dist: -1, progress: -1 };
     this.hud(0, 0, 0, 0);
     this.shield(false);
+    this.lettersCache = this.multCache = -1;
   }
 
   private bump(id: string) {
@@ -249,6 +274,155 @@ export class UI {
     box.append(el);
     while (box.children.length > 3) box.firstElementChild!.remove();
     setTimeout(() => el.remove(), 1150);
+  }
+
+  multiplier(m: number) {
+    if (m === this.multCache) return;
+    this.multCache = m;
+    $('hud-mult').textContent = `x${m}`;
+  }
+
+  /** Les 7 lettres sous la barre de progression, en rouge une fois trouvées. */
+  letters(found: number) {
+    if (found === this.lettersCache) return;
+    this.lettersCache = found;
+    const box = $('hud-letters');
+    box.setAttribute('aria-label', fmt('hud.letters', { n: found }));
+    box.innerHTML = [...WORD].map((ch, i) => `<li class="${i < found ? 'is-found' : ''}" aria-hidden="true">${ch}</li>`).join('');
+  }
+
+  powers(p: { magnet: number; double: number; sleigh: number }) {
+    const items = (['magnet', 'double', 'sleigh'] as const).filter((k) => p[k] > 0);
+    $('hud-powers').innerHTML = items.map((k) => `<li class="power power--${k}">${t(`power.${k}`)} <b>${Math.ceil(p[k])}</b></li>`).join('');
+  }
+
+  letterFound(letter: string) {
+    this.toastText(fmt('toast.letter', { l: letter }));
+    this.announceText(fmt('sr.letter', { l: letter, n: booklet.lettersFound }));
+  }
+
+  wordDone(points: number) {
+    const n = points.toLocaleString('en');
+    this.toastText(fmt('toast.word', { n }), true);
+    this.announceText(fmt('sr.word', { n }));
+  }
+
+  dailyDone() {
+    const text = fmt('toast.daily', { n: DAILY_REWARD });
+    this.toastText(text, true);
+    this.announceText(text);
+  }
+
+  /** Accueil : meilleur score toutes pistes, banque de flocons, défi du jour. */
+  refreshHome() {
+    const best = Math.max(0, ...Object.values(loadBest()).map(Number).filter(Number.isFinite));
+    $('home-best').textContent = best.toLocaleString('en');
+    $('home-bank').textContent = profile.bank.toLocaleString('en');
+    const d = profile.daily;
+    const status = profile.dailyDone ? t('home.dailyDone') : `${profile.dailyProgress} / ${d.goal} · ${fmt('home.reward', { n: DAILY_REWARD })}`;
+    $('home-daily').textContent = `${missionLabel(d)} — ${status}`;
+    $('home-daily').parentElement!.classList.toggle('is-done', profile.dailyDone);
+  }
+
+  private openDialog(id: string) {
+    this.dialogReturn = document.activeElement as HTMLElement;
+    $<HTMLDialogElement>(id).showModal();
+  }
+
+  openBooklet() {
+    const lvl = booklet.levelIndex;
+    const current = booklet.current;
+    $('booklet-mult').textContent = `x${booklet.multiplier}`;
+    $('booklet-levels').innerHTML = LEVELS.map((l, i) => {
+      const state = i < lvl ? 'done' : i === lvl ? 'current' : 'locked';
+      return `<li class="lvl is-${state}" style="--c:${l.color}">
+        <svg class="lvl__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.5 5.8 21.2l1.6-7L2 9.5l7.1-.6z"/></svg>
+        ${state === 'done' ? `<span class="lvl__stamp" aria-hidden="true">${t('booklet.stamp')}</span>` : ''}
+        <span class="lvl__name">${t(`level.${l.id}`)}</span>
+        <span class="sr-only">, ${t(state === 'done' ? 'booklet.done' : state === 'current' ? 'booklet.current' : 'booklet.locked')}</span>
+      </li>`;
+    }).join('');
+    const working = $('booklet-working');
+    if (current) {
+      working.innerHTML = `${t('booklet.working')}: <span style="color:${current.color}">${t(`level.${current.id}`)}</span>`;
+      $('booklet-missions').innerHTML = current.missions.map((m, i) => {
+        const v = booklet.progress(i);
+        const done = booklet.isDone(i);
+        const label = missionLabel(m);
+        return `<li class="mission${done ? ' is-done' : ''}">
+          <span class="mission__num" aria-hidden="true">${done ? '✓' : i + 1}</span>
+          <span class="mission__body">
+            <span class="mission__label">${label}<span class="sr-only">, ${t(done ? 'booklet.done' : 'booklet.todo')}</span></span>
+            <span class="mission__bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${m.goal}" aria-valuenow="${v}"><i style="transform:scaleX(${v / m.goal})"></i></span>
+          </span>
+          <span class="mission__count" aria-hidden="true">${v.toLocaleString('en')} / ${m.goal.toLocaleString('en')}</span>
+        </li>`;
+      }).join('');
+      $('booklet-hint').textContent = t('booklet.hint');
+    } else {
+      working.textContent = t('booklet.complete');
+      $('booklet-missions').innerHTML = '';
+      $('booklet-hint').textContent = '';
+    }
+    const found = booklet.lettersFound;
+    $('booklet-word').innerHTML = [...WORD].map((ch, i) => `<li class="${i < found ? 'is-found' : ''}">${ch}${i < found ? `<span class="lvl__stamp" aria-hidden="true">${t('booklet.stamp')}</span>` : ''}<span class="sr-only">, ${t(i < found ? 'booklet.done' : 'booklet.todo')}</span></li>`).join('');
+    $('booklet-word-hint').textContent = `${t('booklet.wordHint')} ${fmt('booklet.words', { n: booklet.words })}`;
+    this.openDialog('dlg-booklet');
+  }
+
+  openShop() {
+    $('shop-status').textContent = '';
+    this.renderShop();
+    this.openDialog('dlg-shop');
+  }
+
+  private renderShop() {
+    $('shop-bank').textContent = profile.bank.toLocaleString('en');
+    const groups: ItemKind[] = ['beanie', 'gear', 'rescue'];
+    $('shop-list').innerHTML = groups.map((kind) => {
+      const items = ITEMS.filter((i) => i.kind === kind).map((item) => {
+        const name = t(`item.${item.id}` as Key);
+        const owned = item.kind !== 'rescue' && profile.owns(item.id);
+        const worn = item.kind !== 'rescue' && profile.equipped(item.kind) === item.id;
+        const label = worn ? t('shop.worn') : owned ? t('shop.wear') : profile.bank >= item.price ? fmt('shop.buy', { n: item.price }) : fmt('shop.need', { n: item.price });
+        const swatch = item.color === null ? (item.kind === 'gear' ? '#d8282f' : '#c8202f') : `#${item.color.toString(16).padStart(6, '0')}`;
+        const extra = item.kind === 'rescue' ? `<span class="shop__desc">${t('item.rescue.desc')} ${fmt('shop.owned', { n: profile.rescues })}</span>` : '';
+        return `<li class="shop__item${worn ? ' is-worn' : ''}">
+          <span class="shop__swatch" style="background:${swatch}" aria-hidden="true"></span>
+          <span class="shop__name">${name}${extra}</span>
+          <button type="button" class="btn shop__btn" data-item="${item.id}" ${worn ? 'aria-pressed="true"' : item.kind !== 'rescue' ? 'aria-pressed="false"' : ''} aria-label="${name}: ${label}">${label}</button>
+        </li>`;
+      }).join('');
+      return `<section class="shop__group"><h3>${t(`shop.${kind}` as Key)}</h3><ul>${items}</ul></section>`;
+    }).join('');
+  }
+
+  /** Toast libre ; « big » pour les passages de niveau du carnet. */
+  toastText(text: string, big = false) {
+    const box = $('toasts');
+    const el = document.createElement('div');
+    el.className = big ? 'toast toast--big' : 'toast';
+    el.textContent = text;
+    box.append(el);
+    while (box.children.length > 3) box.firstElementChild!.remove();
+    setTimeout(() => el.remove(), big ? 2200 : 1400);
+  }
+
+  missionDone(m: Mission) {
+    const label = missionLabel(m);
+    this.toastText(`${t('toast.mission')} · ${label}`);
+    this.announceText(fmt('sr.mission', { mission: label }));
+  }
+
+  levelUp(level: Level, mult: number) {
+    const name = t(`level.${level.id}`);
+    this.toastText(fmt('toast.levelUp', { level: name, mult }), true);
+    this.announceText(fmt('sr.levelUp', { level: name, mult }));
+  }
+
+  private announceText(text: string) {
+    this.srTimer = performance.now();
+    $('sr-live').textContent = text;
   }
 
   /** Annonce pour lecteurs d'écran, limitée pour ne pas saturer. */
@@ -318,4 +492,10 @@ export class UI {
     const d = $<HTMLDialogElement>('dlg-results');
     if (d.open) d.close();
   }
+}
+
+export function missionLabel(m: Mission) {
+  const n = m.goal.toLocaleString('en');
+  const text = m.stat === 'finish' ? fmt('mission.finish', { course: t(`course.${m.course ?? 'village'}`) }) : fmt(`mission.${m.stat}`, { n });
+  return m.scope === 'run' ? fmt('mission.inRun', { text }) : text;
 }

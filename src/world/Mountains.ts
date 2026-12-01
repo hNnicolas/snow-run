@@ -57,7 +57,9 @@ export class Mountains {
     g.setIndex(idx);
     g.computeVertexNormals();
     g.setAttribute('color', new BufferAttribute(new Float32Array(n * 3), 3));
-    const mesh = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, fog: false }));
+    const mat = new MeshBasicMaterial({ vertexColors: true, fog: false });
+    mat.userData.noCurve = true;
+    const mesh = new Mesh(g, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = -5;
     this.group.add(mesh);

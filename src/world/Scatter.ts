@@ -1,5 +1,6 @@
 import { DynamicDrawUsage, Group, InstancedMesh, Matrix4, type BufferGeometry, type Material } from 'three';
 import type { ProtoPart } from '../core/Assets';
+import { curveMaterial } from './CurvedWorld';
 
 interface Batch {
   parts: ProtoPart[];
@@ -16,6 +17,7 @@ export class Scatter {
 
   register(key: string, parts: ProtoPart[], castShadow = false) {
     if (this.batches.has(key)) return;
+    for (const p of parts) curveMaterial(p.material);
     this.batches.set(key, { parts, meshes: [], capacity: 0, chunks: new Map(), dirty: false, castShadow });
   }
 

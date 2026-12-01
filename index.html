@@ -49,6 +49,15 @@
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
               <span data-i18n="play">Play</span>
             </button>
+            <div class="home__row">
+              <button type="button" class="btn btn--booklet" id="btn-booklet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 14a1 1 0 0 0 0 2h9v-2zm2-10v2h6V7z" /></svg><span data-i18n="booklet.open">Ski booklet</span></button>
+              <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span></button>
+            </div>
+            <dl class="home__meta">
+              <div><dt data-i18n="home.best">Best score</dt><dd id="home-best">0</dd></div>
+              <div><dt data-i18n="home.bank">Flakes</dt><dd id="home-bank">0</dd></div>
+              <div class="home__daily"><dt data-i18n="home.daily">Daily challenge</dt><dd id="home-daily"></dd></div>
+            </dl>
           </div>
           <button type="button" class="link-btn credits-link" id="btn-credits" data-i18n="credits">Credits</button>
         </section>
@@ -95,10 +104,12 @@
           <div class="hud__top">
             <div class="hud__stats">
               <p class="stat"><span class="sr-only" data-i18n="hud.score">Score</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.5 5.8 21.2l1.6-7L2 9.5l7.1-.6z" /></svg><output id="hud-score">0</output></p>
+              <p class="stat stat--mult"><span class="sr-only" data-i18n="hud.mult">Score multiplier</span><output id="hud-mult">x1</output></p>
               <p class="stat"><span class="sr-only" data-i18n="hud.flakes">Flakes</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" /></svg><output id="hud-flakes">0</output></p>
               <p class="stat stat--muted"><span class="sr-only" data-i18n="hud.distance">Distance</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z" /></svg><output id="hud-distance">0 m</output></p>
             </div>
             <div class="hud__right">
+              <ul class="powers" id="hud-powers" aria-hidden="true"></ul>
               <p class="shield-badge" id="hud-shield" hidden>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" /></svg>
                 <span class="sr-only" data-i18n="hud.shield"></span>
@@ -111,6 +122,7 @@
           <div class="progress progress--run" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="hud.progress" id="hud-progress">
             <div class="progress__fill"></div>
           </div>
+          <ol class="hud-letters" id="hud-letters"></ol>
           <div class="touch" id="touch">
             <button type="button" class="touch__btn" data-action="left" data-i18n-label="touch.left"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg></button>
             <button type="button" class="touch__btn" data-action="crouch" data-i18n-label="touch.crouch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9l8 8 8-8" /></svg></button>
@@ -127,6 +139,7 @@
         <div class="stack">
           <button type="button" class="btn btn--primary" id="btn-resume" data-i18n="resume" autofocus>Resume</button>
           <button type="button" class="btn" id="btn-restart" data-i18n="restart">Restart</button>
+          <button type="button" class="btn" id="btn-pause-booklet" data-i18n="booklet.open">Ski booklet</button>
           <button type="button" class="btn" id="btn-pause-settings" data-i18n="settings">Settings</button>
           <button type="button" class="btn" id="btn-quit" data-i18n="menu">Menu</button>
         </div>
@@ -139,8 +152,36 @@
         <dl class="results__stats" id="results-stats"></dl>
         <div class="stack">
           <button type="button" class="btn btn--primary" id="btn-retry" data-i18n="results.retry" autofocus>Again</button>
+          <button type="button" class="btn" id="btn-results-booklet" data-i18n="booklet.open">Ski booklet</button>
           <button type="button" class="btn" id="btn-other" data-i18n="results.other">Runs</button>
           <button type="button" class="btn" id="btn-results-menu" data-i18n="menu">Menu</button>
+        </div>
+      </dialog>
+      <dialog id="dlg-booklet" class="booklet" aria-labelledby="booklet-title">
+        <header class="booklet__head">
+          <p class="booklet__school" data-i18n="booklet.school">Snow Run Ski School</p>
+          <h2 id="booklet-title" data-i18n="booklet.title">Ski booklet</h2>
+          <p class="booklet__mult"><span data-i18n="booklet.multiplier">Score multiplier</span> <b id="booklet-mult">x1</b></p>
+        </header>
+        <div class="booklet__page">
+          <h3 data-i18n="booklet.levels">My levels</h3>
+          <ol class="booklet__levels" id="booklet-levels"></ol>
+          <h3 id="booklet-working"></h3>
+          <ol class="booklet__missions" id="booklet-missions"></ol>
+          <p class="booklet__hint" id="booklet-hint"></p>
+          <h3 data-i18n="booklet.word">Word of the day</h3>
+          <ol class="booklet__word" id="booklet-word"></ol>
+          <p class="booklet__hint" id="booklet-word-hint"></p>
+          <button type="button" class="btn btn--primary booklet__close" id="btn-booklet-close" data-i18n="close" autofocus>Close</button>
+        </div>
+      </dialog>
+      <dialog id="dlg-shop" class="dialog--wide" aria-labelledby="shop-title">
+        <h2 id="shop-title" data-i18n="shop.title">Ski shop</h2>
+        <p class="shop__bank"><span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b></p>
+        <p class="sr-only" id="shop-status" role="status"></p>
+        <div id="shop-list" class="shop"></div>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btn-shop-close" data-i18n="close" autofocus>Close</button>
         </div>
       </dialog>
       <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">

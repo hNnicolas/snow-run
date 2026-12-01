@@ -15,6 +15,29 @@ Weather is rolled at random on every run (clear to heavy snow), and avalanches c
 | Crouch | ↓ / S | swipe down |
 | Pause | Esc / P | ⏸ button |
 
+A jump pressed just before landing fires on touchdown, and you can still jump a split second after riding off a bump.
+
+## Ski booklet
+
+The ski school booklet holds 6 levels (Snowflake, 1st Star, 2nd Star, 3rd Star, Bronze Star, Gold Star) of 3 missions each.
+Clear all 3 missions to get the stamp: each stamp raises the score multiplier by one, up to x7.
+Missions marked "in one run" restart at every run; the others add up over time.
+
+## Word of the day
+
+The letters T-H-R-E-E-J-S appear on the slopes one at a time, in order. Miss one and it comes back further down.
+Collect all 7 in a day for +2,500 points (multiplied). The hunt resets every day.
+
+## Power-ups and extras
+
+- Golden flakes are also a currency: spend them in the shop on beanies, ski/board colours and rescue sleds.
+- Rescue sled: saves you once per run from a crash.
+- Flake magnet pulls nearby flakes from every lane, Santa's sleigh flies you over the run, x2 doubles points for a while.
+- After a hit, the ski instructor (a yeti on Arctic Extreme) chases you until you recover.
+- Snowcats: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.
+- The home screen shows your best score and the daily challenge (reward: 300 flakes).
+
+
 ## Development
 
 ```bash
@@ -31,9 +54,11 @@ Requires Node 20+.
 ```
 src/
   core/   Engine (renderer, bloom, loop), Assets (glTF loading), Input, Quality, Settings
-  world/  Track (analytic slope), Terrain (chunks), Scenery, ChairLift, Sky, Mountains, Snowfall, props
-  game/   Game (state machine, collisions, score), Player (physics), Rig (character + animation),
-          Spawner (obstacles & pickups), CameraRig, courses
+  world/  Track (analytic slope), Terrain (chunks), CurvedWorld (horizon bend, ?curve=), Scenery, ChairLift,
+          Sky, Mountains, Snowfall, props
+  game/   Game (state machine, collisions, score), Player (fixed-step physics), Rig (character + animation),
+          Spawner (obstacles, pickups, snowcats), Booklet (missions), Profile (flakes, shop, daily),
+          LetterToken, Chaser, CameraRig, courses
   fx/     Particles, Trail
   audio/  Web Audio synth (music + SFX, no files)
   ui/     DOM UI (accessible dialogs, HUD), texts

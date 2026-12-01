@@ -1,10 +1,12 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { curveMaterial } from '../world/CurvedWorld';
 
 export class Trail {
   readonly mesh: Mesh;
   private pos: Float32Array;
   private last = new Vector3(Infinity, 0, 0);
   private empty = true;
+  private pair = new Float32Array(6);
   private readonly offsets: number[];
   private readonly width: number;
   private readonly mat: MeshBasicMaterial;
@@ -32,6 +34,7 @@ export class Trail {
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
+    curveMaterial(this.mat);
     this.mesh = new Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
@@ -65,7 +68,13 @@ export class Trail {
       const cx = center.x + right.x * o;
       const cy = center.y + right.y * o + 0.03;
       const cz = center.z + right.z * o;
-      const pair = [cx - right.x * hw, cy, cz - right.z * hw, cx + right.x * hw, cy, cz + right.z * hw];
+      const pair = this.pair;
+      pair[0] = cx - right.x * hw;
+      pair[1] = cy;
+      pair[2] = cz - right.z * hw;
+      pair[3] = cx + right.x * hw;
+      pair[4] = cy;
+      pair[5] = cz + right.z * hw;
       if (this.empty) {
         for (let i = 0; i < seg; i++) this.pos.set(pair, base + i * 6);
         continue;

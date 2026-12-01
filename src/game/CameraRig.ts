@@ -8,6 +8,9 @@ export class CameraRig {
   mode: CameraMode = 'menu';
   private pos = new Vector3();
   private look = new Vector3();
+  private fwd = new Vector3();
+  private targetPos = new Vector3();
+  private targetLook = new Vector3();
   private shakeT = 0;
   private shakeAmp = 0;
   private t = 0;
@@ -39,9 +42,9 @@ export class CameraRig {
     this.t += dt;
     const p = player.position;
     const portrait = this.camera.aspect < 1;
-    const fwd = new Vector3(Math.sin(player.heading) * -1, 0, -Math.cos(player.heading));
-    let targetPos = new Vector3();
-    let targetLook = new Vector3();
+    const fwd = this.fwd.set(-Math.sin(player.heading), 0, -Math.cos(player.heading));
+    const targetPos = this.targetPos;
+    const targetLook = this.targetLook;
     let fov = this.baseFov();
     let k = 6;
 

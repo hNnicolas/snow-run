@@ -14,7 +14,8 @@ export type ObstacleKind =
   | "sled"
   | "reindeer"
   | "skier"
-  | "slide";
+  | "slide"
+  | "groomer";
 
 export interface CourseDef {
   id: CourseId;

@@ -8,6 +8,12 @@ import type { CharacterName } from '../core/Assets';
 export const GRAVITY = 30;
 export const JUMP_V = 10;
 const CROUCH_TIME = 0.75;
+const STEP = 1 / 120;
+export const FLY_HEIGHT = 6.5;
+const JUMP_BUFFER = 0.14;
+const COYOTE_TIME = 0.09;
+/** Gravité appliquée à la descente d'un saut manuel. */
+export const FALL_BOOST = 1.5;
 /** Raideur du ressort latéral : départ et arrivée en douceur, ≈ 0,3 s par couloir. */
 const LANE_STIFFNESS = 12;
 
@@ -18,10 +24,13 @@ export interface Kicker {
   lane: number;
   length: number;
   height: number;
+  /** Toit plat après une rampe droite (dameuse) ; absent pour un tremplin. */
+  flat?: number;
 }
 
 /** Vitesse verticale au décollage d'un tremplin, relative à la pente. */
 export function kickerLaunchV(k: Kicker, speed: number) {
+  if (k.flat) return 1.5;
   return (2 * k.height / k.length) * speed * 0.45 + 3;
 }
 
@@ -53,6 +62,11 @@ export class Player {
   spin = 0;
   spinTarget = 0;
   private spinRate = 9;
+  private jumpBuffer = 0;
+  private coyote = 0;
+  private coyoteV = 0;
+  private manualJump = false;
+  private flyTimer = 0;
   wobble = 0;
   shield = false;
   boost = 0;
@@ -65,8 +79,8 @@ export class Player {
   heading = 0;
   pitch = 0;
 
-  constructor(private track: Track, character: CharacterName, discipline: Discipline, beanie: number | null) {
-    this.rig = new Rig(character, discipline, beanie, true);
+  constructor(private track: Track, character: CharacterName, discipline: Discipline, beanie: number | null, gear: number | null = null) {
+    this.rig = new Rig(character, discipline, beanie, true, gear);
     this.reset();
   }
 
@@ -97,6 +111,10 @@ export class Player {
     this.boost = 0;
     this.lateralV = 0;
     this.onKicker = null;
+    this.flyTimer = 0;
+    this.jumpBuffer = 0;
+    this.coyote = 0;
+    this.manualJump = false;
     this.rig.play('idle');
     this.syncTransform(0, false);
   }
@@ -120,17 +138,25 @@ export class Player {
   }
 
   jump() {
-    if (this.state !== 'ride') return;
-    if (this.grounded) {
-      // Relatif à la neige : en pente, le sol se dérobe déjà à vy.
-      this.vy += JUMP_V;
-      this.grounded = false;
-      this.crouchTimer = 0;
-      this.events.jump?.();
-    }
+    if (this.state !== 'ride' || this.flyTimer > 0) return;
+    if (this.grounded) this.launchJump(this.vy);
+    else if (this.coyote > 0) this.launchJump(this.coyoteV);
+    else this.jumpBuffer = JUMP_BUFFER;
+  }
+
+  /** Relatif à la neige : en pente, le sol se dérobe déjà à groundV. */
+  private launchJump(groundV: number) {
+    this.vy = groundV + JUMP_V;
+    this.grounded = false;
+    this.manualJump = true;
+    this.jumpBuffer = 0;
+    this.coyote = 0;
+    this.crouchTimer = 0;
+    this.events.jump?.();
   }
 
   crouch() {
+    if (this.flyTimer > 0) return;
     if (this.state !== 'ride') return;
     this.crouchTimer = CROUCH_TIME;
     if (!this.grounded) this.vy = Math.min(this.vy, -16);
@@ -138,19 +164,44 @@ export class Player {
 
   private kickerOffset(s: number, d: number) {
     for (const k of this.kickers) {
-      if (s < k.s || s > k.s + k.length) continue;
+      if (s < k.s || s > k.s + k.length + (k.flat ?? 0)) continue;
       if (Math.abs(d - k.lane * LANE_WIDTH) > LANE_WIDTH * 0.55) continue;
-      const u = (s - k.s) / k.length;
-      return { k, h: k.height * u * u };
+      const u = Math.min(1, (s - k.s) / k.length);
+      return { k, h: k.height * (k.flat ? u : u * u) };
     }
     return null;
+  }
+
+  /** Hauteur au-dessus de la neige, rampes et toits non compris (collisions, bonus). */
+  get heightAboveSnow() {
+    return this.y - this.track.height(this.s, this.d);
+  }
+
+  get flying() {
+    return this.flyTimer > 0;
+  }
+
+  /** Traîneau volant : survole la piste pendant `duration` secondes. */
+  fly(duration: number) {
+    this.flyTimer = duration;
+    this.grounded = false;
+    this.onKicker = null;
+    this.manualJump = false;
+    this.jumpBuffer = 0;
   }
 
   private groundAt(s: number, d: number) {
     return this.track.height(s, d) + (this.kickerOffset(s, d)?.h ?? 0);
   }
 
+  /** Sous-pas d'environ 1/120 s : même trajectoire quel que soit le framerate. */
   update(dt: number, targetSpeed: number, autopilot: boolean) {
+    const n = Math.max(1, Math.ceil(dt / STEP));
+    for (let i = 0; i < n; i++) this.step(dt / n, targetSpeed, autopilot);
+    this.syncTransform(dt, autopilot);
+  }
+
+  private step(dt: number, targetSpeed: number, autopilot: boolean) {
     if (this.state === 'ride') {
       if (this.boost > 0) this.boost -= dt;
       const target = targetSpeed + (this.boost > 0 ? 9 : 0);
@@ -163,11 +214,24 @@ export class Player {
     this.s += this.speed * dt;
     this.wobble = Math.max(0, this.wobble - dt);
     this.crouchTimer = Math.max(0, this.crouchTimer - dt);
+    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.coyote = Math.max(0, this.coyote - dt);
 
     const targetD = this.lane * LANE_WIDTH;
     const w = this.state === 'crash' ? 4 : LANE_STIFFNESS;
     this.lateralV += (w * w * (targetD - this.d) - 2 * w * this.lateralV) * dt;
     this.d += this.lateralV * dt;
+
+    if (this.flyTimer > 0) {
+      this.flyTimer = Math.max(0, this.flyTimer - dt);
+      const target = this.track.height(this.s, this.d) + FLY_HEIGHT;
+      const prevY = this.y;
+      this.y = damp(this.y, target, 2.5, dt);
+      this.vy = (this.y - prevY) / Math.max(dt, 1e-4);
+      this.prevGround = this.track.height(this.s, this.d);
+      this.airTime = 0;
+      return;
+    }
 
     const kick = this.kickerOffset(this.s, this.d);
     const ground = this.track.height(this.s, this.d) + (kick?.h ?? 0);
@@ -185,7 +249,8 @@ export class Player {
         const slopeV = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
         this.vy = slopeV + kickerLaunchV(k, this.speed);
         this.grounded = false;
-        this.spinTarget = autopilot || this.state !== 'ride' ? 0 : Math.PI * 2;
+        this.manualJump = false;
+        this.spinTarget = autopilot || this.state !== 'ride' || k.flat ? 0 : Math.PI * 2;
         this.spinRate = this.spinTarget / Math.max(0.35, kickerFlightTime(k, this.speed) * 0.8);
         this.events.launch?.();
       } else {
@@ -193,12 +258,21 @@ export class Player {
         this.vy = groundV;
         const nextGround = this.track.height(this.s + this.speed * dt, this.d);
         const nextV = (nextGround - ground) / Math.max(dt, 1e-4);
-        if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) this.grounded = false;
+        if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) {
+          // Décollage sur une bosse : on peut encore sauter un court instant.
+          this.grounded = false;
+          this.manualJump = false;
+          this.coyote = COYOTE_TIME;
+          this.coyoteV = groundV;
+        }
       }
+      if (this.grounded && this.jumpBuffer > 0) this.launchJump(groundV);
     }
     if (!this.grounded) {
       this.airTime += dt;
-      this.vy -= GRAVITY * dt;
+      // Saut manuel plus sec : chute accélérée une fois l'apex (relatif à la pente) passé.
+      const g = this.manualJump && this.vy < groundV ? GRAVITY * FALL_BOOST : GRAVITY;
+      this.vy -= g * dt;
       this.y += this.vy * dt;
       if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
       if (this.y <= ground) {
@@ -207,13 +281,14 @@ export class Player {
         this.y = ground;
         this.vy = groundV;
         this.grounded = true;
+        this.manualJump = false;
         this.airTime = 0;
         this.spin = 0;
         this.spinTarget = 0;
         if (air > 0.25) this.events.land?.(air, spin);
+        if (this.jumpBuffer > 0 && this.state === 'ride') this.launchJump(groundV);
       }
     }
-    this.syncTransform(dt, autopilot);
   }
 
   private syncTransform(dt: number, _autopilot: boolean) {
@@ -237,7 +312,7 @@ export class Player {
       {
         lean,
         tuck: this.state === 'ride' ? clamp((this.speed - 18) / Math.max(maxSpeed - 18, 1), 0, 1) * 0.7 : 0,
-        crouch: this.crouchTimer > 0 ? 1 : this.grounded ? 0 : 0.35,
+        crouch: this.flyTimer > 0 ? 0.8 : this.crouchTimer > 0 ? 1 : this.grounded ? 0 : 0.35,
         air: !this.grounded,
         speed: clamp(this.speed / Math.max(maxSpeed, 1), 0, 1),
         spin: this.spin,

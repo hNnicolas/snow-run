@@ -17,6 +17,7 @@ import { Spawner } from '../game/Spawner';
 import { lerp } from '../util/math';
 import { AMBIANCES, type Ambiance, type AmbianceId } from './ambiances';
 import { ChairLift } from './ChairLift';
+import { curveMaterial, curveTree } from './CurvedWorld';
 import { createGroundMaterial, sharedUniforms } from './materials';
 import { Mountains } from './Mountains';
 import { glowMaterials } from './props';
@@ -53,6 +54,8 @@ export class World {
   private lamp = new PointLight(0xffc47a, 0, 14, 1.6);
   private fog = new Fog(0xffffff, 60, 400);
   private tmpColor = new Color();
+  private wind = new Vector3();
+  private flakeColor = new Color();
   private ground!: MeshStandardMaterial;
   private chunkRange = { first: 0, last: -1 };
 
@@ -102,7 +105,7 @@ export class World {
     this.dispose();
     this.def = def;
     this.track = new Track(def);
-    this.ground = createGroundMaterial(assets.textures.snowNormal, this.quality.sparkle);
+    this.ground = curveMaterial(createGroundMaterial(assets.textures.snowNormal, this.quality.sparkle));
     this.terrain = new Terrain(this.track, this.ground);
     this.scenery = new Scenery(this.track, def, this.quality.density);
     this.spawner = new Spawner(this.track, def);
@@ -115,6 +118,7 @@ export class World {
     this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : 1);
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
+    curveTree(this.root);
     this.setAmbiance(ambianceId);
 
   }
@@ -195,8 +199,8 @@ export class World {
     this.fog.near = a.fogNear * fogK;
     this.fog.far = Math.min(a.fogFar * fogK, this.quality.viewDistance);
     const gust = w.wind * (this.weather ? (0.5 + snow * 1.1) * this.weather.wind : 1);
-    const wind = new Vector3(gust * 1.4, 0, gust * 0.6);
-    this.snow.configure(this.quality.snowflakes, snow, wind, a.id === 'night' ? new Color(0xdfe8ff) : new Color(0xffffff), a.id === 'night', this.quality.pixelRatio);
+    const wind = this.wind.set(gust * 1.4, 0, gust * 0.6);
+    this.snow.configure(this.quality.snowflakes, snow, wind, this.flakeColor.setHex(a.id === 'night' ? 0xdfe8ff : 0xffffff), a.id === 'night', this.quality.pixelRatio);
     // Ciel couvert sous la neige : moins de soleil, d'étoiles et d'aurore.
     const overcast = this.weather ? snow : 0;
     // Brouillard laiteux et gris quand il neige fort.
@@ -228,8 +232,8 @@ export class World {
     }
     const L = this.ambiance.sunDir;
     this.sun.position.copy(playerPos).addScaledVector(L, 90);
-    this.sun.target.position.copy(playerPos).add(new Vector3(0, 0, -10));
-    this.lamp.position.copy(playerPos).add(new Vector3(0, 3.2, -2.5));
+    this.sun.target.position.set(playerPos.x, playerPos.y, playerPos.z - 10);
+    this.lamp.position.set(playerPos.x, playerPos.y + 3.2, playerPos.z - 2.5);
     this.sky.update(time, camPos);
     this.mountains.update(camPos);
     this.snow.update(time, camPos);

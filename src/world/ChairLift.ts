@@ -17,8 +17,16 @@ const SPACING = 48;
 const TOWER = 11;
 const CHAIR_GAP = 16;
 const RAIL = 2.1;
+const RAILS = [-RAIL, RAIL];
+const tmpA = new Vector3();
+const tmpB = new Vector3();
+const tmpTopA = new Vector3();
+const tmpTopB = new Vector3();
+const tmpP = new Vector3();
+const tmpM = new Matrix4();
 
 export class ChairLift {
+  private cableFirst = NaN;
   readonly group = new Group();
   private pylons: InstancedMesh;
   private chairs: InstancedMesh;
@@ -52,14 +60,16 @@ export class ChairLift {
   private top(n: number, out: Vector3) {
     const s = n * SPACING;
     const d = this.side + Math.sin(n * 1.7) * 2;
-    return this.track.toWorld(s, d, out).add(new Vector3(0, TOWER, 0));
+    this.track.toWorld(s, d, out);
+    out.y += TOWER;
+    return out;
   }
 
   private cableAt(u: number, rail: number, out: Vector3) {
     const n = Math.floor(u);
     const t = u - n;
-    const a = this.top(n, new Vector3());
-    const b = this.top(n + 1, new Vector3());
+    const a = this.top(n, tmpTopA);
+    const b = this.top(n + 1, tmpTopB);
     out.lerpVectors(a, b, t);
     out.y -= Math.sin(t * Math.PI) * 1.2;
     out.x += rail;
@@ -69,7 +79,7 @@ export class ChairLift {
   update(sPlayer: number, time: number) {
     const first = Math.floor((sPlayer - 60) / SPACING);
     const count = Math.min(this.maxPylons - 1, Math.ceil(420 / SPACING));
-    const p = new Vector3();
+    const p = tmpP;
     let k = 0;
     for (let i = 0; i <= count; i++) {
       const n = first + i;
@@ -83,10 +93,13 @@ export class ChairLift {
     }
     this.pylons.count = k;
     this.pylons.instanceMatrix.needsUpdate = true;
-    this.rebuildCable(first, count);
+    if (first !== this.cableFirst) {
+      this.cableFirst = first;
+      this.rebuildCable(first, count);
+    }
 
     let c = 0;
-    const m = new Matrix4();
+    const m = tmpM;
     const startU = Math.max(1, first);
     const endU = first + count;
     for (const dir of [1, -1]) {
@@ -114,17 +127,19 @@ export class ChairLift {
       this.cablePos = new Float32Array(needed);
       this.cable.geometry.setAttribute('position', new BufferAttribute(this.cablePos, 3).setUsage(DynamicDrawUsage));
     }
-    const a = new Vector3();
-    const b = new Vector3();
+    const a = tmpA;
+    const b = tmpB;
     let w = 0;
     for (let i = 0; i < count; i++) {
       const n = first + i;
       if (n < 1) continue;
-      for (const r of [-RAIL, RAIL]) {
+      for (const r of RAILS) {
         for (let k = 0; k < 8; k++) {
           this.cableAt(n + k / 8, r, a);
           this.cableAt(n + (k + 1) / 8 - 0.0001, r, b);
-          this.cablePos.set([a.x, a.y, a.z, b.x, b.y, b.z], w);
+          const cp = this.cablePos;
+          cp[w] = a.x; cp[w + 1] = a.y; cp[w + 2] = a.z;
+          cp[w + 3] = b.x; cp[w + 4] = b.y; cp[w + 5] = b.z;
           w += 6;
         }
       }

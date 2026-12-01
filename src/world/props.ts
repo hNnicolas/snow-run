@@ -16,6 +16,7 @@ import {
   Shape,
   SphereGeometry,
   SRGBColorSpace,
+  TorusGeometry,
   Vector3,
   type Material,
 } from 'three';
@@ -434,7 +435,7 @@ export function buildBoostPad() {
   return merge(parts);
 }
 
-export function buildSki() {
+export function buildSki(color = 0xd8282f) {
   const g = new BoxGeometry(0.15, 0.05, 1.9, 1, 1, 10);
   const pos = g.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
@@ -444,12 +445,12 @@ export function buildSki() {
   }
   g.computeVertexNormals();
   return merge([
-    part(g, 0xd8282f),
+    part(g, color),
     part(new BoxGeometry(0.1, 0.07, 0.3), 0x222428, [0, 0.05, 0.05]),
   ]);
 }
 
-export function buildSnowboard() {
+export function buildSnowboard(color = 0x1b8fd6) {
   const s = new Shape();
   const L = 0.72;
   const W = 0.14;
@@ -462,7 +463,7 @@ export function buildSnowboard() {
   g.rotateX(Math.PI / 2);
   g.computeVertexNormals();
   return merge([
-    part(g, 0x1b8fd6),
+    part(g, color),
     part(new BoxGeometry(0.24, 0.06, 0.16), 0x202226, [0, 0.04, -0.24]),
     part(new BoxGeometry(0.24, 0.06, 0.16), 0x202226, [0, 0.04, 0.24]),
     part(new BoxGeometry(0.06, 0.012, 1.2), 0xffffff, [0, 0.005, 0]),
@@ -495,3 +496,55 @@ export function buildGoggles() {
 
 /** Ampoule de guirlande. */
 export const bulbGeometry = new SphereGeometry(0.09, 6, 4);
+
+/** Rampe de neige droite qui mène sur le toit d'une dameuse. */
+export function buildRamp(width: number, length: number, height: number) {
+  const s = new Shape();
+  s.moveTo(0, -0.3);
+  s.lineTo(0, 0);
+  s.lineTo(length, height);
+  s.lineTo(length, -0.3);
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.15, bevelSegments: 1 });
+  g.translate(0, 0, -width / 2);
+  g.rotateY(Math.PI / 2);
+  return merge([part(g, 0xf7fbff)]);
+}
+
+/** Dameuse : le toit plat (hauteur `roof`) se parcourt à ski, l'avant pointe vers l'aval (-z). */
+export function buildGroomer(length: number, roof: number) {
+  const L = length;
+  return merge([
+    part(new BoxGeometry(0.55, 0.75, L), 0x26282e, [-0.95, 0.37, 0]),
+    part(new BoxGeometry(0.55, 0.75, L), 0x26282e, [0.95, 0.37, 0]),
+    part(new BoxGeometry(2.3, roof - 0.85, L - 0.4), 0xd6342c, [0, 0.7 + (roof - 0.85) / 2, 0]),
+    part(new BoxGeometry(2.34, 0.6, L * 0.45), 0x1c2733, [0, roof - 0.62, -L * 0.22]),
+    part(new BoxGeometry(2.4, 0.16, L - 0.2), 0xe9edf3, [0, roof - 0.08, 0]),
+    part(new BoxGeometry(2.9, 0.9, 0.18), 0x9aa1ab, [0, 0.55, -L / 2 - 0.35]),
+    part(new BoxGeometry(0.3, 0.2, 0.3), 0xffc94a, [-0.8, roof - 0.9, -L / 2 + 0.15]),
+    part(new BoxGeometry(0.3, 0.2, 0.3), 0xffc94a, [0.8, roof - 0.9, -L / 2 + 0.15]),
+  ]);
+}
+
+/** Aimant à flocons (bonus). */
+export function buildMagnet() {
+  const arc = new TorusGeometry(0.34, 0.12, 8, 16, Math.PI);
+  arc.rotateZ(Math.PI);
+  return merge([
+    part(arc, 0xd8282f),
+    part(new BoxGeometry(0.24, 0.26, 0.24), 0xe6e9ef, [-0.34, 0.12, 0]),
+    part(new BoxGeometry(0.24, 0.26, 0.24), 0xe6e9ef, [0.34, 0.12, 0]),
+  ]);
+}
+
+/** Traîneau volant (bonus). */
+export function buildSleighIcon() {
+  return merge([
+    part(new BoxGeometry(0.7, 0.32, 0.9), 0xc8202f, [0, 0.3, 0]),
+    part(new BoxGeometry(0.72, 0.4, 0.2), 0xc8202f, [0, 0.5, 0.36]),
+    part(new BoxGeometry(0.06, 0.06, 1.1), 0xf2c230, [-0.3, 0.06, -0.05]),
+    part(new BoxGeometry(0.06, 0.06, 1.1), 0xf2c230, [0.3, 0.06, -0.05]),
+    part(new BoxGeometry(0.06, 0.24, 0.06), 0xf2c230, [-0.3, 0.16, -0.3]),
+    part(new BoxGeometry(0.06, 0.24, 0.06), 0xf2c230, [0.3, 0.16, -0.3]),
+  ]);
+}
