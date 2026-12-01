@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/snow-run/' : '/',
+export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,
   },
-}));
+});

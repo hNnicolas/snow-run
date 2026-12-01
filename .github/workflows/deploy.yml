@@ -28,6 +28,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          BASE_PATH: /snow-run/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
