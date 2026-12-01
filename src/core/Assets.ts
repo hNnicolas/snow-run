@@ -75,6 +75,7 @@ class AssetStore {
   private protos = new Map<string, Proto>();
   private characters = new Map<string, CharacterAsset>();
   private riderJobs = new Map<string, Promise<CharacterAsset>>();
+  private gearScenes = new Map<string, Group>();
   private materials = new Map<string, Material>();
   textures: { snowNormal: Texture | null; fireworks: Texture | null } = { snowNormal: null, fireworks: null };
   private loader: GLTFLoader;
@@ -115,6 +116,13 @@ class AssetStore {
     return pending;
   }
 
+  /** Équipement glTF de la boutique (snowboard, masque, veste). */
+  gear(name: 'snowboard' | 'goggles' | 'jacket'): Group {
+    const g = this.gearScenes.get(name);
+    if (!g) throw new Error(`Équipement non chargé : ${name}`);
+    return g;
+  }
+
   rider(id: string): CharacterAsset | null {
     return this.characters.get(`rider:${id}`) ?? null;
   }
@@ -133,6 +141,11 @@ class AssetStore {
     for (const n of MODELS.holiday) jobs.push(() => this.loadProto(`models/holiday/${n}.glb`, n, true));
     for (const n of MODELS.nature) jobs.push(() => this.loadProto(`models/nature/${n}.glb`, n, false));
     jobs.push(() => this.loadTextures());
+    for (const n of ['snowboard', 'goggles', 'jacket'] as const)
+      jobs.push(async () => {
+        const g = await this.loader.loadAsync(`${BASE}models/gear/${n}.glb`);
+        this.gearScenes.set(n, g.scene);
+      });
     let done = 0;
     const total = jobs.length;
     onProgress(0);

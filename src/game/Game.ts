@@ -278,8 +278,9 @@ export class Game {
     const suit = profile.equipped('suit');
     const gear = profile.equipped(this.discipline === 'ski' ? 'skis' : 'board');
     this.player = new Player(this.world.track, model, this.discipline, profile.equipped('beanie').color ?? def.beanie, gear.color, {
-      suit: suit.price > 0 ? { color: suit.color, accent: suit.accent ?? 0xffffff } : null,
-      lens: profile.equipped('goggles').color,
+      board: profile.equipped('board'),
+      goggles: profile.equipped('goggles'),
+      suit: suit.price > 0 ? suit : null,
     });
     this.bonus = profile.bonus(this.discipline);
     this.player.agility = 1 + this.bonus.agility;

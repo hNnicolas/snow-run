@@ -8,7 +8,6 @@ import {
   LinearFilter,
   LoopOnce,
   LoopRepeat,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
@@ -20,9 +19,6 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { assets, type CharacterName } from "../core/Assets";
 import {
   buildBeanie,
-  buildBackBib,
-  buildVest,
-  buildGoggles,
   buildSki,
   buildSkiPole,
   buildSnowboard,
@@ -32,12 +28,15 @@ import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
+import type { GearItem } from "./Gear";
+import { boardModel, boneBox, gogglesModel, vestModel } from "./GearModels";
 
 /** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
 /** Équipement visible acheté en boutique. */
 export interface Outfit {
-  suit?: { color: number; accent: number } | null;
-  lens?: number;
+  board?: GearItem;
+  goggles?: GearItem;
+  suit?: GearItem | null;
 }
 
 export interface RiderModel {
@@ -59,106 +58,6 @@ function naturalHeight(asset: CharacterAsset, model: Object3D) {
   const h = new Box3().setFromObject(model, true).getSize(new Vector3()).y || 1;
   heights.set(asset, h);
   return h;
-}
-
-const torsoCache = new WeakMap<CharacterAsset, Box3 | null>();
-
-/**
- * Emprise du buste dans le repère du torse : sommets dont l'os dominant est le torse.
- * Calculée une fois par modèle, sur un clone au squelette mis à jour.
- */
-function torsoBounds(asset: CharacterAsset, model: Object3D, torso: Object3D): Box3 | null {
-  if (torsoCache.has(asset)) return torsoCache.get(asset)!;
-  model.updateMatrixWorld(true);
-  const toLocal = new Matrix4().copy(torso.matrixWorld).invert();
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const zs: number[] = [];
-  const v = new Vector3();
-  model.traverse((o) => {
-    const mesh = o as SkinnedMesh;
-    if (!mesh.isSkinnedMesh) return;
-    mesh.skeleton.update();
-    const bone = mesh.skeleton.bones.indexOf(torso as Bone);
-    if (bone < 0) return;
-    const idx = mesh.geometry.getAttribute("skinIndex");
-    const wt = mesh.geometry.getAttribute("skinWeight");
-    for (let i = 0; i < idx.count; i++) {
-      let best = -1;
-      let bestW = 0;
-      for (let c = 0; c < 4; c++) {
-        const w = wt.getComponent(i, c);
-        if (w > bestW) {
-          bestW = w;
-          best = idx.getComponent(i, c);
-        }
-      }
-      if (best !== bone) continue;
-      mesh.getVertexPosition(i, v);
-      v.applyMatrix4(mesh.matrixWorld).applyMatrix4(toLocal);
-      xs.push(v.x);
-      ys.push(v.y);
-      zs.push(v.z);
-    }
-  });
-  // Percentiles plutôt que min / max : une écharpe ou un accessoire ne doit pas élargir la veste.
-  const range = (a: number[], lo: number, hi: number) => {
-    a.sort((p, q) => p - q);
-    return [a[Math.floor(a.length * lo)], a[Math.min(a.length - 1, Math.floor(a.length * hi))]];
-  };
-  let result: Box3 | null = null;
-  if (xs.length > 8) {
-    const [x0, x1] = range(xs, 0.08, 0.92);
-    const [y0, y1] = range(ys, 0.04, 0.96);
-    const [z0, z1] = range(zs, 0.08, 0.92);
-    result = new Box3(new Vector3(x0, y0, z0), new Vector3(x1, y1, z1));
-  }
-  torsoCache.set(asset, result);
-  return result;
-}
-
-/**
- * Point du milieu du dos, en espace modèle (le modèle regarde +z) :
- * sommets dominés par le torse, profondeur au 4e percentile vers l'arrière.
- */
-function backSpot(model: Object3D, torso: Object3D) {
-  model.updateMatrixWorld(true);
-  const toModel = new Matrix4().copy(model.matrixWorld).invert();
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const zs: number[] = [];
-  const v = new Vector3();
-  model.traverse((o) => {
-    const mesh = o as SkinnedMesh;
-    if (!mesh.isSkinnedMesh) return;
-    mesh.skeleton.update();
-    const bone = mesh.skeleton.bones.indexOf(torso as Bone);
-    if (bone < 0) return;
-    const idx = mesh.geometry.getAttribute("skinIndex");
-    const wt = mesh.geometry.getAttribute("skinWeight");
-    for (let i = 0; i < idx.count; i++) {
-      let best = -1;
-      let bestW = 0;
-      for (let c = 0; c < 4; c++) {
-        const w = wt.getComponent(i, c);
-        if (w > bestW) {
-          bestW = w;
-          best = idx.getComponent(i, c);
-        }
-      }
-      if (best !== bone) continue;
-      mesh.getVertexPosition(i, v);
-      v.applyMatrix4(mesh.matrixWorld).applyMatrix4(toModel);
-      xs.push(v.x);
-      ys.push(v.y);
-      zs.push(v.z);
-    }
-  });
-  if (xs.length < 8) return null;
-  const at = (a: number[], q: number) => [...a].sort((p, r) => p - r)[Math.floor((a.length - 1) * q)];
-  const scale = model.getWorldScale(new Vector3()).x;
-  const width = (at(xs, 0.9) - at(xs, 0.1)) * scale;
-  return { point: new Vector3((at(xs, 0.1) + at(xs, 0.9)) / 2, (at(ys, 0.2) + at(ys, 0.8)) / 2, at(zs, 0.04) - 0.02 / scale), span: Math.max(0.16, width * 0.6) };
 }
 
 const tmpQ = new Quaternion();
@@ -324,7 +223,7 @@ export class Rig {
       }
     } else {
       facing.rotation.y = Math.PI / 2;
-      this.board = new Mesh(buildSnowboard(gearColor ?? undefined), propMaterialNoSnow);
+      this.board = outfit.board ? boardModel(outfit.board, 1.5) : new Mesh(buildSnowboard(gearColor ?? undefined), propMaterialNoSnow);
       this.board.castShadow = true;
       this.board.position.y = 0.03;
       this.body.add(this.board);
@@ -334,32 +233,27 @@ export class Rig {
       beanie.position.set(0, 0.25, 0.0);
       this.bones.head.add(beanie);
     }
-    if (profile.hats) {
-      const goggles = new Mesh(buildGoggles(outfit.lens), propMaterialNoSnow);
-      goggles.position.set(0, 0.2, 0.2);
-      this.bones.head.add(goggles);
+    // Masque et veste ajustés à la tête et au buste mesurés, puis accrochés aux os.
+    if (outfit.goggles) {
+      // Percentiles serrés : cache-oreilles, cheveux et bois ne doivent pas élargir le masque.
+      const head = boneBox(this.model, this.bones.head, 0.15, 0.85);
+      if (head) {
+        const size = head.getSize(new Vector3());
+        const g = gogglesModel(outfit.goggles, size.x * (profile.hats ? 1.25 : 1.05));
+        g.position.set((head.min.x + head.max.x) / 2, head.min.y + size.y * (profile.hats ? 0.42 : 0.4), (head.min.z + head.max.z) / 2 + size.z * 0.04);
+        this.model.add(g);
+        this.bones.head.attach(g);
+      }
     }
     if (outfit.suit) {
-      // Veste de course ajustée au buste mesuré de ce rider (repère local du torse).
-      const box = torsoBounds(asset, this.model, this.bones.torso);
-      if (box && profile.kind === "kenney") {
-        const vest = new Mesh(buildVest(box, outfit.suit.color, outfit.suit.accent), propMaterialNoSnow);
-        vest.castShadow = true;
-        this.bones.torso.add(vest);
-      } else {
-        // Bustes arrondis : dossard plaqué au milieu du dos (côté caméra de poursuite).
-        const spot = backSpot(this.model, this.bones.torso);
-        if (spot) {
-          const torso = this.bones.torso;
-          const bib = new Mesh(buildBackBib(spot.span, outfit.suit.color, outfit.suit.accent), propMaterialNoSnow);
-          const inv = torso.getWorldQuaternion(new Quaternion()).invert();
-          const modelQ = this.model.getWorldQuaternion(new Quaternion());
-          const back = new Vector3(0, 0, -1).applyQuaternion(modelQ).applyQuaternion(inv).normalize();
-          bib.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), back);
-          bib.position.copy(torso.worldToLocal(this.model.localToWorld(spot.point)));
-          bib.scale.setScalar(1 / torso.getWorldScale(new Vector3()).x);
-          torso.add(bib);
-        }
+      const torso = boneBox(this.model, this.bones.torso);
+      if (torso) {
+        const size = torso.getSize(new Vector3());
+        const loose = profile.hats ? 1.12 : 1;
+        const v = vestModel(outfit.suit, new Vector3(size.x * 1.14 * loose, size.y * 0.95, size.z * 1.22 * loose));
+        v.position.copy(torso.getCenter(new Vector3()));
+        this.model.add(v);
+        this.bones.torso.attach(v);
       }
     }
 

@@ -1,0 +1,168 @@
+import {
+  Bone,
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+  type Object3D,
+  type SkinnedMesh,
+} from 'three';
+import { assets } from '../core/Assets';
+import type { GearItem } from './Gear';
+
+/** Matériaux d'origine des glTF CC0 (poly.pizza) et rôle de chacun. */
+const BOARD_DECK = 'Material.002';
+const GOGGLES_LENS = 'Material.016';
+
+function recolor(root: Object3D, pick: (name: string) => { color: number; roughness: number }) {
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const src = mesh.material as MeshStandardMaterial;
+    const mat = src.clone();
+    const { color, roughness } = pick(src.name);
+    mat.map = null;
+    mat.metalness = 0.05;
+    mat.roughness = roughness;
+    mat.color.setHex(color);
+    mesh.material = mat;
+    mesh.castShadow = true;
+  });
+}
+
+/** Recentre un modèle sur l'origine et l'enveloppe dans un groupe. */
+function centered(src: Object3D) {
+  const obj = src.clone(true);
+  const box = new Box3().setFromObject(obj);
+  obj.position.sub(box.getCenter(new Vector3()));
+  const g = new Group();
+  g.add(obj);
+  return { group: g, size: box.getSize(new Vector3()) };
+}
+
+/** Snowboard : planche le long de z, longueur `length`, dessous à y = 0. */
+export function boardModel(item: GearItem, length: number) {
+  const { group, size } = centered(assets.gear('snowboard'));
+  const accent = item.accent && item.accent !== item.color ? item.accent : 0x1b1b1f;
+  recolor(group, (n) => (n === BOARD_DECK ? { color: item.color, roughness: 0.45 } : { color: accent, roughness: 0.7 }));
+  const k = length / size.z;
+  group.scale.setScalar(k);
+  group.position.y = (size.y * k) / 2;
+  const wrap = new Group();
+  wrap.add(group);
+  return wrap;
+}
+
+/** Masque : verre face à +z, largeur `width`. */
+export function gogglesModel(item: GearItem, width: number) {
+  const { group, size } = centered(assets.gear('goggles'));
+  recolor(group, (n) => (n === GOGGLES_LENS ? { color: item.color, roughness: 0.12 } : { color: 0x1b1b1f, roughness: 0.7 }));
+  group.scale.setScalar(width / size.x);
+  return group;
+}
+
+let vestGeometry: { geo: BufferGeometry; size: Vector3 } | null = null;
+
+/**
+ * Veste sans manches tirée du modèle « Jacket » : on garde les triangles du buste
+ * (manches retirées, elles flotteraient autour des bras animés).
+ */
+function vest() {
+  if (vestGeometry) return vestGeometry;
+  const src = assets.gear('jacket');
+  src.updateMatrixWorld(true);
+  let mesh: Mesh | null = null;
+  src.traverse((o) => {
+    if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh;
+  });
+  const geo = (mesh as unknown as Mesh).geometry.clone().applyMatrix4((mesh as unknown as Mesh).matrixWorld);
+  // Manches le long de z dans le modèle d'origine : on remet les bras sur x.
+  geo.applyMatrix4(new Matrix4().makeRotationY(Math.PI / 2));
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const pos = geo.getAttribute('position');
+  // Largeur du buste mesurée sur le bas de la veste, sous les manches.
+  const bandTop = bb.min.y + (bb.max.y - bb.min.y) * 0.3;
+  let body = 0;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < bandTop) body = Math.max(body, Math.abs(pos.getX(i)));
+  const limit = body * 1.12;
+  const index = geo.index;
+  const keep: number[] = [];
+  const tri = index ? index.count / 3 : pos.count / 3;
+  for (let t = 0; t < tri; t++) {
+    const ids = [0, 1, 2].map((k) => (index ? index.getX(t * 3 + k) : t * 3 + k));
+    if (ids.every((i) => Math.abs(pos.getX(i)) <= limit)) keep.push(...ids);
+  }
+  geo.setIndex(new BufferAttribute(new Uint32Array(keep), 1));
+  const box = new Box3();
+  for (const i of keep) box.expandByPoint(new Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+  geo.translate(...box.getCenter(new Vector3()).negate().toArray());
+  vestGeometry = { geo, size: box.getSize(new Vector3()) };
+  return vestGeometry;
+}
+
+/** Veste ajustée à une boîte (largeur, hauteur, profondeur du buste). */
+export function vestModel(item: GearItem, fit: Vector3) {
+  const { geo, size } = vest();
+  const mat = new MeshStandardMaterial({ color: item.color, roughness: 0.6, metalness: 0.05 });
+  const mesh = new Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.scale.set(fit.x / size.x, fit.y / size.y, fit.z / size.z);
+  const g = new Group();
+  g.add(mesh);
+  // Bande de couleur au niveau de la poitrine.
+  if (item.accent) {
+    const band = new Mesh(geo, new MeshStandardMaterial({ color: item.accent, roughness: 0.6 }));
+    band.scale.copy(mesh.scale).multiply(new Vector3(1.02, 0.14, 1.03));
+    band.position.y = fit.y * 0.2;
+    g.add(band);
+  }
+  return g;
+}
+
+/**
+ * Emprise d'un os dans l'espace du modèle : sommets dont l'os dominant est `bone`,
+ * percentiles pour ignorer écharpes et accessoires.
+ */
+export function boneBox(model: Object3D, bone: Object3D, lo = 0.06, hi = 0.94): Box3 | null {
+  model.updateMatrixWorld(true);
+  const toModel = new Matrix4().copy(model.matrixWorld).invert();
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const zs: number[] = [];
+  const v = new Vector3();
+  model.traverse((o) => {
+    const mesh = o as SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    mesh.skeleton.update();
+    const b = mesh.skeleton.bones.indexOf(bone as Bone);
+    if (b < 0) return;
+    const idx = mesh.geometry.getAttribute('skinIndex');
+    const wt = mesh.geometry.getAttribute('skinWeight');
+    for (let i = 0; i < idx.count; i++) {
+      let best = -1;
+      let bestW = 0;
+      for (let c = 0; c < 4; c++) {
+        const w = wt.getComponent(i, c);
+        if (w > bestW) {
+          bestW = w;
+          best = idx.getComponent(i, c);
+        }
+      }
+      if (best !== b) continue;
+      mesh.getVertexPosition(i, v);
+      v.applyMatrix4(mesh.matrixWorld).applyMatrix4(toModel);
+      xs.push(v.x);
+      ys.push(v.y);
+      zs.push(v.z);
+    }
+  });
+  if (xs.length < 8) return null;
+  const at = (a: number[], q: number) => a[Math.floor((a.length - 1) * q)];
+  for (const a of [xs, ys, zs]) a.sort((p, q) => p - q);
+  return new Box3(new Vector3(at(xs, lo), at(ys, lo), at(zs, lo)), new Vector3(at(xs, hi), at(ys, hi), at(zs, hi)));
+}
