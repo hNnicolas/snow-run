@@ -92,7 +92,7 @@ export class CameraRig {
         const a = this.t * 0.18 + Math.PI;
         targetPos.set(p.x + Math.sin(a) * 6.5, p.y + 2.2, p.z + Math.cos(a) * 6.5);
         targetLook.set(p.x, p.y + 1.1, p.z);
-        k = 2;
+        k = 3.5;
         break;
       }
     }
@@ -107,6 +107,8 @@ export class CameraRig {
     this.look.x = damp(this.look.x, targetLook.x, k * 1.3, dt);
     this.look.y = damp(this.look.y, targetLook.y, k * 1.3, dt);
     this.look.z = damp(this.look.z, targetLook.z, k * 1.6, dt);
+    // Orbites d'arrivée et de chute : le joueur glisse encore, on le garde au centre.
+    if (this.mode === 'finish' || this.mode === 'crash') this.look.copy(targetLook);
     this.fovKick = damp(this.fovKick, 0, 3, dt);
 
     this.camera.position.copy(this.pos);

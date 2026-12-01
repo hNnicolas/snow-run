@@ -88,7 +88,7 @@ export class Game {
     this.input.bindButtons(document.getElementById('touch')!);
     this.input.on((a) => this.onAction(a));
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
-    this.sparks = new Particles(260, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
+    this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
     engine.scene.add(this.spray.points, this.sparks.points);
     this.chaser = new Chaser();
     this.sleigh = this.buildSleigh();
@@ -966,12 +966,23 @@ export class Game {
     const p = this.player;
     const colors = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xff7ad9];
     const c = this.fxColor.setHex(colors[Math.floor(Math.random() * colors.length)]);
-    const at = this.tmpAt.set(p.position.x + (Math.random() - 0.5) * 30, p.position.y + 14 + Math.random() * 8, p.position.z - 25 - Math.random() * 15);
-    for (let i = 0; i < 40; i++) {
+    // Devant la caméra orbitale, au-dessus du joueur : toujours dans le champ.
+    const cam = this.engine.camera.position;
+    const dx = p.position.x - cam.x;
+    const dz = p.position.z - cam.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const far = 16 + Math.random() * 8;
+    const side = (Math.random() - 0.5) * 16;
+    const at = this.tmpAt.set(
+      p.position.x + (dx / len) * far - (dz / len) * side,
+      p.position.y + 4 + Math.random() * 3,
+      p.position.z + (dz / len) * far + (dx / len) * side,
+    );
+    for (let i = 0; i < 56; i++) {
       const a = Math.random() * Math.PI * 2;
       const e = Math.acos(Math.random() * 2 - 1);
       const sp = 6 + Math.random() * 2;
-      this.sparks.emit(at, this.tmpV.set(Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp), 0.35, 1.4, c, 0);
+      this.sparks.emit(at, this.tmpV.set(Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp), 0.6, 1.5, c, 0);
     }
   }
 }

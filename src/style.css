@@ -344,14 +344,10 @@ html, body {
   transform: scaleX(0);
 }
 .progress--run {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  top: calc(64px + var(--safe-top));
+  margin: 8px auto 0;
   width: min(60vw, 420px);
   height: 8px;
 }
-@media (min-width: 760px) { .progress--run { top: calc(22px + var(--safe-top)); } }
 .touch {
   position: absolute;
   left: 12px;
@@ -493,6 +489,10 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
   .choice__art { height: 40px; }
   .course-card .preview { height: 56px; }
   .btn--play { min-height: 54px; }
+  /* Paysage bas : infos de l'accueil à droite du logo et des boutons. */
+  .home { display: grid; grid-template-columns: auto auto; column-gap: 20px; row-gap: 8px; align-items: end; max-width: none; padding-bottom: 0; }
+  .home .logo, .home .btn--play, .home__row { grid-column: 1; }
+  .home__meta { grid-column: 2; grid-row: 1 / span 3; align-self: end; max-width: min(42vw, 380px); margin-bottom: 44px; }
 }
 .toast--big {
   font-size: clamp(1.3rem, 6vw, 2.1rem);
@@ -525,17 +525,13 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
 /* HUD : multiplicateur, lettres, bonus */
 .stat--mult { background: #c8202f; padding: 6px 12px; font-size: 1rem; }
 .hud-letters {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-  top: calc(122px + var(--safe-top));
+  width: fit-content;
+  margin: 6px auto 0;
   display: flex;
   gap: 4px;
-  margin: 0;
   padding: 0;
   list-style: none;
 }
-@media (min-width: 760px) { .hud-letters { top: calc(36px + var(--safe-top)); } }
 .hud-letters li {
   width: 24px; height: 26px;
   display: grid; place-items: center;
@@ -680,3 +676,7 @@ dialog.booklet :focus-visible { outline: 3px solid #1f4fb8; outline-offset: 2px;
 .shop__desc { font-weight: 500; font-size: 0.82rem; color: var(--muted); }
 .shop__btn { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
 .shop__btn[aria-pressed='true'] { background: var(--gold); color: #1b1305; border-color: var(--gold); }
+
+#dlg-results .stack { grid-template-columns: repeat(3, 1fr); }
+#dlg-results .stack .btn--primary { grid-column: 1 / -1; }
+#dlg-results .stack .btn { padding-inline: 8px; }

@@ -18,7 +18,10 @@ export class Scatter {
   register(key: string, parts: ProtoPart[], castShadow = false) {
     if (this.batches.has(key)) return;
     for (const p of parts) curveMaterial(p.material);
-    this.batches.set(key, { parts, meshes: [], capacity: 0, chunks: new Map(), dirty: false, castShadow });
+    const b: Batch = { parts, meshes: [], capacity: 0, chunks: new Map(), dirty: false, castShadow };
+    this.batches.set(key, b);
+    // Capacité réservée au chargement : pas de nouveau mesh pendant la descente dans le cas courant.
+    this.grow(b, 24);
   }
 
   registerGeometry(key: string, geometry: BufferGeometry, material: Material, castShadow = false) {
@@ -83,6 +86,8 @@ export class Scatter {
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.castShadow = b.castShadow;
       mesh.receiveShadow = true;
+      mesh.count = 0;
+      mesh.visible = false;
       this.group.add(mesh);
       return mesh;
     });

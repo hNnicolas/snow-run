@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Vector3, type Material } from 'three';
 import type { Track } from './Track';
 import { createNoise2D } from '../util/noise';
 import { smoothstep } from '../util/math';
@@ -11,9 +11,19 @@ const D_SAMPLES = (() => {
   return [...half.slice(1).reverse().map((d) => -d), ...half];
 })();
 
+const groomed = new Color(0xe6eef8);
+const powder = new Color(0xffffff);
+const shade = new Color(0xc9d6ea);
+const rock = new Color(0x5d6675);
+const tmpColor = new Color();
+const tmpNormal = new Vector3();
+
 export class Terrain {
   readonly group = new Group();
   private chunks = new Map<number, Mesh>();
+  /** Tronçons libérés, réutilisés tels quels (géométrie réécrite en place). */
+  private spare: Mesh[] = [];
+  private index: BufferAttribute | null = null;
   private colorNoise = createNoise2D(77);
 
   constructor(private track: Track, private material: Material) {
@@ -27,7 +37,7 @@ export class Terrain {
     for (const [i, mesh] of this.chunks) {
       if (i < first || i > last) {
         this.group.remove(mesh);
-        mesh.geometry.dispose();
+        this.spare.push(mesh);
         this.chunks.delete(i);
       }
     }
@@ -41,29 +51,67 @@ export class Terrain {
   }
 
   dispose() {
-    for (const m of this.chunks.values()) m.geometry.dispose();
+    for (const m of [...this.chunks.values(), ...this.spare]) m.geometry.dispose();
     this.chunks.clear();
+    this.spare = [];
     this.group.clear();
   }
 
   private build(index: number) {
+    const mesh = this.spare.pop() ?? this.createMesh();
+    this.fill(mesh.geometry, index);
+    mesh.name = `terrain-${index}`;
+    return mesh;
+  }
+
+  private createMesh() {
+    const rows = CHUNK_LENGTH / S_STEP + 1;
+    const cols = D_SAMPLES.length;
+    const n = rows * cols;
+    if (!this.index) {
+      const idx = new Uint32Array((rows - 1) * (cols - 1) * 6);
+      let q = 0;
+      for (let r = 0; r < rows - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          const a = r * cols + c;
+          const d = a + cols;
+          idx[q++] = a;
+          idx[q++] = a + 1;
+          idx[q++] = d;
+          idx[q++] = a + 1;
+          idx[q++] = d + 1;
+          idx[q++] = d;
+        }
+      }
+      this.index = new BufferAttribute(idx, 1);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('uv', new BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute('aTrack', new BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute('aPiste', new BufferAttribute(new Float32Array(n), 1));
+    g.setIndex(this.index);
+    const mesh = new Mesh(g, this.material);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  private fill(g: BufferGeometry, index: number) {
     const t = this.track;
     const ph = t.def.pisteHalf;
     const s0 = index * CHUNK_LENGTH;
     const rows = CHUNK_LENGTH / S_STEP + 1;
     const cols = D_SAMPLES.length;
-    const n = rows * cols;
-    const pos = new Float32Array(n * 3);
-    const nor = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3);
-    const uv = new Float32Array(n * 2);
-    const track = new Float32Array(n * 2);
-    const piste = new Float32Array(n);
-    const groomed = new Color(0xe6eef8);
-    const powder = new Color(0xffffff);
-    const shade = new Color(0xc9d6ea);
-    const rock = new Color(0x5d6675);
-    const tmp = new Color();
+    const attr = (name: string) => g.getAttribute(name) as BufferAttribute;
+    const pos = attr('position').array as Float32Array;
+    const nor = attr('normal').array as Float32Array;
+    const col = attr('color').array as Float32Array;
+    const uv = attr('uv').array as Float32Array;
+    const track = attr('aTrack').array as Float32Array;
+    const piste = attr('aPiste').array as Float32Array;
+    const tmp = tmpColor;
     let k = 0;
     for (let r = 0; r < rows; r++) {
       const s = s0 + r * S_STEP;
@@ -75,7 +123,7 @@ export class Terrain {
         pos[k * 3] = x;
         pos[k * 3 + 1] = y;
         pos[k * 3 + 2] = -s;
-        const nrm = t.normalAtWorld(x, -s);
+        const nrm = t.normalAtWorld(x, -s, tmpNormal);
         nor[k * 3] = nrm.x;
         nor[k * 3 + 1] = nrm.y;
         nor[k * 3 + 2] = nrm.z;
@@ -91,33 +139,12 @@ export class Terrain {
         tmp.lerp(shade, smoothstep(0.1, 0.9, n1) * 0.35 * (1 - onPiste));
         const steep = smoothstep(0.78, 0.6, nrm.y) * smoothstep(30, 60, ad);
         tmp.lerp(rock, steep * smoothstep(-0.2, 0.4, this.colorNoise(s * 0.08, d * 0.08)));
-        col.set([tmp.r, tmp.g, tmp.b], k * 3);
+        col[k * 3] = tmp.r;
+        col[k * 3 + 1] = tmp.g;
+        col[k * 3 + 2] = tmp.b;
       }
     }
-    const idx = new Uint32Array((rows - 1) * (cols - 1) * 6);
-    let q = 0;
-    for (let r = 0; r < rows - 1; r++) {
-      for (let c = 0; c < cols - 1; c++) {
-        const a = r * cols + c;
-        const b = a + 1;
-        const d = a + cols;
-        const e = d + 1;
-        idx.set([a, b, d, b, e, d], q);
-        q += 6;
-      }
-    }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos, 3));
-    g.setAttribute('normal', new BufferAttribute(nor, 3));
-    g.setAttribute('color', new BufferAttribute(col, 3));
-    g.setAttribute('uv', new BufferAttribute(uv, 2));
-    g.setAttribute('aTrack', new BufferAttribute(track, 2));
-    g.setAttribute('aPiste', new BufferAttribute(piste, 1));
-    g.setIndex(new BufferAttribute(idx, 1));
+    for (const name of ['position', 'normal', 'color', 'uv', 'aTrack', 'aPiste']) attr(name).needsUpdate = true;
     g.computeBoundingSphere();
-    const mesh = new Mesh(g, this.material);
-    mesh.receiveShadow = true;
-    mesh.name = `terrain-${index}`;
-    return mesh;
   }
 }

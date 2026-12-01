@@ -42,6 +42,15 @@ import { curveTree } from "../world/CurvedWorld";
 
 export type HitType = "block" | "low" | "high";
 
+interface Pooled {
+  obj: Object3D;
+  rig?: Rig;
+  busy: boolean;
+}
+
+type PoolKind = "sled" | "reindeer" | "skier" | "slide";
+const POOL_SIZE: Record<PoolKind, number> = { sled: 4, reindeer: 4, skier: 4, slide: 6 };
+
 /** Dameuse : rampe droite puis toit plat praticable. */
 export const GROOMER_LEN = 7;
 export const GROOMER_ROOF = 2.6;
@@ -87,6 +96,8 @@ export interface Obstacle {
   passed: boolean;
   obj?: Object3D;
   rig?: Rig;
+  /** Objet emprunté à un pool, rendu à la libération du tronçon. */
+  pooled?: Pooled;
   move?: {
     from: number;
     to: number;
@@ -141,6 +152,7 @@ export class Spawner {
   private r: Rng;
   private pickupMeshes: Record<PickupKind, InstancedMesh[]>;
   private groomerPool: InstancedMesh;
+  private pools: Record<PoolKind, Pooled[]> = { sled: [], reindeer: [], skier: [], slide: [] };
   private specs: Partial<Record<ObstacleKind, StaticSpec[]>> = {};
   private bannerBulbs: Vector3[] = [];
   relaxed = false;
@@ -353,6 +365,7 @@ export class Spawner {
     this.groomerPool.castShadow = true;
     this.groomerPool.count = 0;
     this.group.add(this.groomerPool);
+    this.buildPools();
   }
 
   get boostMaterial() {
@@ -426,14 +439,12 @@ export class Spawner {
       return;
     }
     const kind = this.pickKind(p);
-    if (kind === "sled" || kind === "reindeer") {
-      this.addCrossing(chunk, s, kind);
+    if ((kind === "sled" || kind === "reindeer") && this.addCrossing(chunk, s, kind)) {
       this.flakeLine(chunk, s - 14, this.freeLane, 4);
       return;
     }
-    if (kind === "skier") {
-      const lane = r.pick([-1, 0, 1].filter((l) => l !== this.freeLane));
-      this.addSkier(chunk, s, lane);
+    const skierLane = r.pick([-1, 0, 1].filter((l) => l !== this.freeLane));
+    if (kind === "skier" && this.addSkier(chunk, s, skierLane)) {
       this.flakeLine(chunk, s + 6, this.freeLane, 5);
       this.nextRow += SKIER_RESERVE * this.expectedSpeed(s);
       return;
@@ -462,7 +473,7 @@ export class Spawner {
     const blocked = [-1, 0, 1].filter((l) => l !== free);
     const lanes = two ? blocked : [r.pick(blocked)];
     for (const l of lanes)
-      this.addStatic(chunk, s + r.range(-1.5, 1.5), l, kind);
+      this.addStatic(chunk, s + r.range(-1.5, 1.5), l, this.specs[kind] ? kind : "tree");
     this.flakeLine(chunk, s + 4, free, r.int(4, 7));
     this.bonus(chunk, s, p);
   }
@@ -739,36 +750,74 @@ export class Spawner {
     }
   }
 
-  private addCrossing(chunk: number, s: number, kind: "sled" | "reindeer") {
-    const obj = new Group();
-    const addProto = (
-      name: ProtoName,
-      pos: Vector3,
-      scale: number,
-      rotY = 0,
-    ) => {
-      for (const p of assets.proto(name).parts) {
-        const m = new Mesh(p.geometry, p.material);
-        m.castShadow = true;
-        m.position.copy(pos);
-        m.scale.setScalar(scale);
-        m.rotation.y = rotY;
-        obj.add(m);
-      }
+  /** Objets mobiles créés au chargement de la piste, jamais pendant la descente. */
+  private buildPools() {
+    const protoGroup = (items: [ProtoName, number, number, number, number, number][]) => {
+      const g = new Group();
+      for (const [name, x, y, z, scale, rotY] of items)
+        for (const p of assets.proto(name).parts) {
+          const m = new Mesh(p.geometry, p.material);
+          m.castShadow = true;
+          m.position.set(x, y, z);
+          m.scale.setScalar(scale);
+          m.rotation.y = rotY;
+          g.add(m);
+        }
+      return g;
     };
-    if (kind === "sled") {
-      addProto("sled-long", new Vector3(0, 0, 0), 2.2, Math.PI / 2);
-      addProto("present-a-cube", new Vector3(-0.3, 0.75, 0), 1.1);
-      addProto("present-b-round", new Vector3(0.6, 0.75, 0.1), 1);
-      addProto("reindeer", new Vector3(2.4, 0, 0), 1.9, Math.PI / 2);
-    } else {
-      addProto("reindeer", new Vector3(0, 0, 0), 2.2, Math.PI / 2);
+    const keep = (kind: PoolKind, obj: Object3D, rig?: Rig) => {
+      obj.visible = false;
+      curveTree(obj);
+      this.group.add(obj);
+      this.pools[kind].push({ obj, rig, busy: false });
+    };
+    for (let i = 0; i < POOL_SIZE.sled; i++)
+      keep("sled", protoGroup([
+        ["sled-long", 0, 0, 0, 2.2, Math.PI / 2],
+        ["present-a-cube", -0.3, 0.75, 0, 1.1, 0],
+        ["present-b-round", 0.6, 0.75, 0.1, 1, 0],
+        ["reindeer", 2.4, 0, 0, 1.9, Math.PI / 2],
+      ]));
+    for (let i = 0; i < POOL_SIZE.reindeer; i++) keep("reindeer", protoGroup([["reindeer", 0, 0, 0, 2.2, Math.PI / 2]]));
+    const looks = [
+      ["character-male-b", "ski", 0x1d5fd1],
+      ["character-female-b", "board", 0x2e7d32],
+      ["character-male-b", "board", 0x6a1b9a],
+      ["character-female-b", "ski", 0xe0a800],
+    ] as const;
+    for (let i = 0; i < POOL_SIZE.skier; i++) {
+      const [name, discipline, beanie] = looks[i % looks.length];
+      const rig = new Rig(name, discipline, beanie);
+      rig.play("idle");
+      keep("skier", rig.root, rig);
     }
+    for (let i = 0; i < POOL_SIZE.slide; i++)
+      keep("slide", protoGroup([
+        ["snow-pile", 0, 0, 0, 2.3, this.r.range(0, 6)],
+        ["snow-pile", this.r.range(-0.8, 0.8), 0, this.r.range(-0.6, 0.6), 1.5, this.r.range(0, 6)],
+        ["rocks-small", this.r.range(-0.6, 0.6), 0, this.r.range(-0.4, 0.4), 1.3, this.r.range(0, 6)],
+      ]));
+  }
+
+  private acquire(kind: PoolKind) {
+    const item = this.pools[kind].find((p) => !p.busy);
+    if (!item) return null;
+    item.busy = true;
+    item.obj.visible = true;
+    return item;
+  }
+
+  private free(kind: PoolKind) {
+    return this.pools[kind].filter((p) => !p.busy).length;
+  }
+
+  private addCrossing(chunk: number, s: number, kind: "sled" | "reindeer") {
+    const pooled = this.acquire(kind);
+    if (!pooled) return false;
+    const obj = pooled.obj;
     const dir = this.r.chance(0.5) ? 1 : -1;
     obj.scale.x = dir;
     const ph = this.def.pisteHalf;
-    curveTree(obj);
-    this.group.add(obj);
     this.obstacles.push({
       kind,
       type: "block",
@@ -781,6 +830,7 @@ export class Spawner {
       hit: false,
       passed: false,
       obj,
+      pooled,
       move: {
         from: -dir * (ph + 4),
         to: dir * (ph + 6),
@@ -789,17 +839,12 @@ export class Spawner {
         t: 0,
       },
     });
+    return true;
   }
 
   private addSkier(chunk: number, s: number, lane: number) {
-    const names = ["character-male-b", "character-female-b"] as const;
-    const rig = new Rig(
-      this.r.pick(names),
-      this.r.chance(0.6) ? "ski" : "board",
-      this.r.pick([0x1d5fd1, 0x2e7d32, 0x6a1b9a]),
-    );
-    rig.play("idle");
-    this.group.add(rig.root);
+    const pooled = this.acquire("skier");
+    if (!pooled) return false;
     this.obstacles.push({
       kind: "skier",
       type: "block",
@@ -811,8 +856,9 @@ export class Spawner {
       chunk,
       hit: false,
       passed: false,
-      rig,
-      obj: rig.root,
+      rig: pooled.rig,
+      obj: pooled.obj,
+      pooled,
       move: {
         from: 0,
         to: 0,
@@ -823,6 +869,7 @@ export class Spawner {
         limit: s + SKIER_RESERVE * this.expectedSpeed(s),
       },
     });
+    return true;
   }
 
   addLandslide(s: number, side: 1 | -1, free: number) {
@@ -831,44 +878,14 @@ export class Spawner {
       this.kickers.some((k) => s > k.s - 6 && s < k.s + 20)
     )
       return false;
+    if (this.free("slide") < 2) return false;
     const chunk = Math.floor(s / CHUNK_LENGTH);
     const ph = this.def.pisteHalf;
     for (const lane of [-1, 0, 1]) {
       if (lane === free) continue;
-      const obj = new Group();
-      const add = (
-        name: ProtoName,
-        x: number,
-        z: number,
-        scale: number,
-        rotY: number,
-      ) => {
-        for (const p of assets.proto(name).parts) {
-          const m = new Mesh(p.geometry, p.material);
-          m.castShadow = true;
-          m.position.set(x, 0, z);
-          m.scale.setScalar(scale);
-          m.rotation.y = rotY;
-          obj.add(m);
-        }
-      };
-      add("snow-pile", 0, 0, 2.3, this.r.range(0, 6));
-      add(
-        "snow-pile",
-        this.r.range(-0.8, 0.8),
-        this.r.range(-0.6, 0.6),
-        1.5,
-        this.r.range(0, 6),
-      );
-      add(
-        "rocks-small",
-        this.r.range(-0.6, 0.6),
-        this.r.range(-0.4, 0.4),
-        1.3,
-        this.r.range(0, 6),
-      );
-      curveTree(obj);
-      this.group.add(obj);
+      const pooled = this.acquire("slide")!;
+      const obj = pooled.obj;
+      obj.visible = true;
       const from = side * (ph + 12 + Math.abs(lane - side) * 2);
       this.obstacles.push({
         kind: "slide",
@@ -882,6 +899,7 @@ export class Spawner {
         hit: false,
         passed: false,
         obj,
+        pooled,
         move: {
           from,
           to: lane * LANE_WIDTH + this.r.range(-0.2, 0.2),
@@ -898,8 +916,7 @@ export class Spawner {
     this.scatter.removeChunk(chunk);
     this.obstacles = this.obstacles.filter((o) => {
       if (o.chunk !== chunk) return true;
-      o.obj?.removeFromParent();
-      o.rig?.dispose();
+      this.giveBack(o);
       return false;
     });
     this.pickups = this.pickups.filter((p) => p.chunk !== chunk);
@@ -1031,11 +1048,15 @@ export class Spawner {
     }
   }
 
+  private giveBack(o: Obstacle) {
+    if (!o.pooled) return;
+    o.pooled.busy = false;
+    o.pooled.obj.visible = false;
+    o.pooled.obj.rotation.set(0, 0, 0);
+  }
+
   dispose() {
-    for (const o of this.obstacles) {
-      o.obj?.removeFromParent();
-      o.rig?.dispose();
-    }
+    for (const list of Object.values(this.pools)) for (const p of list) p.rig?.dispose();
     this.obstacles = [];
     this.pickups = [];
     this.kickers = [];
