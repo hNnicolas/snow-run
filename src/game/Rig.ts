@@ -2,6 +2,8 @@ import {
   AnimationAction,
   AnimationMixer,
   Bone,
+  Box3,
+  Euler,
   Group,
   LinearFilter,
   LoopOnce,
@@ -9,6 +11,7 @@ import {
   Mesh,
   MeshStandardMaterial,
   Object3D,
+  SkinnedMesh,
   Quaternion,
   Vector3,
 } from "three";
@@ -24,6 +27,35 @@ import {
 } from "../world/props";
 import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
+import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
+import type { CharacterAsset } from "../core/Assets";
+
+/** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
+export interface RiderModel {
+  asset: CharacterAsset;
+  profile: RigProfile;
+}
+
+const heights = new WeakMap<CharacterAsset, number>();
+
+/**
+ * Hauteur d'origine, mesurée une fois sur un clone dont le squelette est calculé :
+ * sans cela, la boîte d'un mesh skinné reprend l'espace de liaison et fausse l'échelle.
+ */
+function naturalHeight(asset: CharacterAsset, model: Object3D) {
+  const known = heights.get(asset);
+  if (known !== undefined) return known;
+  model.updateMatrixWorld(true);
+  model.traverse((o) => (o as SkinnedMesh).isSkinnedMesh && (o as SkinnedMesh).skeleton.update());
+  const h = new Box3().setFromObject(model, true).getSize(new Vector3()).y || 1;
+  heights.set(asset, h);
+  return h;
+}
+
+const tmpQ = new Quaternion();
+const tmpQ2 = new Quaternion();
+const tmpE = new Euler();
+const tmpV = new Vector3();
 
 export type Discipline = "ski" | "board";
 
@@ -38,17 +70,6 @@ export interface Pose {
   spin: number;
 }
 
-type ClipName =
-  | "idle"
-  | "jump"
-  | "fall"
-  | "crouch"
-  | "die"
-  | "emote-yes"
-  | "sprint"
-  | "drive"
-  | "sit"
-  | "static";
 
 const heroMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
 
@@ -101,10 +122,8 @@ export class Rig {
   readonly discipline: Discipline;
   private actions = new Map<string, AnimationAction>();
   private current: AnimationAction | null = null;
-  private bones: Record<
-    "root" | "torso" | "head" | "armL" | "armR" | "legL" | "legR",
-    Bone | Object3D
-  >;
+  private bones: Record<BoneKey, Bone | Object3D>;
+  private profile: RigProfile;
   private skis: Object3D[] = [];
   private board: Object3D | null = null;
   private poles: Object3D[] = [];
@@ -116,16 +135,18 @@ export class Rig {
   oneShot: ClipName | null = null;
 
   constructor(
-    name: CharacterName,
+    name: CharacterName | RiderModel,
     discipline: Discipline,
     beanieColor: number | null = 0xc62828,
     hero = false,
     gearColor: number | null = null,
   ) {
     this.discipline = discipline;
-    const asset = assets.character(name);
+    const { asset, profile } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY } : name;
+    this.profile = profile;
     this.model = cloneSkinned(asset.scene);
-    this.model.scale.setScalar(CHARACTER_SCALE);
+    if (profile.kind === "kenney") this.model.scale.setScalar(CHARACTER_SCALE);
+    else this.model.scale.setScalar(profile.height / naturalHeight(asset, this.model));
     this.model.traverse((o) => {
       if ((o as Mesh).isMesh) {
         o.castShadow = true;
@@ -137,16 +158,19 @@ export class Rig {
       }
     });
     const find = (n: string) => this.model.getObjectByName(n) ?? new Object3D();
+    const b = profile.bones;
     this.bones = {
-      root: find("root"),
-      torso: find("torso"),
-      head: find("head"),
-      armL: find("arm-left"),
-      armR: find("arm-right"),
-      legL: find("leg-left"),
-      legR: find("leg-right"),
+      root: find(b.root),
+      torso: find(b.torso),
+      head: find(b.head),
+      armL: find(b.armL),
+      armR: find(b.armR),
+      legL: find(b.legL),
+      legR: find(b.legR),
+      handL: find(b.handL),
+      handR: find(b.handR),
     };
-    for (const bone of Object.values(this.bones))
+    for (const bone of new Set(Object.values(this.bones)))
       this.base.push({
         o: bone,
         p: bone.position.clone(),
@@ -167,13 +191,26 @@ export class Rig {
         this.skis.push(ski);
         this.body.add(ski);
       }
-      for (const arm of [this.bones.armL, this.bones.armR]) {
-        const pole = new Mesh(buildSkiPole(), propMaterialNoSnow);
-        pole.castShadow = true;
-        pole.scale.setScalar(1 / CHARACTER_SCALE);
-        pole.position.set(0, -0.13, 0.03);
-        arm.add(pole);
-        this.poles.push(pole);
+      if (profile.kind === "kenney")
+        for (const arm of [this.bones.armL, this.bones.armR]) {
+          const pole = new Mesh(buildSkiPole(), propMaterialNoSnow);
+          pole.castShadow = true;
+          pole.scale.setScalar(1 / CHARACTER_SCALE);
+          pole.position.set(0, -0.13, 0.03);
+          arm.add(pole);
+          this.poles.push(pole);
+        }
+      else {
+        // Autres squelettes : bâton tenu en main, orienté en espace monde à chaque frame.
+        this.model.updateMatrixWorld(true);
+        for (const hand of [this.bones.handL, this.bones.handR]) {
+          const pole = new Mesh(buildSkiPole(), propMaterialNoSnow);
+          pole.castShadow = true;
+          // Mains basses (personnages trapus) : bâton plus court, sinon il plonge dans la neige.
+          pole.scale.setScalar(0.65 / hand.getWorldScale(tmpV).x);
+          hand.add(pole);
+          this.poles.push(pole);
+        }
       }
     } else {
       facing.rotation.y = Math.PI / 2;
@@ -182,14 +219,16 @@ export class Rig {
       this.board.position.y = 0.03;
       this.body.add(this.board);
     }
-    if (beanieColor !== null) {
+    if (profile.hats && beanieColor !== null) {
       const beanie = new Mesh(buildBeanie(beanieColor), propMaterialNoSnow);
       beanie.position.set(0, 0.25, 0.0);
       this.bones.head.add(beanie);
     }
-    const goggles = new Mesh(buildGoggles(), propMaterialNoSnow);
-    goggles.position.set(0, 0.2, 0.2);
-    this.bones.head.add(goggles);
+    if (profile.hats) {
+      const goggles = new Mesh(buildGoggles(), propMaterialNoSnow);
+      goggles.position.set(0, 0.2, 0.2);
+      this.bones.head.add(goggles);
+    }
     this.body.add(facing);
     this.root.add(this.body);
     curveTree(this.root);
@@ -197,7 +236,8 @@ export class Rig {
   }
 
   play(name: ClipName, fade = 0.2, once = false) {
-    const next = this.actions.get(name);
+    const clip = this.profile.clips[name];
+    const next = clip ? this.actions.get(clip) : undefined;
     if (!next || next === this.current) return;
     next.reset();
     next.setLoop(once ? LoopOnce : LoopRepeat, Infinity);
@@ -229,7 +269,9 @@ export class Rig {
     const wob = reducedMotion ? 0 : Math.sin(this.t * 9) * 0.03 * pose.speed;
     const flex = Math.max(this.tuck * 0.6, this.crouch);
 
-    if (this.discipline === "ski") {
+    if (this.profile.kind !== "kenney") {
+      this.poseGobkit(pose, flex, wob);
+    } else if (this.discipline === "ski") {
       b.torso.rotation.x += 0.2 + flex * 0.4 + wob;
       b.torso.position.y -= flex * 0.04;
       b.head.rotation.x -= 0.15 + flex * 0.3;
@@ -275,6 +317,53 @@ export class Rig {
       this.body.rotation.y = this.lean * 0.18;
     }
     this.body.rotation.y += pose.spin;
+  }
+
+  /**
+   * Pose des riders Gobkit : bras en T au repos, donc on les abaisse vers l'avant ;
+   * le reste (inclinaison, skis, planche) suit les mêmes réglages que les riders Kenney.
+   */
+  private poseGobkit(pose: Pose, flex: number, wob: number) {
+    const b = this.bones;
+    const ski = this.discipline === "ski";
+    b.torso.rotation.x += (ski ? 0.25 : 0.1) + flex * 0.35 + wob;
+    b.head.rotation.x -= 0.15 + flex * 0.25;
+    b.root.position.y -= flex * 0.02;
+    for (const [i, arm] of [b.armL, b.armR].entries()) {
+      const s = i === 0 ? 1 : -1;
+      const plant = ski && !pose.air ? Math.max(0, Math.sin(this.t * 4.5 + i * Math.PI)) * 0.2 * (1 - flex) * pose.speed : 0;
+      arm.rotation.z += -s * (ski ? 0.25 : 0.55);
+      arm.rotation.y += s * (ski ? 0.6 + flex * 0.3 - plant : 0.2);
+    }
+    if (ski) {
+      b.legL.rotation.x += flex * 0.3;
+      b.legR.rotation.x += flex * 0.3;
+      for (const [i, ski] of this.skis.entries()) {
+        ski.rotation.y = this.lean * 0.1;
+        ski.rotation.z = this.lean * 0.35;
+        ski.position.z = 0.05 + (i === 0 ? -1 : 1) * this.lean * 0.12;
+        ski.position.y = 0.03;
+      }
+      this.body.rotation.z = this.lean * 0.38;
+      this.body.rotation.y = this.lean * 0.12;
+      // Bâtons : pointe vers l'arrière et le bas dans le repère du corps, quelle que soit la main.
+      this.root.updateMatrixWorld(true);
+      this.body.getWorldQuaternion(tmpQ2);
+      for (const [i, pole] of this.poles.entries()) {
+        tmpQ.setFromEuler(tmpE.set(-(1.2 + flex * 0.3), 0, i === 0 ? 0.15 : -0.15));
+        const parent = pole.parent!;
+        parent.getWorldQuaternion(pole.quaternion).invert().multiply(tmpQ2).multiply(tmpQ);
+      }
+    } else {
+      b.torso.rotation.y += 0.45;
+      b.head.rotation.y += 0.75;
+      if (this.board) {
+        this.board.rotation.z = this.lean * 0.3;
+        this.board.rotation.y = this.lean * 0.18;
+      }
+      this.body.rotation.z = this.lean * 0.42;
+      this.body.rotation.y = this.lean * 0.18;
+    }
   }
 
   dispose() {

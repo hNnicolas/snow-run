@@ -34,6 +34,15 @@ const DAILY: Mission[] = [
 ];
 export const DAILY_REWARD = 300;
 
+/** Bonus améliorables : chaque niveau allonge leur durée. */
+export type Power = 'magnet' | 'sleigh' | 'boots' | 'double';
+export const POWER_BASE: Record<Power, number> = { magnet: 8, sleigh: 6, boots: 10, double: 10 };
+export const POWER_STEP: Record<Power, number> = { magnet: 2, sleigh: 1, boots: 2, double: 2 };
+export const UPGRADE_COSTS = [250, 600, 1200, 2500, 5000];
+export const MAX_UPGRADE = UPGRADE_COSTS.length;
+export const HEADSTART_PRICE = 400;
+export const GIFT_PRICE = 750;
+
 export type Reward = { kind: 'flakes'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
 
 interface ProfileData {
@@ -43,6 +52,10 @@ interface ProfileData {
   gear: string;
   rescues: number;
   daily: { day: string; done: boolean };
+  rider: string;
+  riders: string[];
+  upgrades: Record<Power, number>;
+  headstarts: number;
 }
 
 const KEY = 'snow-run:profile:v1';
@@ -59,12 +72,20 @@ const fresh = (): ProfileData => ({
   gear: 'gear-classic',
   rescues: 0,
   daily: { day: today(), done: false },
+  rider: 'alex',
+  riders: ['alex', 'mia'],
+  upgrades: { magnet: 0, sleigh: 0, boots: 0, double: 0 },
+  headstarts: 0,
 });
 
 function load(): ProfileData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...fresh(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      const base = fresh();
+      return { ...base, ...saved, upgrades: { ...base.upgrades, ...saved.upgrades } };
+    }
   } catch {}
   return fresh();
 }
@@ -116,6 +137,65 @@ export class Profile {
     if (item.kind === 'beanie') this.data.beanie = item.id;
     if (item.kind === 'gear') this.data.gear = item.id;
     this.save();
+  }
+
+  get rider() {
+    return this.data.rider;
+  }
+
+  ownsRider(id: string) {
+    return this.data.riders.includes(id);
+  }
+
+  /** Achète (si besoin) puis choisit un rider. */
+  chooseRider(id: string, price: number) {
+    if (!this.ownsRider(id)) {
+      if (this.data.bank < price) return false;
+      this.data.bank -= price;
+      this.data.riders.push(id);
+    }
+    this.data.rider = id;
+    this.save();
+    return true;
+  }
+
+  level(p: Power) {
+    return this.data.upgrades[p] ?? 0;
+  }
+
+  /** Durée du bonus au niveau acheté. */
+  duration(p: Power) {
+    return POWER_BASE[p] + POWER_STEP[p] * this.level(p);
+  }
+
+  upgrade(p: Power) {
+    const lvl = this.level(p);
+    const cost = UPGRADE_COSTS[lvl];
+    if (cost === undefined || this.data.bank < cost) return false;
+    this.data.bank -= cost;
+    this.data.upgrades[p] = lvl + 1;
+    this.save();
+    return true;
+  }
+
+  get headstarts() {
+    return this.data.headstarts;
+  }
+
+  buyConsumable(kind: 'headstart' | 'gift') {
+    const price = kind === 'headstart' ? HEADSTART_PRICE : GIFT_PRICE;
+    if (this.data.bank < price) return false;
+    this.data.bank -= price;
+    if (kind === 'headstart') this.data.headstarts++;
+    this.save();
+    return true;
+  }
+
+  useHeadstart() {
+    if (this.data.headstarts <= 0) return false;
+    this.data.headstarts--;
+    this.save();
+    return true;
   }
 
   useRescue(n = 1) {

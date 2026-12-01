@@ -6,6 +6,7 @@ import type { Engine } from '../core/Engine';
 import { Input, type Action } from '../core/Input';
 import { detectTier, profileFor } from '../core/Quality';
 import { saveBest, settings, type Settings } from '../core/Settings';
+import { Fireworks } from '../fx/Fireworks';
 import { Particles } from '../fx/Particles';
 import { Trail } from '../fx/Trail';
 import { UI, type Screen } from '../ui/UI';
@@ -18,6 +19,7 @@ import { Chaser } from './Chaser';
 import { LetterToken } from './LetterToken';
 import { surfaceY } from './Ramps';
 import { profile } from './Profile';
+import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
 import { COURSES, type CourseId } from './courses';
 import { FLY_HEIGHT, Player } from './Player';
@@ -26,17 +28,9 @@ import type { Obstacle } from './Spawner';
 
 type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 'crashed' | 'finished';
 
-const RIDERS: Record<Discipline, { character: 'character-male-g' | 'character-female-c'; beanie: number | null }> = {
-  ski: { character: 'character-male-g', beanie: 0xc62828 },
-  board: { character: 'character-female-c', beanie: null },
-};
 
 const PLAYER_HALF_W = 0.45;
-const MAGNET_TIME = 8;
-const DOUBLE_TIME = 10;
-const SLEIGH_TIME = 6;
 const RESCUE_TIME = 3;
-const BOOTS_TIME = 10;
 const SAVE_COSTS = [1, 2];
 const PLAYER_HALF_L = 0.55;
 
@@ -51,6 +45,7 @@ export class Game {
   private discipline: Discipline = 'ski';
   private spray: Particles;
   private sparks: Particles;
+  private fw: Fireworks;
   private trail!: Trail;
   private score = 0;
   private flakes = 0;
@@ -86,6 +81,7 @@ export class Game {
   private gifts = 0;
   private banked = false;
   private lastDt = 1 / 60;
+  private headstartWindow = 0;
 
   constructor(private engine: Engine) {
     this.world = new World(engine.scene, engine.quality);
@@ -95,6 +91,8 @@ export class Game {
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
     this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
     engine.scene.add(this.spray.points, this.sparks.points);
+    this.fw = new Fireworks(assets.textures.fireworks!, 900, engine.quality.pixelRatio);
+    engine.scene.add(this.fw.points);
     this.chaser = new Chaser();
     this.sleigh = this.buildSleigh();
     engine.scene.add(this.letterToken.group, this.chaser.root, this.sleigh.group);
@@ -122,6 +120,7 @@ export class Game {
         audio.ui();
       },
       settingsChange: (k, v) => settings.set(k, v),
+      headstart: () => this.useHeadstart(),
       buy: (id) => {
         const ok = profile.buy(id);
         if (ok) {
@@ -129,6 +128,26 @@ export class Game {
           this.spawnPlayer();
         }
         return ok;
+      },
+      chooseRider: async (id) => {
+        const ok = profile.chooseRider(id, riderDef(id).price);
+        if (ok) {
+          await this.selectRider(id);
+          audio.present();
+        }
+        return ok;
+      },
+      upgrade: (p) => {
+        const ok = profile.upgrade(p);
+        if (ok) audio.star();
+        return ok;
+      },
+      buyItem: (id) => {
+        const ok = id === 'rescue' ? profile.buy('rescue') : profile.buyConsumable(id);
+        if (!ok) return false;
+        audio.present();
+        if (id === 'gift') this.ui.openGifts(1, () => profile.openGift(), () => this.ui.refreshShop());
+        return true;
       },
       interact: () => {
         if (this.state !== 'menu' || audio.ready) audio.unlock();
@@ -162,6 +181,14 @@ export class Game {
   boot() {
     this.loadCourse();
     this.goto('menu');
+    void this.selectRider(profile.rider);
+  }
+
+  /** Charge le rider choisi si besoin (Gobkit, à la demande), puis le met en piste. */
+  private async selectRider(id: string) {
+    const def = riderDef(id);
+    if (!def.kenney) await assets.loadRider(def.id);
+    if (profile.rider === def.id) this.spawnPlayer();
   }
 
   private applyAll(s: Settings) {
@@ -182,6 +209,7 @@ export class Game {
       this.world.setQuality(q);
       this.spray.setPixelRatio(q.pixelRatio);
       this.sparks.setPixelRatio(q.pixelRatio);
+      this.fw.setPixelRatio(q.pixelRatio);
       this.afterWorldLoad();
     }
     if (k === 'ambiance' || k === 'softLights') {
@@ -224,12 +252,14 @@ export class Game {
 
   private spawnPlayer() {
     const prev = this.player;
-    const r = RIDERS[this.discipline];
+    const def = riderDef(profile.rider);
+    const loaded = def.kenney ? null : assets.rider(def.id);
+    const model = def.kenney ?? (loaded ? { asset: loaded, profile: GOBKIT } : 'character-male-g');
     if (prev) {
       prev.rig.dispose();
       this.trail.mesh.removeFromParent();
     }
-    this.player = new Player(this.world.track, r.character, this.discipline, profile.color('beanie') ?? r.beanie, profile.color('gear'));
+    this.player = new Player(this.world.track, model, this.discipline, profile.color('beanie') ?? def.beanie, profile.color('gear'));
     this.player.events = {
       jump: () => {
         audio.jump();
@@ -319,6 +349,8 @@ export class Game {
     this.letterRetry = 0;
     this.powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
     this.saves = 0;
+    this.headstartWindow = 0;
+    this.ui.showHeadstart(0);
     this.savePending = false;
     this.gifts = 0;
     this.banked = false;
@@ -332,6 +364,7 @@ export class Game {
     this.trail.reset();
     this.spray.clear();
     this.sparks.clear();
+    this.fw.clear();
     this.camera.mode = 'countdown';
     this.camera.snap();
     this.input.enabled = false;
@@ -421,6 +454,10 @@ export class Game {
   }
 
   private onAction(a: Action) {
+    if (a === 'headstart') {
+      this.useHeadstart();
+      return;
+    }
     if (a === 'pause') {
       if (this.state === 'playing') this.pause();
       return;
@@ -540,6 +577,7 @@ export class Game {
       this.effects(dt, def.speed[1]);
       this.spray.update(dt);
       this.sparks.update(dt);
+      this.fw.update(dt);
     }
     const speedRatio = clamp((p.speed - def.speed[0] * 0.6) / (def.speed[1] - def.speed[0] * 0.6), 0, 1);
     if (this.state !== 'paused') this.camera.update(dt, p, speedRatio);
@@ -577,6 +615,10 @@ export class Game {
         this.player.state = 'ride';
         this.player.speed = Math.max(this.player.speed, 8);
         this.ui.announce('sr.start', true);
+        if (profile.headstarts > 0) {
+          this.headstartWindow = 4;
+          this.ui.showHeadstart(profile.headstarts);
+        }
       }
       setTimeout(() => this.ui.countdown(''), 700);
     }
@@ -868,15 +910,16 @@ export class Game {
     this.ui.announce('sr.rescue', true);
   }
 
-  private startPower(kind: 'magnet' | 'double' | 'sleigh' | 'boots') {
+  private startPower(kind: 'magnet' | 'double' | 'sleigh' | 'boots', extra = 0) {
     const p = this.player;
-    if (kind === 'boots') this.powers.boots = BOOTS_TIME;
-    if (kind === 'magnet') this.powers.magnet = MAGNET_TIME;
-    if (kind === 'double') this.powers.double = DOUBLE_TIME;
+    if (kind === 'boots') this.powers.boots = profile.duration('boots');
+    if (kind === 'magnet') this.powers.magnet = profile.duration('magnet');
+    if (kind === 'double') this.powers.double = profile.duration('double');
     if (kind === 'sleigh') {
-      this.powers.sleigh = SLEIGH_TIME;
-      p.fly(SLEIGH_TIME);
-      this.world.spawner.airFlakes(p.s + 18, p.s + 18 + p.speed * (SLEIGH_TIME - 1.2), FLY_HEIGHT + 0.9);
+      const t = profile.duration('sleigh') + extra;
+      this.powers.sleigh = t;
+      p.fly(t);
+      this.world.spawner.airFlakes(p.s + 18, p.s + 18 + p.speed * (t - 1.2), FLY_HEIGHT + 0.9);
       this.camera.kick(8);
     }
     audio.boost();
@@ -885,7 +928,19 @@ export class Game {
     this.ui.powers(this.powers);
   }
 
+  private useHeadstart() {
+    if (this.state !== 'playing' || this.headstartWindow <= 0 || !profile.useHeadstart()) return;
+    this.headstartWindow = 0;
+    this.ui.showHeadstart(0);
+    this.ui.toast('toast.headstart');
+    this.startPower('sleigh', 4);
+  }
+
   private tickPowers(dt: number) {
+    if (this.headstartWindow > 0) {
+      this.headstartWindow -= dt;
+      if (this.headstartWindow <= 0) this.ui.showHeadstart(0);
+    }
     const w = this.powers;
     const sum = () => Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh) + Math.ceil(w.boots);
     const before = sum();
@@ -1010,31 +1065,25 @@ export class Game {
     }
   }
 
+  /** Bouquet final : fusées tirées devant la caméra orbitale, derrière le joueur. */
   private fireworks(dt: number) {
     if (settings.get().softLights) return;
     this.fireworksTimer -= dt;
     if (this.fireworksTimer > 0) return;
-    this.fireworksTimer = 0.45;
+    this.fireworksTimer = 0.45 + Math.random() * 0.35;
     const p = this.player;
-    const colors = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xff7ad9];
-    const c = this.fxColor.setHex(colors[Math.floor(Math.random() * colors.length)]);
-    // Devant la caméra orbitale, au-dessus du joueur : toujours dans le champ.
     const cam = this.engine.camera.position;
     const dx = p.position.x - cam.x;
     const dz = p.position.z - cam.z;
     const len = Math.hypot(dx, dz) || 1;
-    const far = 16 + Math.random() * 8;
-    const side = (Math.random() - 0.5) * 16;
-    const at = this.tmpAt.set(
-      p.position.x + (dx / len) * far - (dz / len) * side,
-      p.position.y + 4 + Math.random() * 3,
-      p.position.z + (dz / len) * far + (dx / len) * side,
-    );
-    for (let i = 0; i < 56; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const e = Math.acos(Math.random() * 2 - 1);
-      const sp = 6 + Math.random() * 2;
-      this.sparks.emit(at, this.tmpV.set(Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp), 0.6, 1.5, c, 0);
-    }
+    const far = 26 + Math.random() * 10;
+    const side = (Math.random() - 0.5) * 24;
+    const x = p.position.x + (dx / len) * far - (dz / len) * side;
+    const z = p.position.z + (dz / len) * far + (dx / len) * side;
+    const ground = this.world.track.heightAtWorld(x, z);
+    // Éclate 5 à 8 m au-dessus des yeux du joueur : dans le champ de la caméra d'arrivée.
+    this.fw.launch(this.tmpAt.set(x, ground, z), Math.max(4, p.position.y - ground) + 5 + Math.random() * 3);
+    if (Math.random() < 0.3) this.fw.launch(this.tmpAt.set(x + (dz / len) * 8, ground, z - (dx / len) * 8), Math.max(4, p.position.y - ground) + 6 + Math.random() * 3);
   }
+
 }

@@ -1,0 +1,10 @@
+Riders from Gobkit (human025 Christmas market pack)
+https://gobkit.com/freebies
+
+nina.glb  = RinkSkater
+bjorn.glb = FirTreeSeller
+lily.glb  = CocoaStallGirl
+rudy.glb  = GiftPileDad
+
+License: CC0 1.0 Universal (public domain)
+https://creativecommons.org/publicdomain/zero/1.0/

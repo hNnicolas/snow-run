@@ -1,4 +1,4 @@
-export type Action = 'left' | 'right' | 'jump' | 'crouch' | 'pause';
+export type Action = 'left' | 'right' | 'jump' | 'crouch' | 'pause' | 'headstart';
 
 export class Input {
   private listeners = new Set<(a: Action) => void>();
@@ -15,7 +15,7 @@ export class Input {
         ArrowRight: 'right', KeyD: 'right',
         ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
         ArrowDown: 'crouch', KeyS: 'crouch',
-        Escape: 'pause', KeyP: 'pause',
+        Escape: 'pause', KeyP: 'pause', KeyH: 'headstart',
       };
       const a = map[e.code];
       if (!a || !this.enabled) return;

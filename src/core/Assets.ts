@@ -74,8 +74,9 @@ export type CharacterName = (typeof MODELS.characters)[number];
 class AssetStore {
   private protos = new Map<string, Proto>();
   private characters = new Map<string, CharacterAsset>();
+  private riderJobs = new Map<string, Promise<CharacterAsset>>();
   private materials = new Map<string, Material>();
-  textures: { snowNormal: Texture | null } = { snowNormal: null };
+  textures: { snowNormal: Texture | null; fireworks: Texture | null } = { snowNormal: null, fireworks: null };
   private loader: GLTFLoader;
   private manager = new LoadingManager();
   private loadedAll: Promise<void> | null = null;
@@ -99,6 +100,23 @@ class AssetStore {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
+  }
+
+  /** Riders supplémentaires chargés à la demande (2,8 Mo au total : pas au démarrage). */
+  async loadRider(id: string): Promise<CharacterAsset> {
+    const key = `rider:${id}`;
+    const ready = this.characters.get(key);
+    if (ready) return ready;
+    let pending = this.riderJobs.get(id);
+    if (!pending) {
+      pending = this.loadCharacter(id, 'riders', key).then(() => this.characters.get(key)!);
+      this.riderJobs.set(id, pending);
+    }
+    return pending;
+  }
+
+  rider(id: string): CharacterAsset | null {
+    return this.characters.get(`rider:${id}`) ?? null;
   }
 
   character(name: CharacterName): CharacterAsset {
@@ -136,6 +154,9 @@ class AssetStore {
     tex.wrapS = tex.wrapT = RepeatWrapping;
     tex.anisotropy = 4;
     this.textures.snowNormal = tex;
+    const fw = await new TextureLoader().loadAsync(`${BASE}textures/fireworks.png`);
+    fw.generateMipmaps = true;
+    this.textures.fireworks = fw;
   }
 
   private async loadCharacter(name: string, dir = 'characters', key = name) {

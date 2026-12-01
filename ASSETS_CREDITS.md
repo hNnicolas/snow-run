@@ -8,6 +8,8 @@ All third-party assets are **CC0 (public domain)**: no attribution required, com
 | Nature Kit | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Pine trees, rocks, cliffs, logs |
 | Mini Characters 1 | Kenney | https://kenney.nl/assets/mini-characters-1 | CC0 | Rigged + animated riders (glTF animations: idle, jump, die, emote…) |
 | Yeti (Ultimate Monsters) | Quaternius | https://poly.pizza/m/ceRHrn8HHE | CC0 | Animated yeti chasing you on Arctic Extreme (recoloured in code) |
+| Christmas market riders (RinkSkater, FirTreeSeller, CocoaStallGirl, GiftPileDad) | Gobkit | https://gobkit.com/freebies | CC0 | Unlockable riders Nina, Bjorn, Lily and Rudy |
+| Particle Pack | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Firework sparkles, glow and flash (star_07, circle_05, flare_01) |
 | Snow 02 (normal map, resized to 512 px) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow micro-relief |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 

@@ -117,6 +117,7 @@
             <div class="progress__fill"></div>
           </div>
           <ol class="hud-letters" id="hud-letters"></ol>
+          <button type="button" class="headstart" id="btn-headstart" hidden><span data-i18n="headstart.use">Head start</span> <b id="headstart-count"></b></button>
         </section>
 
         <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
@@ -169,7 +170,13 @@
         <h2 id="shop-title" data-i18n="shop.title">Ski shop</h2>
         <p class="shop__bank"><span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b></p>
         <p class="sr-only" id="shop-status" role="status"></p>
-        <div id="shop-list" class="shop"></div>
+        <div class="shop__tabs" id="shop-tabs" role="tablist" data-i18n-label="shop.title">
+          <button type="button" role="tab" id="tab-riders" data-tab="riders" aria-controls="shop-list" data-i18n="shop.tab.riders">Riders</button>
+          <button type="button" role="tab" id="tab-upgrades" data-tab="upgrades" aria-controls="shop-list" data-i18n="shop.tab.upgrades">Upgrades</button>
+          <button type="button" role="tab" id="tab-gear" data-tab="gear" aria-controls="shop-list" data-i18n="shop.tab.gear">Gear</button>
+          <button type="button" role="tab" id="tab-items" data-tab="items" aria-controls="shop-list" data-i18n="shop.tab.items">Items</button>
+        </div>
+        <div id="shop-list" class="shop" role="tabpanel" tabindex="0"></div>
         <div class="actions">
           <button type="button" class="btn btn--primary" id="btn-shop-close" data-i18n="close" autofocus>Close</button>
         </div>

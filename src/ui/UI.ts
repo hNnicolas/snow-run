@@ -2,18 +2,31 @@ import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
 import { applyI18n, fmt, getLang, t, type Key } from './i18n';
 import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
-import { DAILY_REWARD, ITEMS, profile, type ItemKind, type Reward } from '../game/Profile';
+import {
+  DAILY_REWARD,
+  GIFT_PRICE,
+  HEADSTART_PRICE,
+  ITEMS,
+  MAX_UPGRADE,
+  POWER_STEP,
+  profile,
+  UPGRADE_COSTS,
+  type ItemKind,
+  type Power,
+  type Reward,
+} from '../game/Profile';
+import { RIDERS } from '../game/Riders';
+
+const POWERS: Power[] = ['magnet', 'sleigh', 'boots', 'double'];
+type ShopTab = 'riders' | 'upgrades' | 'gear' | 'items';
+const SHOP_TABS: ShopTab[] = ['riders', 'upgrades', 'gear', 'items'];
 
 export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Silhouettes d'aperçu des descentes (SVG inline, aucun fichier). */
-const PREVIEWS: Record<CourseId, string> = {
-  village: `<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f8f"/><stop offset=".75" stop-color="#ff9a62"/></linearGradient></defs><rect width="300" height="100" fill="url(#gv)"/><circle cx="70" cy="70" r="14" fill="#ffd9a0"/><path d="M0 72 60 30 110 62 170 20 240 60 300 34V100H0z" fill="#8b6d9c"/><path d="M0 84 300 78V100H0z" fill="#fff1ea"/><g fill="#5a3826"><rect x="150" y="66" width="34" height="18"/><rect x="200" y="70" width="26" height="14"/></g><g fill="#fff"><path d="M146 67h42l-21-12z"/><path d="M197 71h32l-16-9z"/></g><g fill="#ffc46b"><rect x="156" y="72" width="6" height="6"/><rect x="170" y="72" width="6" height="6"/><rect x="207" y="74" width="5" height="5"/></g><g fill="#2d4a3a"><path d="M40 86 50 60 60 86z"/><path d="M250 86 262 56 274 86z"/></g></svg>`,
-  forest: `<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6fd6"/><stop offset="1" stop-color="#cfe3f7"/></linearGradient></defs><rect width="300" height="100" fill="url(#gf)"/><path d="M0 60 70 16 120 50 190 10 260 46 300 28V100H0z" fill="#e9f1fb"/><path d="M0 60 70 16 90 30 60 40z" fill="#9fb3cc"/><g fill="#1f4d3a">${Array.from({ length: 14 }, (_, i) => { const x = i * 22 + (i % 2) * 8; const h = 30 + (i % 3) * 10; return `<path d="M${x} 100 ${x + 10} ${100 - h} ${x + 20} 100z"/>`; }).join('')}</g><g fill="#fff">${Array.from({ length: 14 }, (_, i) => { const x = i * 22 + (i % 2) * 8; const h = 30 + (i % 3) * 10; return `<path d="M${x + 6} ${100 - h * 0.65} ${x + 10} ${100 - h} ${x + 14} ${100 - h * 0.65}z"/>`; }).join('')}</g></svg>`,
-  arctic: `<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b24"/><stop offset="1" stop-color="#1d3466"/></linearGradient></defs><rect width="300" height="100" fill="url(#ga)"/><path d="M0 40c60-30 120 10 170-12s90-6 130 4" stroke="#36f0a0" stroke-width="7" fill="none" opacity=".55"/><circle cx="240" cy="22" r="9" fill="#eef2ff"/><g fill="#fff">${Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 47) % 300}" cy="${(i * 29) % 40 + 4}" r="${i % 3 ? 0.8 : 1.4}"/>`).join('')}</g><path d="M0 80 50 26 80 50 130 8 180 56 230 30 300 70V100H0z" fill="#9fb6e6"/><path d="M130 8 150 30 140 28 120 36z" fill="#fff"/><path d="M0 92 300 84V100H0z" fill="#dbe6ff"/></svg>`,
-};
+/** Vignette de piste : vraie capture du jeu (640 × 256, ~25 Ko). */
+const previewUrl = (id: CourseId) => `${import.meta.env.BASE_URL}assets/previews/${id}.jpg`;
 
 function difficultySvg(level: 1 | 2 | 3) {
   if (level === 1) return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#1f9d55" stroke="#fff" stroke-width="2"/></svg>';
@@ -42,6 +55,10 @@ export interface UIHandlers {
   interact: () => void;
   /** Achète ou équipe un article ; false si pas assez de flocons. */
   buy: (id: string) => boolean;
+  chooseRider: (id: string) => Promise<boolean>;
+  upgrade: (p: Power) => boolean;
+  buyItem: (id: 'rescue' | 'headstart' | 'gift') => boolean;
+  headstart: () => void;
 }
 
 export interface Results {
@@ -63,6 +80,7 @@ export class UI {
   private srTimer = 0;
   private settingsReturn: HTMLElement | null = null;
   private dialogReturn: HTMLElement | null = null;
+  private shopTab: ShopTab = 'riders';
   private lettersCache = -1;
   private multCache = -1;
 
@@ -95,17 +113,54 @@ export class UI {
     for (const id of ['btn-booklet', 'btn-pause-booklet', 'btn-results-booklet']) $(id).addEventListener('click', () => this.openBooklet());
     $('btn-booklet-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-booklet').close());
     $('btn-shop').addEventListener('click', () => this.openShop());
+    $('btn-headstart').addEventListener('click', () => h.headstart());
     $('btn-shop-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-shop').close());
     for (const id of ['dlg-booklet', 'dlg-shop']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
-    $('shop-list').addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-item]');
-      if (!b) return;
-      const id = b.dataset.item!;
-      const name = t(`item.${id}` as Key);
-      const ok = h.buy(id);
+    $('shop-list').addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      let ok = false;
+      let name = '';
+      let selector = '';
+      if (d.item) {
+        name = t(`item.${d.item}` as Key);
+        ok = h.buy(d.item);
+        selector = `[data-item="${d.item}"]`;
+      } else if (d.rider) {
+        name = t(`rider.${d.rider}` as Key);
+        b.setAttribute('aria-busy', 'true');
+        ok = await h.chooseRider(d.rider);
+        selector = `[data-rider="${d.rider}"]`;
+      } else if (d.upgrade) {
+        name = t(`power.${d.upgrade}.name` as Key);
+        ok = h.upgrade(d.upgrade as Power);
+        selector = `[data-upgrade="${d.upgrade}"]`;
+      } else if (d.consumable) {
+        name = t(`item.${d.consumable}` as Key);
+        ok = h.buyItem(d.consumable as 'rescue' | 'headstart' | 'gift');
+        selector = `[data-consumable="${d.consumable}"]`;
+      } else return;
       $('shop-status').textContent = ok ? fmt('shop.done', { item: name }) : fmt('shop.poor', { item: name });
       this.renderShop();
-      $('shop-list').querySelector<HTMLButtonElement>(`button[data-item="${id}"]`)?.focus();
+      $('shop-list').querySelector<HTMLButtonElement>(selector)?.focus();
+    });
+    // Onglets : clic, flèches gauche / droite, Début / Fin.
+    const tabs = $('shop-tabs');
+    tabs.addEventListener('click', (e) => {
+      const tab = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
+      if (!tab) return;
+      this.shopTab = tab.dataset.tab as ShopTab;
+      this.renderShop();
+    });
+    tabs.addEventListener('keydown', (e) => {
+      const i = SHOP_TABS.indexOf(this.shopTab);
+      const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? SHOP_TABS.length - 1 : null;
+      if (next === null) return;
+      e.preventDefault();
+      this.shopTab = SHOP_TABS[(next + SHOP_TABS.length) % SHOP_TABS.length];
+      this.renderShop();
+      tabs.querySelector<HTMLButtonElement>(`[data-tab="${this.shopTab}"]`)?.focus();
     });
     $('btn-sound').addEventListener('click', () => {
       const on = !(settings.get().music || settings.get().sfx);
@@ -162,7 +217,7 @@ export class UI {
       const b = best[id];
       label.innerHTML = `
         <input type="radio" name="course" value="${id}" ${id === selected ? 'checked' : ''} />
-        <span class="preview" aria-hidden="true">${PREVIEWS[id]}</span>
+        <span class="preview" aria-hidden="true"><img src="${previewUrl(id)}" alt="" width="640" height="256" loading="lazy" decoding="async" /></span>
         <span class="body">
           <span class="choice__name">${t(`course.${id}` as Key)}</span>
           <span class="course-meta">
@@ -270,6 +325,13 @@ export class UI {
     box.append(el);
     while (box.children.length > 3) box.firstElementChild!.remove();
     setTimeout(() => el.remove(), 1150);
+  }
+
+  /** Bouton de départ anticipé, visible quelques secondes après le GO. */
+  showHeadstart(count: number) {
+    const b = $<HTMLButtonElement>('btn-headstart');
+    b.hidden = count <= 0;
+    $('headstart-count').textContent = count > 1 ? `×${count}` : '';
   }
 
   multiplier(m: number) {
@@ -430,24 +492,87 @@ export class UI {
     this.openDialog('dlg-shop');
   }
 
+  refreshShop() {
+    if ($<HTMLDialogElement>('dlg-shop').open) this.renderShop();
+  }
+
   private renderShop() {
     $('shop-bank').textContent = profile.bank.toLocaleString('en');
-    const groups: ItemKind[] = ['beanie', 'gear', 'rescue'];
-    $('shop-list').innerHTML = groups.map((kind) => {
+    const panel = $('shop-list');
+    document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((tab) => {
+      const on = tab.dataset.tab === this.shopTab;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on) panel.setAttribute('aria-labelledby', tab.id);
+    });
+    const bank = profile.bank;
+    const price = (n: number) => (bank >= n ? fmt('shop.buy', { n: n.toLocaleString('en') }) : fmt('shop.need', { n: n.toLocaleString('en') }));
+    if (this.shopTab === 'riders') {
+      panel.innerHTML = `<ul class="shop__riders">${RIDERS.map((r) => {
+        const name = t(`rider.${r.id}` as Key);
+        const owned = profile.ownsRider(r.id);
+        const current = profile.rider === r.id;
+        const label = current ? t('shop.selected') : owned ? t('shop.select') : price(r.price);
+        return `<li class="rider-card${current ? ' is-current' : ''}${owned ? '' : ' is-locked'}">
+          <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.jpg" alt="" width="160" height="200" loading="lazy" decoding="async" />
+          <span class="rider-card__name">${name}</span>
+          <span class="rider-card__tag">${t(`rider.${r.id}.tag` as Key)}</span>
+          <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}: ${label}">${label}</button>
+        </li>`;
+      }).join('')}</ul>`;
+      return;
+    }
+    if (this.shopTab === 'upgrades') {
+      panel.innerHTML = `<ul class="shop__list">${POWERS.map((p) => {
+        const lvl = profile.level(p);
+        const name = t(`power.${p}.name` as Key);
+        const cost = UPGRADE_COSTS[lvl];
+        const label = cost === undefined ? t('shop.max') : price(cost);
+        const pips = Array.from({ length: MAX_UPGRADE }, (_, i) => `<i class="${i < lvl ? 'is-on' : ''}"></i>`).join('');
+        return `<li class="shop__item shop__item--upgrade">
+          <span class="shop__icon shop__icon--${p}" aria-hidden="true"></span>
+          <span class="shop__name">${name}
+            <span class="shop__desc">${fmt('shop.lasts', { n: profile.duration(p) })}${cost === undefined ? '' : ` → ${fmt('shop.lasts', { n: profile.duration(p) + POWER_STEP[p] })}`}</span>
+            <span class="shop__pips" role="img" aria-label="${fmt('shop.level', { n: lvl, max: MAX_UPGRADE })}">${pips}</span>
+          </span>
+          <button type="button" class="btn shop__btn" data-upgrade="${p}" ${cost === undefined ? 'disabled' : ''} aria-label="${name}: ${label}">${label}</button>
+        </li>`;
+      }).join('')}</ul>`;
+      return;
+    }
+    if (this.shopTab === 'items') {
+      const items: { id: 'rescue' | 'headstart' | 'gift'; cost: number; stock: number | null }[] = [
+        { id: 'rescue', cost: ITEMS.find((i) => i.id === 'rescue')!.price, stock: profile.rescues },
+        { id: 'headstart', cost: HEADSTART_PRICE, stock: profile.headstarts },
+        { id: 'gift', cost: GIFT_PRICE, stock: null },
+      ];
+      panel.innerHTML = `<ul class="shop__list">${items.map((it) => {
+        const name = t(`item.${it.id}` as Key);
+        const label = price(it.cost);
+        return `<li class="shop__item">
+          <span class="shop__icon shop__icon--${it.id}" aria-hidden="true"></span>
+          <span class="shop__name">${name}<span class="shop__desc">${t(`item.${it.id}.desc` as Key)}${it.stock === null ? '' : ` ${fmt('shop.owned', { n: it.stock })}`}</span></span>
+          <button type="button" class="btn shop__btn" data-consumable="${it.id}" aria-label="${name}: ${label}">${label}</button>
+        </li>`;
+      }).join('')}</ul>`;
+      return;
+    }
+    const groups: ItemKind[] = ['beanie', 'gear'];
+    panel.innerHTML = groups.map((kind) => {
       const items = ITEMS.filter((i) => i.kind === kind).map((item) => {
         const name = t(`item.${item.id}` as Key);
         const owned = item.kind !== 'rescue' && profile.owns(item.id);
         const worn = item.kind !== 'rescue' && profile.equipped(item.kind) === item.id;
         const label = worn ? t('shop.worn') : owned ? t('shop.wear') : profile.bank >= item.price ? fmt('shop.buy', { n: item.price }) : fmt('shop.need', { n: item.price });
         const swatch = item.color === null ? (item.kind === 'gear' ? '#d8282f' : '#c8202f') : `#${item.color.toString(16).padStart(6, '0')}`;
-        const extra = item.kind === 'rescue' ? `<span class="shop__desc">${t('item.rescue.desc')} ${fmt('shop.owned', { n: profile.rescues })}</span>` : '';
+        const extra = item.kind === 'beanie' ? `<span class="shop__desc">${t('shop.beanieNote')}</span>` : '';
         return `<li class="shop__item${worn ? ' is-worn' : ''}">
           <span class="shop__swatch" style="background:${swatch}" aria-hidden="true"></span>
           <span class="shop__name">${name}${extra}</span>
           <button type="button" class="btn shop__btn" data-item="${item.id}" ${worn ? 'aria-pressed="true"' : item.kind !== 'rescue' ? 'aria-pressed="false"' : ''} aria-label="${name}: ${label}">${label}</button>
         </li>`;
       }).join('');
-      return `<section class="shop__group"><h3>${t(`shop.${kind}` as Key)}</h3><ul>${items}</ul></section>`;
+      return `<section class="shop__group"><h3>${t(`shop.${kind}` as Key)}</h3><ul class="shop__list">${items}</ul></section>`;
     }).join('');
   }
 

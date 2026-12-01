@@ -3,7 +3,7 @@ import { surfaceY, type RampFrame } from './Ramps';
 import type { Track } from '../world/Track';
 import { LANE_WIDTH } from '../world/Track';
 import { clamp, damp, lerp } from '../util/math';
-import { Rig, type Discipline } from './Rig';
+import { Rig, type Discipline, type RiderModel } from './Rig';
 import type { CharacterName } from '../core/Assets';
 
 export const GRAVITY = 30;
@@ -92,7 +92,7 @@ export class Player {
   heading = 0;
   pitch = 0;
 
-  constructor(private track: Track, character: CharacterName, discipline: Discipline, beanie: number | null, gear: number | null = null) {
+  constructor(private track: Track, character: CharacterName | RiderModel, discipline: Discipline, beanie: number | null, gear: number | null = null) {
     this.rig = new Rig(character, discipline, beanie, true, gear);
     this.reset();
   }

@@ -8,6 +8,7 @@ export class CameraRig {
   mode: CameraMode = 'menu';
   private pos = new Vector3();
   private look = new Vector3();
+  private orbit = new Vector3();
   private fwd = new Vector3();
   private targetPos = new Vector3();
   private targetLook = new Vector3();
@@ -89,9 +90,10 @@ export class CameraRig {
         break;
       }
       case 'finish': {
+        // Légère contre-plongée : le joueur et le bouquet dans le ciel derrière lui.
         const a = this.t * 0.18 + Math.PI;
-        targetPos.set(p.x + Math.sin(a) * 6.5, p.y + 2.2, p.z + Math.cos(a) * 6.5);
-        targetLook.set(p.x, p.y + 1.1, p.z);
+        targetPos.set(p.x + Math.sin(a) * 6.5, p.y + 1.3, p.z + Math.cos(a) * 6.5);
+        targetLook.set(p.x, p.y + 2.6, p.z);
         k = 3.5;
         break;
       }
@@ -101,9 +103,19 @@ export class CameraRig {
       this.look.copy(targetLook);
       this.initialized = true;
     }
-    this.pos.x = damp(this.pos.x, targetPos.x, k, dt);
-    this.pos.y = damp(this.pos.y, targetPos.y, k, dt);
-    this.pos.z = damp(this.pos.z, targetPos.z, k * 1.6, dt);
+    if (this.mode === 'finish' || this.mode === 'crash') {
+      // Orbite accrochée au joueur : seul le décalage est amorti, sinon la caméra traîne
+      // plusieurs mètres au-dessus quand on file encore à 30 m/s sur une pente raide.
+      this.orbit.x = damp(this.orbit.x, targetPos.x - p.x, k, dt);
+      this.orbit.y = damp(this.orbit.y, targetPos.y - p.y, k, dt);
+      this.orbit.z = damp(this.orbit.z, targetPos.z - p.z, k, dt);
+      this.pos.copy(p).add(this.orbit);
+    } else {
+      this.orbit.copy(this.pos).sub(p);
+      this.pos.x = damp(this.pos.x, targetPos.x, k, dt);
+      this.pos.y = damp(this.pos.y, targetPos.y, k, dt);
+      this.pos.z = damp(this.pos.z, targetPos.z, k * 1.6, dt);
+    }
     this.look.x = damp(this.look.x, targetLook.x, k * 1.3, dt);
     this.look.y = damp(this.look.y, targetLook.y, k * 1.3, dt);
     this.look.z = damp(this.look.z, targetLook.z, k * 1.6, dt);

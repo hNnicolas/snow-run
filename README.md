@@ -82,7 +82,11 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **Snowcats**: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.
 - **Chaser**: after a hit, the ski instructor (a yeti on Arctic Extreme) is right behind you until you recover. A second hit and he catches you.
 - **Keep going?**: after a crash, spend a rescue sled (one, then two) to get back on the slope.
-- **Shop**: golden flakes are also a currency for beanies, ski and board colours, and rescue sleds.
+- **Shop**: golden flakes are the currency.
+  - **Riders**: Alex and Mia, then Nina, Bjorn, Lily and Rudy to unlock, each on skis or a snowboard.
+  - **Upgrades**: five levels for the magnet, sleigh, spring boots and double points, each one lasting longer.
+  - **Gear**: beanies and ski or board colours.
+  - **Items**: rescue sleds, head starts (fly the start of a run in Santa's sleigh) and mystery gifts.
 - 360s on kickers, close calls, gifts, medals and a best score per run.
 
 ## Accessibility and comfort
@@ -132,5 +136,5 @@ Progress is saved in the browser only (`localStorage`): booklet, shop, settings 
 
 ## Credits
 
-3D models by [Kenney](https://kenney.nl) (Holiday Kit, Nature Kit, Mini Characters) and [Quaternius](https://quaternius.com) (yeti), and the snow texture by Poly Haven, all CC0. Details in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
+3D models by [Kenney](https://kenney.nl) (Holiday Kit, Nature Kit, Mini Characters, Particle Pack), [Gobkit](https://gobkit.com/freebies) (Christmas market riders) and [Quaternius](https://quaternius.com) (yeti), and the snow texture by Poly Haven, all CC0. Details in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
 Chalets, chairlift, kickers, snowcats, the sky, terrain, music and sound effects are original to this project.
