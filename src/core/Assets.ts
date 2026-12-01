@@ -94,6 +94,13 @@ class AssetStore {
     return this.protos.has(name);
   }
 
+  /** Créatures animées hors Kenney (squelette et clips propres). */
+  creature(name: 'yeti'): CharacterAsset {
+    const c = this.characters.get(`creature:${name}`);
+    if (!c) throw new Error(`Créature non chargée : ${name}`);
+    return c;
+  }
+
   character(name: CharacterName): CharacterAsset {
     const c = this.characters.get(name);
     if (!c) throw new Error(`Personnage non chargé : ${name}`);
@@ -104,6 +111,7 @@ class AssetStore {
     if (this.loadedAll) return this.loadedAll;
     const jobs: Array<() => Promise<void>> = [];
     for (const n of MODELS.characters) jobs.push(() => this.loadCharacter(n));
+    jobs.push(() => this.loadCharacter('yeti', 'creatures', 'creature:yeti'));
     for (const n of MODELS.holiday) jobs.push(() => this.loadProto(`models/holiday/${n}.glb`, n, true));
     for (const n of MODELS.nature) jobs.push(() => this.loadProto(`models/nature/${n}.glb`, n, false));
     jobs.push(() => this.loadTextures());
@@ -130,15 +138,15 @@ class AssetStore {
     this.textures.snowNormal = tex;
   }
 
-  private async loadCharacter(name: string) {
-    const gltf = await this.loader.loadAsync(`${BASE}models/characters/${name}.glb`);
+  private async loadCharacter(name: string, dir = 'characters', key = name) {
+    const gltf = await this.loader.loadAsync(`${BASE}models/${dir}/${name}.glb`);
     gltf.scene.traverse((o) => {
       if ((o as Mesh).isMesh) {
         o.castShadow = true;
         o.frustumCulled = false;
       }
     });
-    this.characters.set(name, { scene: gltf.scene, clips: gltf.animations });
+    this.characters.set(key, { scene: gltf.scene, clips: gltf.animations });
   }
 
   private async loadProto(path: string, name: string, textured: boolean) {

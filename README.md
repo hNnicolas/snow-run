@@ -132,5 +132,5 @@ Progress is saved in the browser only (`localStorage`): booklet, shop, settings 
 
 ## Credits
 
-3D models by [Kenney](https://kenney.nl) (Holiday Kit, Nature Kit, Mini Characters) and the snow texture by Poly Haven, all CC0. Details in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
+3D models by [Kenney](https://kenney.nl) (Holiday Kit, Nature Kit, Mini Characters) and [Quaternius](https://quaternius.com) (yeti), and the snow texture by Poly Haven, all CC0. Details in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
 Chalets, chairlift, kickers, snowcats, the sky, terrain, music and sound effects are original to this project.

@@ -1,32 +1,53 @@
-import { Group, IcosahedronGeometry, Mesh, MeshStandardMaterial, SphereGeometry } from 'three';
+import { AnimationMixer, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction } from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { assets } from '../core/Assets';
 import { damp } from '../util/math';
 import { curveTree } from '../world/CurvedWorld';
 import { LANE_WIDTH, type Track } from '../world/Track';
 import type { Player } from './Player';
 import { Rig } from './Rig';
 
-/** Yéti low-poly fait de primitives (aucun asset). */
+/** Teintes d'hiver : le modèle d'origine est gris et métallique, éteint sans reflets. */
+const YETI_COLORS: Record<string, number> = {
+  Yeti_Main: 0xf1f5fb,
+  Yeti_Secondary: 0x6f97c4,
+  Eye_White: 0xffffff,
+  Eye_Black: 0x101218,
+  Yeti_Teeth: 0xfff1d6,
+  Tongue: 0xb8435f,
+};
+
+/** Yéti animé (Quaternius, CC0), redimensionné à environ 2,4 m. */
 function buildYeti() {
-  const fur = new MeshStandardMaterial({ color: 0xeef3fa, roughness: 0.95, flatShading: true });
-  const skin = new MeshStandardMaterial({ color: 0x6d8fb8, roughness: 0.8, flatShading: true });
-  const g = new Group();
-  const add = (m: Mesh, x: number, y: number, z: number, s = 1) => {
-    m.position.set(x, y, z);
-    m.scale.setScalar(s);
-    m.castShadow = true;
-    g.add(m);
-    return m;
+  const asset = assets.creature('yeti');
+  const model = cloneSkinned(asset.scene);
+  model.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as MeshStandardMaterial[];
+    const recolored = mats.map((m) => {
+      const c = m.clone();
+      if (YETI_COLORS[m.name] !== undefined) c.color.setHex(YETI_COLORS[m.name]);
+      c.metalness = 0;
+      c.roughness = 0.9;
+      return c;
+    });
+    mesh.material = Array.isArray(mesh.material) ? recolored : recolored[0];
+  });
+  // Hauteur d'origine du modèle : 2,64 (une Box3 sur un mesh skinné fraîchement cloné renvoie une taille nulle).
+  model.scale.setScalar(2.4 / 2.64);
+  // Face à l'aval, comme le joueur qu'il poursuit.
+  model.rotation.y = Math.PI;
+  const group = new Group();
+  group.add(model);
+  const mixer = new AnimationMixer(model);
+  const clip = (name: string) => {
+    const c = asset.clips.find((a) => a.name.endsWith(`|${name}`));
+    return c ? mixer.clipAction(c) : null;
   };
-  add(new Mesh(new IcosahedronGeometry(0.9, 1), fur), 0, 1.3, 0).scale.set(1, 1.15, 0.85);
-  add(new Mesh(new IcosahedronGeometry(0.55, 1), fur), 0, 2.45, -0.1);
-  add(new Mesh(new SphereGeometry(0.32, 10, 8), skin), 0, 2.38, -0.48).scale.set(1, 0.8, 0.5);
-  const armL = add(new Mesh(new IcosahedronGeometry(0.32, 0), fur), -1.0, 1.5, 0);
-  const armR = add(new Mesh(new IcosahedronGeometry(0.32, 0), fur), 1.0, 1.5, 0);
-  armL.scale.set(0.8, 1.8, 0.8);
-  armR.scale.set(0.8, 1.8, 0.8);
-  add(new Mesh(new IcosahedronGeometry(0.3, 0), fur), -0.45, 0.35, 0).scale.set(1, 1.2, 1.3);
-  add(new Mesh(new IcosahedronGeometry(0.3, 0), fur), 0.45, 0.35, 0).scale.set(1, 1.2, 1.3);
-  return { group: g, arms: [armL, armR] };
+  return { group, mixer, run: clip('Run'), punch: clip('Punch'), idle: clip('Idle') };
 }
 
 /**
@@ -37,6 +58,7 @@ export class Chaser {
   readonly root = new Group();
   private instructor: Rig;
   private yeti: ReturnType<typeof buildYeti>;
+  private yetiAction: AnimationAction | null = null;
   private dist = 40;
   private d = 0;
   private t = 0;
@@ -50,6 +72,16 @@ export class Chaser {
     this.root.add(this.instructor.root, this.yeti.group);
     curveTree(this.root);
     this.root.visible = false;
+  }
+
+  private playYeti(action: AnimationAction | null, once: boolean) {
+    if (!action || action === this.yetiAction) return;
+    action.reset();
+    action.setLoop(once ? LoopOnce : LoopRepeat, Infinity);
+    action.clampWhenFinished = once;
+    action.play();
+    if (this.yetiAction) action.crossFadeFrom(this.yetiAction, 0.15, false);
+    this.yetiAction = action;
   }
 
   setCourse(arctic: boolean) {
@@ -74,7 +106,7 @@ export class Chaser {
     }
     this.root.visible = true;
     // Légèrement sur le côté pour ne pas masquer le joueur.
-    const side = p.d > 0 ? -1.3 : 1.3;
+    const side = (p.d > 0 ? -1 : 1) * (this.arctic ? 1.8 : 1.3);
     this.d = damp(this.d, this.caught ? p.d : p.d + side, 4, dt);
     const s = p.s - this.dist;
     track.toWorld(s, Math.max(-LANE_WIDTH * 1.2, Math.min(LANE_WIDTH * 1.2, this.d)), this.root.position);
@@ -83,10 +115,9 @@ export class Chaser {
     this.yeti.group.visible = this.arctic;
     this.root.rotation.set(0, yaw, 0);
     if (this.arctic) {
-      const swing = reducedMotion ? 0 : Math.sin(this.t * 9);
-      this.yeti.arms[0].rotation.x = swing * 0.8;
-      this.yeti.arms[1].rotation.x = -swing * 0.8;
-      this.yeti.group.position.y = reducedMotion ? 0 : Math.abs(Math.sin(this.t * 9)) * 0.25;
+      // Il court derrière le joueur, puis frappe quand il l'attrape.
+      this.playYeti(this.caught ? this.yeti.punch : this.yeti.run, this.caught);
+      this.yeti.mixer.update(dt);
     } else {
       this.instructor.update(dt, { lean: Math.sin(this.t * 2) * 0.4, tuck: 0.6, crouch: 0, air: false, speed: 0.8, spin: 0 }, reducedMotion);
     }
