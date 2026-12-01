@@ -35,7 +35,7 @@ Collect all 7 in a day for +2,500 points (multiplied). The hunt resets every day
 - Flake magnet pulls nearby flakes from every lane, Santa's sleigh flies you over the run, x2 doubles points for a while.
 - After a hit, the ski instructor (a yeti on Arctic Extreme) chases you until you recover.
 - Snowcats: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.
-- The home screen shows your best score and the daily challenge (reward: 300 flakes).
+- The ski booklet also shows the daily challenge (reward: 300 flakes).
 
 
 ## Development

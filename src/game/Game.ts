@@ -85,7 +85,6 @@ export class Game {
     this.world = new World(engine.scene, engine.quality);
     this.camera = new CameraRig(engine.camera);
     this.input = new Input(engine.canvas);
-    this.input.bindButtons(document.getElementById('touch')!);
     this.input.on((a) => this.onAction(a));
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
     this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });

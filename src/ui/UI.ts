@@ -105,7 +105,6 @@ export class UI {
       const ok = h.buy(id);
       $('shop-status').textContent = ok ? fmt('shop.done', { item: name }) : fmt('shop.poor', { item: name });
       this.renderShop();
-      this.refreshHome();
       $('shop-list').querySelector<HTMLButtonElement>(`button[data-item="${id}"]`)?.focus();
     });
     $('btn-sound').addEventListener('click', () => {
@@ -148,8 +147,6 @@ export class UI {
     const sound = $('btn-sound');
     sound.setAttribute('aria-pressed', String(s.music || s.sfx));
     document.body.classList.toggle('reduced', s.reducedMotion);
-    document.body.classList.remove('touch-auto', 'touch-on', 'touch-off');
-    document.body.classList.add(`touch-${s.touchButtons}`);
   }
 
   buildCourseCards() {
@@ -193,7 +190,6 @@ export class UI {
     for (const [k, id] of Object.entries(map)) $(id).classList.toggle('is-active', k === screen);
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
-    if (screen === 'home') this.refreshHome();
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -313,17 +309,6 @@ export class UI {
     this.announceText(text);
   }
 
-  /** Accueil : meilleur score toutes pistes, banque de flocons, défi du jour. */
-  refreshHome() {
-    const best = Math.max(0, ...Object.values(loadBest()).map(Number).filter(Number.isFinite));
-    $('home-best').textContent = best.toLocaleString('en');
-    $('home-bank').textContent = profile.bank.toLocaleString('en');
-    const d = profile.daily;
-    const status = profile.dailyDone ? t('home.dailyDone') : `${profile.dailyProgress} / ${d.goal} · ${fmt('home.reward', { n: DAILY_REWARD })}`;
-    $('home-daily').textContent = `${missionLabel(d)} — ${status}`;
-    $('home-daily').parentElement!.classList.toggle('is-done', profile.dailyDone);
-  }
-
   private openDialog(id: string) {
     this.dialogReturn = document.activeElement as HTMLElement;
     $<HTMLDialogElement>(id).showModal();
@@ -364,6 +349,10 @@ export class UI {
       $('booklet-missions').innerHTML = '';
       $('booklet-hint').textContent = '';
     }
+    const d = profile.daily;
+    const daily = $('booklet-daily');
+    daily.textContent = `${missionLabel(d)} — ${profile.dailyDone ? t('home.dailyDone') : `${profile.dailyProgress} / ${d.goal.toLocaleString('en')} · ${fmt('home.reward', { n: DAILY_REWARD })}`}`;
+    daily.classList.toggle('is-done', profile.dailyDone);
     const found = booklet.lettersFound;
     $('booklet-word').innerHTML = [...WORD].map((ch, i) => `<li class="${i < found ? 'is-found' : ''}">${ch}${i < found ? `<span class="lvl__stamp" aria-hidden="true">${t('booklet.stamp')}</span>` : ''}<span class="sr-only">, ${t(i < found ? 'booklet.done' : 'booklet.todo')}</span></li>`).join('');
     $('booklet-word-hint').textContent = `${t('booklet.wordHint')} ${fmt('booklet.words', { n: booklet.words })}`;

@@ -50,20 +50,6 @@ export class Input {
     return true;
   }
 
-  /** Boutons tactiles (et tout bouton portant data-action). */
-  bindButtons(root: HTMLElement) {
-    root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((b) => {
-      const a = b.dataset.action as Action;
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (this.enabled) this.emit(a);
-      });
-      b.addEventListener('click', (e) => {
-        if ((e as PointerEvent).pointerType === '' || e.detail === 0) this.emit(a);
-      });
-    });
-  }
-
   on(cb: (a: Action) => void) {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
