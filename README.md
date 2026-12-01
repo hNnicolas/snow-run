@@ -4,6 +4,7 @@
 
 A 3D Christmas downhill runner for the browser, built with **Three.js** and TypeScript.
 Ski or snowboard down three runs — Christmas Village (sunset), Frozen Forest (day), Arctic Extreme (night & blizzard) — dodging obstacles, jumping kickers and collecting golden flakes.
+Weather is rolled at random on every run (clear to heavy snow), and avalanches can dump debris across the piste.
 
 ## Controls
 

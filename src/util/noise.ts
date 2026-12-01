@@ -1,4 +1,4 @@
-import { rng } from './math';
+import { rng } from "./math";
 
 export function createNoise2D(seed: number) {
   const r = rng(seed);
@@ -10,7 +10,14 @@ export function createNoise2D(seed: number) {
   }
   for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
   const grad = [
-    [1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
   ];
   const F2 = 0.5 * (Math.sqrt(3) - 1);
   const G2 = (3 - Math.sqrt(3)) / 6;
@@ -58,7 +65,6 @@ export function fbm(noise: Noise2D, x: number, y: number, octaves = 4) {
   return sum;
 }
 
-/** Bruit « en crêtes » pour des sommets découpés. */
 export function ridged(noise: Noise2D, x: number, y: number, octaves = 5) {
   let sum = 0;
   let amp = 0.5;

@@ -14,6 +14,7 @@ import {
   RepeatWrapping,
   Vector3,
   Box3,
+  Color,
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -53,6 +54,19 @@ const MODELS = {
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
+
+/** Teintes d'hiver pour le Nature Kit (feuillage cyan et écorce saumon d'origine). */
+const NATURE_PALETTE: Record<string, number> = {
+  leafsDark: 0x2c5a3c,
+  woodBarkDark: 0x5a3b2a,
+  woodBark: 0x6b4630,
+  woodInner: 0xc9a27a,
+  wood: 0x8a6142,
+  woodDark: 0x5e4030,
+  dirt: 0x707078,
+  grass: 0xf1f5fb,
+  stone: 0x8a8f96,
+};
 
 export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
@@ -161,7 +175,7 @@ class AssetStore {
     if (!shared) {
       const mat = new MeshStandardMaterial({
         map: m.map ?? null,
-        color: m.color,
+        color: NATURE_PALETTE[m.name] !== undefined && !textured ? new Color(NATURE_PALETTE[m.name]) : m.color,
         roughness: Math.max(m.roughness ?? 0.8, 0.65),
         metalness: 0,
         flatShading: !textured,

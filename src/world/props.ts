@@ -385,13 +385,17 @@ export function buildBanner(width: number) {
 
 /** Tremplin de neige (kicker). */
 export function buildKicker(width: number, length: number, height: number) {
+  // Même profil que la physique du joueur : h = height · u².
   const s = new Shape();
-  s.moveTo(0, 0);
-  s.quadraticCurveTo(length * 0.7, 0.05, length, height);
+  s.moveTo(0, -0.3);
+  for (let i = 0; i <= 14; i++) {
+    const u = i / 14;
+    s.lineTo(u * length, height * u * u);
+  }
   s.lineTo(length + 0.6, height);
-  s.lineTo(length + 1.2, 0);
+  s.lineTo(length + 1.2, -0.3);
   s.closePath();
-  const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, curveSegments: 8 });
+  const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.15, bevelSegments: 1 });
   g.translate(0, 0, -width / 2);
   g.rotateY(Math.PI / 2);
   const snow = part(g, 0xf7fbff);

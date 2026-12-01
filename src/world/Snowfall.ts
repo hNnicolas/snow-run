@@ -7,7 +7,7 @@ export class Snowfall {
   private mat: ShaderMaterial;
   private geo: BufferGeometry;
 
-  constructor(max: number) {
+  constructor(private max: number) {
     this.geo = new BufferGeometry();
     const pos = new Float32Array(max * 3);
     const seed = new Float32Array(max);
@@ -67,16 +67,17 @@ export class Snowfall {
 
   /** intensité 0..1 ; vent en m/s. */
   configure(count: number, intensity: number, wind: Vector3, color: Color, night: boolean, pixelRatio: number) {
-    this.geo.setDrawRange(0, Math.floor(count * Math.max(0.08, intensity)));
+    this.geo.setDrawRange(0, Math.min(this.max, Math.floor(count * intensity * 1.6)));
     this.mat.uniforms.uWind.value.copy(wind);
     this.mat.uniforms.uColor.value.copy(color);
     this.mat.uniforms.uOpacity.value = night ? 0.75 : 0.95;
+    this.mat.uniforms.uSize.value = 0.85 + intensity * 0.9;
     this.mat.uniforms.uPixelRatio.value = pixelRatio;
     this.mat.blending = night ? AdditiveBlending : NormalBlending;
   }
 
   setIntensity(count: number, intensity: number) {
-    this.geo.setDrawRange(0, Math.floor(count * Math.max(0.08, intensity)));
+    this.geo.setDrawRange(0, Math.min(this.max, Math.floor(count * intensity * 1.6)));
   }
 
   update(time: number, cam: Vector3) {

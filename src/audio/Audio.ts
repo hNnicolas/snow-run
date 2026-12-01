@@ -6,7 +6,14 @@ export class AudioEngine {
   private sfxBus!: GainNode;
   private noise!: AudioBuffer;
   private wind!: { gain: GainNode; filter: BiquadFilterNode };
-  private glide!: { gain: GainNode; filter: BiquadFilterNode };
+  private glide!: {
+    hiss: { gain: GainNode; filter: BiquadFilterNode };
+    rumble: { gain: GainNode; filter: BiquadFilterNode };
+    carve: { gain: GainNode; filter: BiquadFilterNode };
+    chatter: GainNode;
+    chatterOsc: OscillatorNode;
+  };
+  private discipline: 'ski' | 'board' = 'ski';
   private musicOn = true;
   private sfxOn = true;
   private nextNote = 0;
@@ -50,7 +57,7 @@ export class AudioEngine {
     verb.connect(verbGain).connect(this.master);
     this.noise = this.makeNoise(2);
     this.wind = this.loopNoise('bandpass', 420, 0.6);
-    this.glide = this.loopNoise('bandpass', 2400, 0.9);
+    this.glide = this.makeGlide();
     this.startMusic();
   }
 
@@ -110,11 +117,43 @@ export class AudioEngine {
     return { gain, filter };
   }
 
+  /** Glisse en trois couches : souffle de la semelle, grondement de la neige, crissement des carres. */
+  private makeGlide() {
+    const ctx = this.ctx!;
+    const hiss = this.loopNoise('lowpass', 2200, 0.5);
+    const rumble = this.loopNoise('lowpass', 180, 0.8);
+    const carve = this.loopNoise('bandpass', 3200, 2.2);
+    // Vibration de la carre sur la neige dure : modulation d'amplitude rapide.
+    const chatterOsc = ctx.createOscillator();
+    chatterOsc.type = 'triangle';
+    chatterOsc.frequency.value = 26;
+    const chatter = ctx.createGain();
+    chatter.gain.value = 0;
+    chatterOsc.connect(chatter).connect(carve.gain.gain);
+    chatterOsc.start();
+    return { hiss, rumble, carve, chatter, chatterOsc };
+  }
+
+  setDiscipline(d: 'ski' | 'board') {
+    this.discipline = d;
+  }
+
   updateMotion(speed: number, grounded: boolean, carve: number, wind: number) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.glide.gain.gain.setTargetAtTime(grounded ? 0.05 + speed * 0.16 + carve * 0.14 : 0, t, 0.06);
-    this.glide.filter.frequency.setTargetAtTime(1400 + speed * 2200 + carve * 1400, t, 0.1);
+    const g = this.glide;
+    const board = this.discipline === 'board';
+    const on = grounded ? 1 : 0;
+    const grain = 0.75 + 0.25 * Math.sin(t * 7.3) * Math.sin(t * 2.9);
+    g.hiss.gain.gain.setTargetAtTime(on * (0.03 + speed * (board ? 0.1 : 0.13)) * grain, t, 0.05);
+    g.hiss.filter.frequency.setTargetAtTime((board ? 900 : 1600) + speed * (board ? 1600 : 2800), t, 0.1);
+    g.rumble.gain.gain.setTargetAtTime(on * (0.04 + speed * (board ? 0.32 : 0.18)) * grain, t, 0.08);
+    g.rumble.filter.frequency.setTargetAtTime((board ? 140 : 220) + speed * 160, t, 0.2);
+    const edge = on * carve * (board ? 0.3 : 0.22);
+    g.carve.gain.gain.setTargetAtTime(edge * 0.6, t, 0.04);
+    g.carve.filter.frequency.setTargetAtTime((board ? 1900 : 3400) + speed * 1200, t, 0.08);
+    g.chatter.gain.setTargetAtTime(edge * 0.5, t, 0.04);
+    g.chatterOsc.frequency.setTargetAtTime((board ? 18 : 30) + speed * 22, t, 0.1);
     this.wind.gain.gain.setTargetAtTime(0.04 + speed * 0.12 + wind * 0.05, t, 0.3);
     this.wind.filter.frequency.setTargetAtTime(300 + speed * 700 + (grounded ? 0 : 300), t, 0.3);
     this.intensity = speed;
@@ -123,7 +162,8 @@ export class AudioEngine {
   silenceMotion() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.glide.gain.gain.setTargetAtTime(0, t, 0.1);
+    for (const l of [this.glide.hiss, this.glide.rumble, this.glide.carve]) l.gain.gain.setTargetAtTime(0, t, 0.1);
+    this.glide.chatter.gain.setTargetAtTime(0, t, 0.1);
     this.wind.gain.gain.setTargetAtTime(0.03, t, 0.5);
   }
 
@@ -201,7 +241,33 @@ export class AudioEngine {
 
   laneChange() {
     if (!this.ctx) return;
-    this.burst(0.22, 3200, 0.12 + this.intensity * 0.1, 'bandpass', 1500);
+    const board = this.discipline === 'board';
+    this.burst(0.26, board ? 2200 : 3600, 0.14 + this.intensity * 0.12, 'bandpass', board ? 900 : 1600);
+    if (!board) this.burst(0.18, 3000, 0.08 + this.intensity * 0.06, 'bandpass', 1400, 0.06);
+  }
+
+  /** Grondement qui enfle puis craquement de la plaque. */
+  avalanche() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(90, t);
+    f.frequency.linearRampToValueAtTime(320, t + 1.8);
+    f.frequency.linearRampToValueAtTime(120, t + 5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.9, t + 1.6);
+    g.gain.setTargetAtTime(0.0001, t + 3.2, 0.9);
+    src.connect(f).connect(g).connect(this.sfxBus);
+    src.start(t, Math.random());
+    src.stop(t + 7);
+    this.tone(48, 3.5, 'sine', 0.3, 0.2, this.sfxBus, 32);
+    this.burst(0.5, 600, 0.35, 'lowpass', 120, 0.05);
   }
 
   nearMiss() {

@@ -93,6 +93,16 @@ export class Mountains {
     }
   }
 
+  /** Estompe les sommets dans le ciel quand il neige. */
+  setVeil(v: number) {
+    for (const r of this.rings) {
+      const m = r.mesh.material as MeshBasicMaterial;
+      m.transparent = v > 0.01;
+      m.opacity = 1 - v * (0.55 + r.depth * 0.3);
+      m.depthWrite = !m.transparent;
+    }
+  }
+
   update(camPos: Vector3) {
     this.group.position.set(camPos.x, camPos.y - 70, camPos.z);
   }

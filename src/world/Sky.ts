@@ -4,6 +4,7 @@ import type { Ambiance } from './ambiances';
 export class Sky {
   readonly mesh: Mesh;
   private mat: ShaderMaterial;
+  private base = { stars: 0, aurora: 0, clouds: 0 };
 
   constructor() {
     this.mat = new ShaderMaterial({
@@ -22,6 +23,8 @@ export class Sky {
         uClouds: { value: 0.5 },
         uTime: { value: 0 },
         uSoft: { value: 0 },
+        uOvercast: { value: 0 },
+        uClear: { value: 0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
@@ -32,7 +35,7 @@ export class Sky {
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uTop, uHorizon, uBottom, uSunDir, uSunColor;
-        uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft;
+        uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft, uOvercast, uClear;
         varying vec3 vDir;
         float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -46,10 +49,14 @@ export class Sky {
           vec3 col = h > 0.0
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
             : mix(uHorizon, uBottom, smoothstep(0.0, -0.25, h));
+          // Voile neigeux : le ciel se rapproche de l'horizon et s'éteint un peu.
+          col = mix(col, uHorizon * 0.92, uOvercast * 0.55);
+          col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));
           float sd = max(dot(d, uSunDir), 0.0);
-          col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5);
+          float veil = 1.0 - uOvercast * 0.75;
+          col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5) * veil;
           if (uSunDisc > 0.5) {
-            col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 6.0;
+            col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 6.0 * veil;
           } else {
             float moon = smoothstep(0.99935, 0.99955, sd);
             vec2 mp = (d.xz - uSunDir.xz) * 900.0;
@@ -61,7 +68,10 @@ export class Sky {
             vec2 cp = d.xz / (h + 0.18) * 1.6 + vec2(uTime * 0.004, 0.0);
             float n = vnoise(cp) * 0.6 + vnoise(cp * 2.3) * 0.3 + vnoise(cp * 5.1) * 0.1;
             float cl = smoothstep(0.55, 0.85, n) * smoothstep(0.0, 0.12, h) * (1.0 - smoothstep(0.35, 0.8, h));
-            vec3 cloudCol = mix(uHorizon * 1.05, uSunColor, 0.25 + 0.5 * pow(sd, 3.0)) + 0.06;
+            vec3 cloudCol = mix(uHorizon * 1.05, uSunColor, (0.25 + 0.5 * pow(sd, 3.0)) * (1.0 - uOvercast)) + 0.06;
+            // Nuages de neige : gris et plus épais.
+            cloudCol = mix(cloudCol, vec3(dot(cloudCol, vec3(0.299, 0.587, 0.114))) * 0.72, uOvercast * 0.7);
+            cl = mix(cl, smoothstep(0.35, 0.7, n) * smoothstep(0.0, 0.12, h), uOvercast * 0.6);
             col = mix(col, cloudCol, cl * uClouds * 0.7);
           }
           if (uStars > 0.0 && h > 0.0) {
@@ -103,10 +113,20 @@ export class Sky {
     u.uSunDir.value.copy(a.sunDir);
     u.uSunColor.value.copy(a.sunColor);
     u.uSunDisc.value = a.sunDisc;
-    u.uStars.value = a.stars;
-    u.uAurora.value = soft ? a.aurora * 0.5 : a.aurora;
-    u.uClouds.value = a.clouds;
+    this.base = { stars: a.stars, aurora: soft ? a.aurora * 0.5 : a.aurora, clouds: a.clouds };
     u.uSoft.value = soft ? 1 : 0;
+    this.setWeather(0);
+  }
+
+  /** 0 = ciel dégagé, 1 = forte chute de neige. */
+  /** clear : 0..1, ciel bleu profond quand il fait beau et peu nuageux. */
+  setWeather(overcast: number, cover = 1, clear = 0) {
+    const u = this.mat.uniforms;
+    u.uClear.value = clear;
+    u.uStars.value = this.base.stars * (1 - overcast * 0.85);
+    u.uAurora.value = this.base.aurora * (1 - overcast * 0.7);
+    u.uClouds.value = Math.min(1, this.base.clouds * cover + overcast * 0.6);
+    u.uOvercast.value = overcast;
   }
 
   update(time: number, camPos: Vector3) {

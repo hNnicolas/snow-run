@@ -1,39 +1,35 @@
-import type { QualityTier } from './Quality';
-import type { AmbianceId } from '../world/ambiances';
+import type { QualityTier } from "./Quality";
+import type { AmbianceId } from "../world/ambiances";
 
 export interface Settings {
   music: boolean;
   sfx: boolean;
-  quality: 'auto' | QualityTier;
-  ambiance: 'auto' | AmbianceId;
+  quality: "auto" | QualityTier;
+  ambiance: "auto" | AmbianceId;
   reducedMotion: boolean;
-  /** Désactive bloom, flashs et scintillements intenses. */
   softLights: boolean;
-  /** Mode détente : vitesse réduite, plus de tolérance. */
   relaxed: boolean;
-  touchButtons: 'auto' | 'on' | 'off';
+  touchButtons: "auto" | "on" | "off";
 }
 
-const KEY = 'snow-run:settings:v1';
+const KEY = "snow-run:settings:v1";
 
 const defaults = (): Settings => ({
   music: true,
   sfx: true,
-  quality: 'auto',
-  ambiance: 'auto',
-  reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  quality: "auto",
+  ambiance: "auto",
+  reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
   softLights: false,
   relaxed: false,
-  touchButtons: 'auto',
+  touchButtons: "auto",
 });
 
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...defaults(), ...JSON.parse(raw) };
-  } catch {
-    /* stockage indisponible (navigation privée) : valeurs par défaut */
-  }
+  } catch {}
   return defaults();
 }
 
@@ -66,10 +62,10 @@ class SettingsStore {
 
 export const settings = new SettingsStore();
 
-const BEST_KEY = 'snow-run:best:v1';
+const BEST_KEY = "snow-run:best:v1";
 export function loadBest(): Record<string, number> {
   try {
-    return JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+    return JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
   } catch {
     return {};
   }

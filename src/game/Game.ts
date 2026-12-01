@@ -49,6 +49,9 @@ export class Game {
   private stateTime = 0;
   private countdownStep = 0;
   private weatherTimer = 0;
+  private avalancheTimer = 0;
+  private avalancheShake = 0;
+  private avalancheCloud: { s: number; side: number; t: number } | null = null;
   private lastPylon = 0;
   private fireworksTimer = 0;
   private resultsShown = false;
@@ -185,6 +188,7 @@ export class Game {
       laneChange: (dir) => this.onLaneChange(dir),
     };
     this.engine.scene.add(this.player.rig.root);
+    audio.setDiscipline(this.discipline);
     this.trail = new Trail(140, this.discipline === 'ski' ? 'ski' : 'board');
     this.trail.setTint(this.world.ambiance.id === 'night' ? new Color(0x6c7fb0) : new Color(0xb4c2da));
     this.engine.scene.add(this.trail.mesh);
@@ -203,6 +207,7 @@ export class Game {
 
   private goto(s: State) {
     this.ui.closeAllDialogs();
+    this.world.clearWeather();
     const prev = this.state;
     this.state = s;
     this.stateTime = 0;
@@ -261,7 +266,58 @@ export class Game {
     this.camera.mode = 'countdown';
     this.camera.snap();
     this.input.enabled = false;
+    this.world.randomizeWeather();
     this.world.applyWeather(0);
+    this.avalancheTimer = this.nextAvalancheDelay();
+    this.avalancheShake = 0;
+    this.avalancheCloud = null;
+  }
+
+  private nextAvalancheDelay() {
+    return 18 + Math.random() * 30;
+  }
+
+  /** Avalanche : alerte, puis coulée qui se pose sur la piste devant le joueur. */
+  private tickAvalanche(dt: number, progress: number) {
+    const p = this.player;
+    this.avalancheShake = Math.max(0, this.avalancheShake - dt);
+    if (this.avalancheShake > 0) this.camera.shake(0.06 + 0.12 * Math.min(1, this.avalancheShake / 2));
+    this.avalancheCloud = this.avalancheCloud && this.avalancheCloud.t > 0 ? this.avalancheCloud : null;
+    if (this.avalancheCloud) this.emitAvalancheCloud(dt);
+    this.avalancheTimer -= dt;
+    if (this.avalancheTimer > 0) return;
+    this.avalancheTimer = this.nextAvalancheDelay();
+    const def = COURSES[this.course];
+    const odds = def.avalanche * (settings.get().relaxed ? 0.5 : 1) * (0.7 + this.world.snowIntensity * 0.6);
+    if (progress < 0.12 || progress > 0.88 || Math.random() > odds) return;
+    const side = Math.random() < 0.5 ? 1 : -1;
+    const free = [-1, 0, 1][Math.floor(Math.random() * 3)];
+    const lead = Math.max(p.speed, 15) * 3.4;
+    for (let extra = 0; extra <= 60; extra += 6) {
+      const s = p.s + lead + extra;
+      if (!this.world.spawner.addLandslide(s, side, free)) continue;
+      this.avalancheShake = 2.6;
+      this.avalancheCloud = { s, side, t: 2.4 };
+      audio.avalanche();
+      this.ui.toast('toast.avalanche');
+      this.ui.announce('sr.avalanche', true);
+      return;
+    }
+  }
+
+  private emitAvalancheCloud(dt: number) {
+    const c = this.avalancheCloud!;
+    c.t -= dt;
+    const track = this.world.track;
+    const ph = COURSES[this.course].pisteHalf;
+    const n = Math.round(40 * dt * 60 * this.engine.quality.density) / 10;
+    for (let i = 0; i < n; i++) {
+      const d = c.side * (ph + 4 + Math.random() * 22);
+      const at = track.toWorld(c.s + (Math.random() - 0.5) * 16, d, new Vector3());
+      at.y += Math.random() * 2;
+      const v = new Vector3(-c.side * (4 + Math.random() * 6), 1 + Math.random() * 3, (Math.random() - 0.5) * 3);
+      this.spray.emit(at, v, 0.9 + Math.random() * 0.9, 1.4 + Math.random(), this.snowColor, 2.5);
+    }
   }
 
   private restart() {
@@ -344,6 +400,7 @@ export class Game {
     const relaxed = settings.get().relaxed;
     const targetSpeed = lerp(def.speed[0], def.speed[1], progress) * (relaxed ? 0.8 : 1);
     const reduced = settings.get().reducedMotion;
+    p.setKickers(this.world.spawner.kickers);
 
     switch (this.state) {
       case 'menu':
@@ -368,11 +425,8 @@ export class Game {
         this.checkPickups();
         this.ui.hud(this.score, this.flakes, p.s, progress);
         this.ui.shield(p.shield);
-        this.weatherTimer -= dt;
-        if (this.weatherTimer <= 0) {
-          this.world.applyWeather(progress);
-          this.weatherTimer = 0.5;
-        }
+        this.tickAvalanche(dt, progress);
+        this.tickWeather(dt, progress);
         if (p.s >= def.length) this.finish();
         break;
       case 'paused':
@@ -398,6 +452,19 @@ export class Game {
     const speedRatio = clamp((p.speed - def.speed[0] * 0.6) / (def.speed[1] - def.speed[0] * 0.6), 0, 1);
     if (this.state !== 'paused') this.camera.update(dt, p, speedRatio);
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
+  }
+
+  private tickWeather(dt: number, progress: number) {
+    const changed = this.world.tickWeather(dt);
+    if (changed) {
+      this.ui.toast(`weather.${changed}`);
+      this.ui.announce(`weather.${changed}`);
+    }
+    this.weatherTimer -= dt;
+    if (this.weatherTimer <= 0) {
+      this.world.applyWeather(progress);
+      this.weatherTimer = 0.2;
+    }
   }
 
   private tickCountdown() {
@@ -467,7 +534,7 @@ export class Game {
     }
     if (this.state === 'playing' || this.state === 'menu') {
       const carve = clamp(Math.abs(p.lateralVelocity) / 10, 0, 1);
-      if (this.state === 'playing') audio.updateMotion(ratio, p.grounded, carve, this.world.def.weather.wind / 2.4);
+      if (this.state === 'playing') audio.updateMotion(ratio, p.grounded, carve, (this.world.def.weather.wind / 2.4) * (0.5 + this.world.snowIntensity));
       if (this.world.lift && this.state === 'playing') {
         const pylon = Math.floor(p.s / 48);
         if (pylon !== this.lastPylon) {

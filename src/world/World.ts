@@ -26,6 +26,15 @@ import { Snowfall } from './Snowfall';
 import { CHUNK_LENGTH, Terrain } from './Terrain';
 import { Track } from './Track';
 
+export type WeatherLevel = 'clear' | 'light' | 'moderate' | 'heavy';
+
+const WEATHER_INTENSITY: Record<WeatherLevel, number> = { clear: 0, light: 0.25, moderate: 0.55, heavy: 1 };
+const WEATHER_ODDS: Record<CourseDef['id'], Record<WeatherLevel, number>> = {
+  village: { clear: 3, light: 3, moderate: 2, heavy: 1 },
+  forest: { clear: 2, light: 3, moderate: 3, heavy: 2 },
+  arctic: { clear: 0.5, light: 1, moderate: 3, heavy: 4 },
+};
+
 export class World {
   readonly root = new Group();
   track!: Track;
@@ -43,12 +52,15 @@ export class World {
   private ambient = new AmbientLight(0xffffff, 0);
   private lamp = new PointLight(0xffc47a, 0, 14, 1.6);
   private fog = new Fog(0xffffff, 60, 400);
+  private tmpColor = new Color();
   private ground!: MeshStandardMaterial;
   private chunkRange = { first: 0, last: -1 };
 
   private quality: QualityProfile;
   softLights = false;
   relaxed = false;
+  /** Météo tirée au sort pendant une descente ; null hors course (valeurs du parcours). */
+  private weather: { level: WeatherLevel; target: number; value: number; timer: number; cover: number; coverTarget: number; wind: number } | null = null;
 
   constructor(scene: Scene, quality: QualityProfile) {
     this.quality = quality;
@@ -129,17 +141,70 @@ export class World {
     this.applyWeather(0);
   }
 
+  /** Lance une météo aléatoire pour la descente. */
+  randomizeWeather() {
+    const level = this.pickWeather();
+    const v = WEATHER_INTENSITY[level];
+    const cover = this.randomCover(level);
+    this.weather = { level, target: v, value: v, timer: 20 + Math.random() * 25, cover, coverTarget: cover, wind: 0.6 + Math.random() * 0.9 };
+  }
+
+  /** Ciel bleu presque dégagé ou voilé, au hasard. */
+  private randomCover(level: WeatherLevel) {
+    return level === 'clear' ? 0.15 + Math.random() * 0.7 : 0.7 + Math.random() * 0.6;
+  }
+
+  clearWeather() {
+    this.weather = null;
+  }
+
+  private pickWeather(): WeatherLevel {
+    const odds = Object.entries(WEATHER_ODDS[this.def.id]) as [WeatherLevel, number][];
+    let x = Math.random() * odds.reduce((a, [, w]) => a + w, 0);
+    for (const [k, w] of odds) if ((x -= w) <= 0) return k;
+    return odds[0][0];
+  }
+
+  /** Fait évoluer la météo ; renvoie le nouveau niveau quand il change. */
+  tickWeather(dt: number): WeatherLevel | null {
+    const w = this.weather;
+    if (!w) return null;
+    w.value += Math.sign(w.target - w.value) * Math.min(Math.abs(w.target - w.value), dt * 0.08);
+    w.cover += (w.coverTarget - w.cover) * Math.min(1, dt * 0.15);
+    w.timer -= dt;
+    if (w.timer > 0) return null;
+    w.timer = 20 + Math.random() * 25;
+    const next = this.pickWeather();
+    if (next === w.level) return null;
+    w.level = next;
+    w.target = WEATHER_INTENSITY[next];
+    w.coverTarget = this.randomCover(next);
+    w.wind = 0.6 + Math.random() * 0.9;
+    return next;
+  }
+
+  get snowIntensity() {
+    return this.weather?.value ?? lerp(this.def.weather.snow[0], this.def.weather.snow[1], 0.3);
+  }
+
   applyWeather(progress: number) {
     const w = this.def.weather;
     const a = this.ambiance;
-    const snow = lerp(w.snow[0], w.snow[1], progress);
-    const fogK = lerp(w.fog[0], w.fog[1], progress);
-    const far = Math.min(a.fogFar * fogK, this.quality.viewDistance);
+    const snow = this.weather ? this.weather.value : lerp(w.snow[0], w.snow[1], progress);
+    const fogK = lerp(w.fog[0], w.fog[1], progress) * (this.weather ? lerp(1.15, 0.4, snow) : 1);
     this.fog.near = a.fogNear * fogK;
-    this.fog.far = far;
-    const wind = new Vector3(w.wind * 1.4, 0, w.wind * 0.6);
+    this.fog.far = Math.min(a.fogFar * fogK, this.quality.viewDistance);
+    const gust = w.wind * (this.weather ? (0.5 + snow * 1.1) * this.weather.wind : 1);
+    const wind = new Vector3(gust * 1.4, 0, gust * 0.6);
     this.snow.configure(this.quality.snowflakes, snow, wind, a.id === 'night' ? new Color(0xdfe8ff) : new Color(0xffffff), a.id === 'night', this.quality.pixelRatio);
-
+    // Ciel couvert sous la neige : moins de soleil, d'étoiles et d'aurore.
+    const overcast = this.weather ? snow : 0;
+    // Brouillard laiteux et gris quand il neige fort.
+    const grey = a.fog.r * 0.3 + a.fog.g * 0.59 + a.fog.b * 0.11;
+    this.fog.color.copy(a.fog).lerp(this.tmpColor.setScalar(Math.min(1, grey * 1.08)), overcast * 0.55);
+    this.sun.intensity = a.sunIntensity * (1 - overcast * 0.45);
+    this.mountains.setVeil(overcast);
+    this.sky.setWeather(overcast, this.weather?.cover ?? 1, this.weather ? Math.max(0, 1 - snow * 4) * (1 - Math.min(1, this.weather.cover)) : 0);
   }
 
   /** Construit / libère les tronçons autour du joueur. */

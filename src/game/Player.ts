@@ -6,8 +6,10 @@ import { Rig, type Discipline } from './Rig';
 import type { CharacterName } from '../core/Assets';
 
 export const GRAVITY = 30;
-const JUMP_V = 10;
+export const JUMP_V = 10;
 const CROUCH_TIME = 0.75;
+/** Raideur du ressort latéral : départ et arrivée en douceur, ≈ 0,3 s par couloir. */
+const LANE_STIFFNESS = 12;
 
 export type PlayerState = 'idle' | 'ride' | 'crash' | 'finish';
 
@@ -16,6 +18,17 @@ export interface Kicker {
   lane: number;
   length: number;
   height: number;
+}
+
+/** Vitesse verticale au décollage d'un tremplin, relative à la pente. */
+export function kickerLaunchV(k: Kicker, speed: number) {
+  return (2 * k.height / k.length) * speed * 0.45 + 3;
+}
+
+/** Durée de vol depuis le rebord jusqu'au retour sur la neige. */
+export function kickerFlightTime(k: Kicker, speed: number) {
+  const v = kickerLaunchV(k, speed);
+  return (v + Math.sqrt(v * v + 2 * GRAVITY * k.height)) / GRAVITY;
 }
 
 export interface PlayerEvents {
@@ -39,6 +52,7 @@ export class Player {
   airTime = 0;
   spin = 0;
   spinTarget = 0;
+  private spinRate = 9;
   wobble = 0;
   shield = false;
   boost = 0;
@@ -52,7 +66,7 @@ export class Player {
   pitch = 0;
 
   constructor(private track: Track, character: CharacterName, discipline: Discipline, beanie: number | null) {
-    this.rig = new Rig(character, discipline, beanie);
+    this.rig = new Rig(character, discipline, beanie, true);
     this.reset();
   }
 
@@ -108,7 +122,8 @@ export class Player {
   jump() {
     if (this.state !== 'ride') return;
     if (this.grounded) {
-      this.vy = Math.max(this.vy, 0) + JUMP_V;
+      // Relatif à la neige : en pente, le sol se dérobe déjà à vy.
+      this.vy += JUMP_V;
       this.grounded = false;
       this.crouchTimer = 0;
       this.events.jump?.();
@@ -150,26 +165,32 @@ export class Player {
     this.crouchTimer = Math.max(0, this.crouchTimer - dt);
 
     const targetD = this.lane * LANE_WIDTH;
-    const prevD = this.d;
-    this.d = damp(this.d, targetD, this.state === 'crash' ? 3 : 13, dt);
-    this.lateralV = (this.d - prevD) / Math.max(dt, 1e-4);
+    const w = this.state === 'crash' ? 4 : LANE_STIFFNESS;
+    this.lateralV += (w * w * (targetD - this.d) - 2 * w * this.lateralV) * dt;
+    this.d += this.lateralV * dt;
 
     const kick = this.kickerOffset(this.s, this.d);
     const ground = this.track.height(this.s, this.d) + (kick?.h ?? 0);
     const groundV = (ground - this.prevGround) / Math.max(dt, 1e-4);
     this.prevGround = ground;
     if (this.grounded) {
-      this.y = ground;
-      this.vy = groundV;
-      if (kick) this.onKicker = kick.k;
-      else if (this.onKicker) {
+      if (kick) {
+        this.onKicker = kick.k;
+        this.y = ground;
+        this.vy = groundV;
+      } else if (this.onKicker) {
+        // Décolle depuis le rebord, avec la pente de la piste et non la chute du sol derrière la rampe.
         const k = this.onKicker;
         this.onKicker = null;
-        this.vy = groundV + (2 * k.height / k.length) * this.speed * 0.9 + 4;
+        const slopeV = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
+        this.vy = slopeV + kickerLaunchV(k, this.speed);
         this.grounded = false;
         this.spinTarget = autopilot || this.state !== 'ride' ? 0 : Math.PI * 2;
+        this.spinRate = this.spinTarget / Math.max(0.35, kickerFlightTime(k, this.speed) * 0.8);
         this.events.launch?.();
       } else {
+        this.y = ground;
+        this.vy = groundV;
         const nextGround = this.track.height(this.s + this.speed * dt, this.d);
         const nextV = (nextGround - ground) / Math.max(dt, 1e-4);
         if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) this.grounded = false;
@@ -179,7 +200,7 @@ export class Player {
       this.airTime += dt;
       this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
-      if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * 9);
+      if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
       if (this.y <= ground) {
         const air = this.airTime;
         const spin = this.spin;
