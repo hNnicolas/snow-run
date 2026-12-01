@@ -40,6 +40,7 @@ import {
 import type { CourseDef, ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
 import { Rig } from "./Rig";
+import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
 import { curveTree } from "../world/CurvedWorld";
 
 export type HitType = "block" | "low" | "high";
@@ -127,6 +128,8 @@ export interface Obstacle {
   rig?: Rig;
   /** Objet emprunté à un pool, rendu à la libération du tronçon. */
   pooled?: Pooled;
+  /** Dameuse garée : rampe et toit praticables. */
+  ramp?: Kicker;
   move?: {
     from: number;
     to: number;
@@ -580,10 +583,18 @@ export class Spawner {
       return;
     }
     const s0 = s;
-    const body = s0 + GROOMER_RAMP + GROOMER_LEN / 2;
-    this.place("groomerRamp", s0, d, this.yawAt(s0), new Vector3(1, 1, 1), chunk, 0.02);
-    this.place("groomer", body, d, this.yawAt(body), new Vector3(1, 1, 1), chunk, 0.02);
-    this.kickers.push({ s: s0, lane, length: GROOMER_RAMP, height: GROOMER_ROOF, flat: GROOMER_LEN, chunk });
+    const back = s0 + GROOMER_RAMP;
+    const body = back + GROOMER_LEN / 2;
+    const bodyM = this.chordMatrix(back, back + GROOMER_LEN, d, GROOMER_LEN, "center");
+    const rampM = this.chordMatrix(s0, back, d, GROOMER_RAMP, "start");
+    this.scatter.add(chunk, "groomer", bodyM);
+    this.scatter.add(chunk, "groomerRamp", rampM);
+    const ramp = makeFrame(rampM, (LANE_WIDTH - 0.4) / 2 + 0.1, (lz) =>
+      lz > 0.05 || lz < -GROOMER_RAMP ? null : GROOMER_ROOF * Math.min(1, Math.max(0, -lz / GROOMER_RAMP)),
+    );
+    const roof: RampFrame = makeFrame(bodyM, 1.2, (lz) => (Math.abs(lz) > (GROOMER_LEN - 0.2) / 2 ? null : GROOMER_ROOF));
+    const kicker = { s: s0, lane, length: GROOMER_RAMP, height: GROOMER_ROOF, flat: GROOMER_LEN, chunk, ramp, roof };
+    this.kickers.push(kicker);
     this.obstacles.push({
       kind: "groomer",
       type: "block",
@@ -595,9 +606,14 @@ export class Spawner {
       chunk,
       hit: false,
       passed: false,
+      ramp: kicker,
     });
-    for (let i = 0; i < 4; i++)
-      this.pickups.push({ kind: "flake", s: s0 + GROOMER_RAMP + 0.8 + i * 1.8, d, alt: GROOMER_ROOF + 0.9, chunk, taken: false, phase: i * 0.4 });
+    for (let i = 0; i < 4; i++) {
+      const fs = back + 0.8 + i * 1.8;
+      const base = this.track.height(fs, d);
+      const top = surfaceY(roof, this.track.cx(fs) + d, -fs, base + GROOMER_ROOF)?.y ?? base + GROOMER_ROOF;
+      this.pickups.push({ kind: "flake", s: fs, d, alt: top - base + 0.9, chunk, taken: false, phase: i * 0.4 });
+    }
     const other = [-1, 0, 1].find((l) => l !== free && l !== lane);
     if (other !== undefined && r.chance(0.5)) this.addStatic(chunk, body, other, "rock");
     this.nextRow += GROOMER_RAMP + GROOMER_LEN;
@@ -685,6 +701,21 @@ export class Spawner {
   private yawAt(s: number) {
     return -Math.atan(this.track.dcx(s));
   }
+  /**
+   * Pose une pièce rigide sur la corde du terrain entre sA (amont, z local 0) et sB (aval, z local -length) :
+   * ses deux bouts touchent la neige même si la piste ondule ou tourne entre les deux.
+   */
+  private chordMatrix(sA: number, sB: number, d: number, length: number, origin: "start" | "center", sink = 0.02) {
+    const a = this.track.toWorld(sA, d, new Vector3());
+    const b = this.track.toWorld(sB, d, new Vector3());
+    const z = a.clone().sub(b).divideScalar(length);
+    const y = new Vector3(0, 1, 0);
+    const x = new Vector3(z.z, 0, -z.x).normalize();
+    const o = origin === "start" ? a : a.add(b).multiplyScalar(0.5);
+    o.y -= sink;
+    return new Matrix4().makeBasis(x, y, z).setPosition(o);
+  }
+
 
   private addStatic(
     chunk: number,
@@ -754,36 +785,33 @@ export class Spawner {
   }
 
   private addKicker(chunk: number, s: number, lane: number) {
-    this.place(
-      "kicker",
-      s,
-      lane * LANE_WIDTH,
-      this.yawAt(s),
-      new Vector3(1, 1, 1),
-      chunk,
-      0.02,
-    );
-    const kicker = { s, lane, length: 7, height: 1.7, chunk };
+    const L = 7;
+    const H = 1.7;
+    const d = lane * LANE_WIDTH;
+    const m = this.chordMatrix(s, s + L, d, L, "start");
+    this.scatter.add(chunk, "kicker", m);
+    const ramp = makeFrame(m, (LANE_WIDTH - 0.3) / 2 + 0.1, (lz) => {
+      if (lz > 0.05 || lz < -L) return null;
+      const u = Math.min(1, Math.max(0, -lz / L));
+      return H * u * u;
+    });
+    const kicker = { s, lane, length: L, height: H, chunk, ramp };
     this.kickers.push(kicker);
+    // Flocons sur la vraie trajectoire : départ du rebord, terrain réel sous la parabole.
     const v = this.expectedSpeed(s);
-    const vy0 = kickerLaunchV(kicker, v);
+    const sL = s + L;
+    const lipY = this.track.height(sL, d) + H;
+    const vy0 = ((this.track.height(sL, d) - this.track.height(sL - 0.5, d)) / 0.5) * v + kickerLaunchV(kicker, v);
     const T = kickerFlightTime(kicker, v);
     for (let i = 1; i <= 6; i++) {
       const t = (i / 7) * T;
-      const alt = 1.7 + vy0 * t - 0.5 * GRAVITY * t * t + 0.9;
-      const kind: PickupKind =
-        i === 3 || i === 4 ? (i === 3 ? "present" : "flake") : "flake";
-      this.pickups.push({
-        kind,
-        s: s + 7 + v * t,
-        d: lane * LANE_WIDTH,
-        alt,
-        chunk,
-        taken: false,
-        phase: i,
-      });
+      const y = lipY + vy0 * t - 0.5 * GRAVITY * t * t;
+      const sp = sL + v * t;
+      const alt = Math.min(4, Math.max(0, y - this.track.height(sp, d))) + 0.9;
+      this.pickups.push({ kind: i === 3 ? "present" : "flake", s: sp, d, alt, chunk, taken: false, phase: i });
     }
   }
+
 
   /** Objets mobiles créés au chargement de la piste, jamais pendant la descente. */
   private buildPools() {

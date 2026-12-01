@@ -16,6 +16,7 @@ import { World } from '../world/World';
 import { booklet, WORD, type Stat } from './Booklet';
 import { Chaser } from './Chaser';
 import { LetterToken } from './LetterToken';
+import { surfaceY } from './Ramps';
 import { profile } from './Profile';
 import { CameraRig } from './CameraRig';
 import { COURSES, type CourseId } from './courses';
@@ -650,6 +651,11 @@ export class Game {
       if (ds > o.halfL + PLAYER_HALF_L) continue;
       const dd = Math.abs(o.d - p.d);
       if (dd > o.halfW + PLAYER_HALF_W) continue;
+      // Sur le toit d'une dameuse garée : on roule dessus, pas dedans.
+      if (o.ramp?.roof) {
+        const top = surfaceY(o.ramp.roof, p.position.x, p.position.z, p.y);
+        if (top && p.y >= top.y - 0.5) continue;
+      }
       let hit = false;
       if (o.type === 'block') hit = alt < o.height * 0.85;
       else if (o.type === 'low') hit = alt < o.height * 0.9;

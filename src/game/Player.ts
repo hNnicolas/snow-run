@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { surfaceY, type RampFrame } from './Ramps';
 import type { Track } from '../world/Track';
 import { LANE_WIDTH } from '../world/Track';
 import { clamp, damp, lerp } from '../util/math';
@@ -29,6 +30,9 @@ export interface Kicker {
   height: number;
   /** Toit plat après une rampe droite (dameuse) ; absent pour un tremplin. */
   flat?: number;
+  /** Repères des meshes posés : la surface physique est lue dedans. */
+  ramp: RampFrame;
+  roof?: RampFrame;
 }
 
 /** Vitesse verticale au décollage d'un tremplin, relative à la pente. */
@@ -82,6 +86,7 @@ export class Player {
   private lateralV = 0;
   private kickers: Kicker[] = [];
   private onKicker: Kicker | null = null;
+  private kickEnd = false;
   events: PlayerEvents = {};
   readonly position = new Vector3();
   heading = 0;
@@ -173,12 +178,25 @@ export class Player {
     if (!this.grounded) this.vy = Math.min(this.vy, -16);
   }
 
+  /**
+   * Hauteur de rampe ou de toit sous (s, d), lue dans le repère du mesh réellement posé :
+   * la piste ondule et tourne, le mesh est rigide, seule sa surface fait foi.
+   */
   private kickerOffset(s: number, d: number) {
+    const t = this.track;
+    const base = t.height(s, d);
+    const x = t.cx(s) + d;
     for (const k of this.kickers) {
-      if (s < k.s || s > k.s + k.length + (k.flat ?? 0)) continue;
-      if (Math.abs(d - k.lane * LANE_WIDTH) > LANE_WIDTH * 0.55) continue;
-      const u = Math.min(1, (s - k.s) / k.length);
-      return { k, h: k.height * (k.flat ? u : u * u) };
+      if (s < k.s - 3 || s > k.s + k.length + (k.flat ?? 0) + 3) continue;
+      const ramp = surfaceY(k.ramp, x, -s, base + 1);
+      let roof = k.roof ? surfaceY(k.roof, x, -s, base + k.height) : null;
+      // Le toit se rejoint par la rampe ou par le dessus, pas en escaladant le flanc.
+      if (roof && this.y < roof.y - 1) roof = null;
+      const top = Math.max(ramp?.y ?? -Infinity, roof?.y ?? -Infinity);
+      if (top === -Infinity) continue;
+      // Bout de piste : au-delà, on décolle (tremplin) ou on retombe du toit (dameuse).
+      const end = roof ? roof.y >= (ramp?.y ?? -Infinity) && roof.lz < -(k.flat ?? 0) / 2 + 0.6 : !!ramp && ramp.lz < -k.length + 0.6;
+      return { k, h: Math.max(0, top - base), end };
     }
     return null;
   }
@@ -252,10 +270,13 @@ export class Player {
     this.lastGroundV = groundV;
     if (this.grounded) {
       if (kick) {
+        // Arrivée latérale sur une rampe déjà haute : on y monte en souplesse au lieu d'y être téléporté.
+        const rise = ground - this.y;
         this.onKicker = kick.k;
-        this.y = ground;
+        this.kickEnd = kick.end;
+        this.y = rise > 0.3 ? this.y + rise * Math.min(1, dt * 22) : ground;
         this.vy = groundV;
-      } else if (this.onKicker && this.s < this.onKicker.s + this.onKicker.length + (this.onKicker.flat ?? 0) - 0.6) {
+      } else if (this.onKicker && !this.kickEnd) {
         // Sortie par le côté de la rampe ou du toit : simple chute, pas de décollage.
         this.onKicker = null;
         this.grounded = false;
@@ -302,7 +323,8 @@ export class Player {
         this.vy = Math.min(this.vy, groundV);
       }
       if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
-      if (this.y <= ground) {
+      // Une rampe qui monte sous un saut de bosse le rattrape : on la gravit au lieu de la survoler.
+      if (this.y <= ground || (this.crestAir && kick && this.y - ground < CREST_CAP + 0.05)) {
         const air = this.airTime;
         const spin = this.spin;
         this.y = ground;
@@ -310,6 +332,11 @@ export class Player {
         this.grounded = true;
         this.manualJump = false;
         this.crestAir = false;
+        // Atterrir sur une rampe ou un toit : on y reste accroché, décollage compris.
+        if (kick) {
+          this.onKicker = kick.k;
+          this.kickEnd = kick.end;
+        }
         this.airTime = 0;
         this.spin = 0;
         this.spinTarget = 0;
