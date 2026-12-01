@@ -1,6 +1,6 @@
 import type { AmbianceId } from "../world/ambiances";
 
-export type CourseId = "village" | "forest" | "arctic";
+export type CourseId = "village" | "forest" | "arctic" | "endless";
 
 export type ObstacleKind =
   | "tree"
@@ -44,6 +44,8 @@ export interface CourseDef {
   weather: { snow: [number, number]; wind: number; fog: [number, number] };
   wobble: number;
   avalanche: number;
+  /** Piste sans fin : difficulté qui monte avec la distance, ambiances en cycle. */
+  endless?: boolean;
 }
 
 export const COURSES: Record<CourseId, CourseDef> = {
@@ -158,6 +160,36 @@ export const COURSES: Record<CourseId, CourseDef> = {
     wobble: 6,
     avalanche: 0.8,
   },
+  endless: {
+    id: "endless",
+    difficulty: 3,
+    ambiance: "day",
+    length: 1_000_000,
+    speed: [21, 44],
+    grade: 0.22,
+    curve: { a1: 22, w1: 1 / 380, a2: 8, w2: 1 / 150 },
+    rolls: { a: 3.6, w: 1 / 72 },
+    pisteHalf: 8.5,
+    seed: 4242,
+    gap: [30, 16],
+    obstacles: { tree: 3, rock: 3, log: 2, fence: 1.5, bunker: 2, snowman: 2, ice: 2, banner: 1.5, sled: 1.5, reindeer: 1, skier: 1.5 },
+    ramps: 0.18,
+    scenery: { forest: 0.8, chalets: 0.35, lift: true, lanterns: true, bridges: 0.8, tunnels: 0.5, decor: 0.5, rocks: 1 },
+    weather: { snow: [0.3, 0.8], wind: 1.4, fog: [1, 0.8] },
+    wobble: 5,
+    avalanche: 0.6,
+  endless: true,
+    },
 };
 
-export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic"];
+/** Distance au bout de laquelle le mode infini atteint sa difficulté maximale. */
+export const ENDLESS_RAMP = 4000;
+export const ENDLESS_LENGTH = 1_000_000;
+
+
+/** Avancement 0..1 qui pilote vitesse et difficulté (rampe fixe en mode infini). */
+export function courseProgress(def: CourseDef, s: number) {
+  return Math.max(0, Math.min(1, s / (def.endless ? ENDLESS_RAMP : def.length)));
+}
+
+export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic", "endless"];

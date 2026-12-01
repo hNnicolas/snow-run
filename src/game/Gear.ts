@@ -14,6 +14,8 @@ export interface GearItem {
   color: number;
   /** Bande du dossard ou motif. */
   accent?: number;
+  /** Exclusivité du calendrier de l'Avent : ne s'achète pas. */
+  advent?: boolean;
   bonus: Bonus;
 }
 
@@ -46,10 +48,13 @@ export const GEAR: GearItem[] = [
   { id: 'beanie-green', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x2e7d32, bonus: {} },
   { id: 'beanie-blue', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x1d5fd1, bonus: {} },
   { id: 'beanie-gold', slot: 'beanie', rarity: 'rare', price: 600, currency: 'flakes', color: 0xe0a800, bonus: { score: 0.02 } },
+  { id: 'skis-candy', slot: 'skis', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xf4f6fa, accent: 0xd8282f, bonus: { agility: 0.25, score: 0.1 }, advent: true },
+  { id: 'board-gingerbread', slot: 'board', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xa0612e, accent: 0xf4f6fa, bonus: { tricks: 0.5, score: 0.1 }, advent: true },
+  { id: 'goggles-star', slot: 'goggles', rarity: 'epic', price: 0, currency: 'flakes', color: 0xffcf4d, bonus: { clarity: 0.4, score: 0.05 }, advent: true },
 ];
 
 export const SLOTS: Slot[] = ['skis', 'board', 'suit', 'goggles', 'beanie'];
 export const RARITY_COLOR: Record<Rarity, string> = { common: '#9fb3cc', rare: '#4ab6ff', epic: '#c27dff', legendary: '#ffcf4d' };
 
 export const gearItem = (id: string) => GEAR.find((g) => g.id === id);
-export const defaultGear = (slot: Slot) => GEAR.find((g) => g.slot === slot && g.price === 0)!;
+export const defaultGear = (slot: Slot) => GEAR.find((g) => g.slot === slot && g.price === 0 && !g.advent)!;

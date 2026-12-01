@@ -22,7 +22,7 @@ import { surfaceY } from './Ramps';
 import { profile } from './Profile';
 import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
-import { COURSES, type CourseId } from './courses';
+import { COURSES, courseProgress, type CourseId } from './courses';
 import { FLY_HEIGHT, Player } from './Player';
 import type { Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
@@ -31,6 +31,9 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 
 const PLAYER_HALF_W = 0.45;
+const ENDLESS_CYCLE = ['day', 'sunset', 'night'] as const;
+const NIGHT_TRAIL = new Color(0x6c7fb0);
+const DAY_TRAIL = new Color(0xb4c2da);
 const LEVEL_GEMS = 5;
 const WORD_GEMS = 3;
 const RESCUE_TIME = 3;
@@ -84,6 +87,8 @@ export class Game {
   private gifts = 0;
   private banked = false;
   private lastDt = 1 / 60;
+  private bankedFlakes = 0;
+  private gemsAtStart = 0;
   private headstartWindow = 0;
   /** Bonus de l'équipement porté (boutique). */
   private bonus = profile.bonus('ski');
@@ -133,6 +138,14 @@ export class Game {
           this.spawnPlayer();
         }
         return ok;
+      },
+      openAdvent: () => {
+        const r = profile.openAdvent();
+        if (r) {
+          audio.star();
+          if (r.kind === 'item') this.spawnPlayer();
+        }
+        return r;
       },
       chooseRider: async (id) => {
         const ok = profile.chooseRider(id, riderDef(id).price);
@@ -374,6 +387,8 @@ export class Game {
     this.letterRetry = 0;
     this.powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
     this.saves = 0;
+    this.bankedFlakes = 0;
+    this.gemsAtStart = profile.gems;
     this.headstartWindow = 0;
     this.ui.showHeadstart(0);
     this.savePending = false;
@@ -416,7 +431,8 @@ export class Game {
     this.avalancheTimer = this.nextAvalancheDelay();
     const def = COURSES[this.course];
     const odds = def.avalanche * (settings.get().relaxed ? 0.5 : 1) * (0.7 + this.world.snowIntensity * 0.6);
-    if (progress < 0.12 || progress > 0.88 || Math.random() > odds) return;
+    const inRange = def.endless ? this.player.s > 400 : progress >= 0.12 && progress <= 0.88;
+    if (!inRange || Math.random() > odds) return;
     const side = Math.random() < 0.5 ? 1 : -1;
     const free = [-1, 0, 1][Math.floor(Math.random() * 3)];
     const lead = Math.max(p.speed, 15) * 3.4;
@@ -531,7 +547,7 @@ export class Game {
     this.stateTime += dt;
     const p = this.player;
     const def = COURSES[this.course];
-    const progress = clamp(p.s / def.length, 0, 1);
+    const progress = courseProgress(def, p.s);
     const relaxed = settings.get().relaxed;
     const targetSpeed = lerp(def.speed[0], def.speed[1], progress) * (relaxed ? 0.8 : 1);
     const reduced = settings.get().reducedMotion;
@@ -560,13 +576,14 @@ export class Game {
         this.points(p.speed * dt * (p.boost > 0 ? 2 : 1));
         this.checkCollisions();
         this.checkPickups();
-        this.ui.hud(this.score, this.flakes, p.s, progress);
+        this.ui.hud(this.score, this.flakes, p.s, def.endless ? -1 : progress);
         this.ui.shield(p.shield);
         this.tickAvalanche(dt, progress);
         this.tickWeather(dt, progress);
         this.tickPowers(dt);
         this.tickLetter(dt, time);
-        if (p.s >= def.length) this.finish();
+        if (def.endless) this.tickEndless(p.s);
+        else if (p.s >= def.length) this.finish();
         break;
       case 'paused':
         break;
@@ -607,6 +624,15 @@ export class Game {
     const speedRatio = clamp((p.speed - def.speed[0] * 0.6) / (def.speed[1] - def.speed[0] * 0.6), 0, 1);
     if (this.state !== 'paused') this.camera.update(dt, p, speedRatio);
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
+  }
+
+  /** Mode infini : ambiance qui tourne (jour, coucher de soleil, nuit) tous les 1 500 m. */
+  private tickEndless(s: number) {
+    const id = ENDLESS_CYCLE[Math.floor(s / 1500) % ENDLESS_CYCLE.length];
+    if (settings.get().ambiance !== 'auto' || this.world.ambiance.id === id) return;
+    this.world.setAmbiance(id);
+    this.updateBloom();
+    this.trail.setTint(id === 'night' ? NIGHT_TRAIL : DAY_TRAIL);
   }
 
   private tickWeather(dt: number, progress: number) {
@@ -839,6 +865,8 @@ export class Game {
       close: this.close,
       time: this.runTime,
       best,
+      earnedFlakes: this.bankedFlakes,
+      earnedGems: Math.max(0, profile.gems - this.gemsAtStart),
     });
   }
 
@@ -910,7 +938,8 @@ export class Game {
     booklet.save();
     if (this.banked || this.state === 'menu') return;
     this.banked = true;
-    profile.deposit(Math.round(this.flakes * (1 + this.bonus.flakes)));
+    this.bankedFlakes = Math.round(this.flakes * (1 + this.bonus.flakes));
+    profile.deposit(this.bankedFlakes);
   }
 
   /** « Save me » : la luge de secours remet le joueur en piste, invulnérable un instant. */

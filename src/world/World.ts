@@ -34,6 +34,7 @@ const WEATHER_ODDS: Record<CourseDef['id'], Record<WeatherLevel, number>> = {
   village: { clear: 3, light: 3, moderate: 2, heavy: 1 },
   forest: { clear: 2, light: 3, moderate: 3, heavy: 2 },
   arctic: { clear: 0.5, light: 1, moderate: 3, heavy: 4 },
+  endless: { clear: 2, light: 3, moderate: 3, heavy: 2 },
 };
 
 export class World {

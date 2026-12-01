@@ -15,7 +15,7 @@ import {
   Vector3,
 } from "three";
 import { assets, type ProtoName } from "../core/Assets";
-import { clamp, lerp, rng, type Rng } from "../util/math";
+import { lerp, rng, type Rng } from "../util/math";
 import { CHUNK_LENGTH } from "../world/Terrain";
 import { LANE_WIDTH, type Track } from "../world/Track";
 import { Scatter } from "../world/Scatter";
@@ -37,7 +37,7 @@ import {
   propMaterial,
   propMaterialNoSnow,
 } from "../world/props";
-import type { CourseDef, ObstacleKind } from "./courses";
+import { courseProgress, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
 import { Rig } from "./Rig";
 import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
@@ -407,7 +407,7 @@ export class Spawner {
   }
 
   private expectedSpeed(s: number) {
-    const p = clamp(s / this.def.length, 0, 1);
+    const p = courseProgress(this.def, s);
     return (
       lerp(this.def.speed[0], this.def.speed[1], p) * (this.relaxed ? 0.8 : 1)
     );
@@ -425,7 +425,7 @@ export class Spawner {
     const end = this.def.length - 45;
     while (this.nextRow < s1 && this.nextRow < end) {
       const s = this.nextRow;
-      const p = s / this.def.length;
+      const p = courseProgress(this.def, s);
       this.row(chunk, s, p);
       const gap =
         lerp(this.def.gap[0], this.def.gap[1], p) * (this.relaxed ? 1.35 : 1);

@@ -32,6 +32,21 @@ export const MAX_UPGRADE = UPGRADE_COSTS.length;
 export const HEADSTART_PRICE = 400;
 export const GIFT_PRICE = 750;
 
+export type AdventReward =
+  | { kind: 'flakes' | 'gems' | 'rescue' | 'headstart'; n: number }
+  | { kind: 'item'; id: string };
+
+/** Une case par jour du 1er au 25 décembre ; les exclusivités tombent le 8, le 16 et le 24. */
+export const ADVENT: AdventReward[] = [
+  { kind: 'flakes', n: 200 }, { kind: 'rescue', n: 1 }, { kind: 'flakes', n: 300 }, { kind: 'gems', n: 3 },
+  { kind: 'headstart', n: 1 }, { kind: 'flakes', n: 400 }, { kind: 'gems', n: 5 }, { kind: 'item', id: 'goggles-star' },
+  { kind: 'flakes', n: 500 }, { kind: 'rescue', n: 2 }, { kind: 'gems', n: 5 }, { kind: 'flakes', n: 600 },
+  { kind: 'headstart', n: 2 }, { kind: 'gems', n: 8 }, { kind: 'flakes', n: 800 }, { kind: 'item', id: 'board-gingerbread' },
+  { kind: 'rescue', n: 3 }, { kind: 'flakes', n: 1000 }, { kind: 'gems', n: 10 }, { kind: 'headstart', n: 3 },
+  { kind: 'flakes', n: 1200 }, { kind: 'gems', n: 12 }, { kind: 'flakes', n: 1500 }, { kind: 'item', id: 'skis-candy' },
+  { kind: 'gems', n: 25 },
+];
+
 export type Reward = { kind: 'flakes'; n: number } | { kind: 'gems'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
 
 interface ProfileData {
@@ -45,6 +60,8 @@ interface ProfileData {
   riders: string[];
   upgrades: Record<Power, number>;
   headstarts: number;
+  /** Jours du calendrier de l'Avent déjà ouverts (1..25), par année. */
+  advent: { year: number; opened: number[] };
 }
 
 const KEY = 'snow-run:profile:v1';
@@ -65,6 +82,7 @@ const fresh = (): ProfileData => ({
   riders: ['alex', 'mia'],
   upgrades: { magnet: 0, sleigh: 0, boots: 0, double: 0 },
   headstarts: 0,
+  advent: { year: new Date().getFullYear(), opened: [] },
 });
 
 function load(): ProfileData {
@@ -122,6 +140,7 @@ export class Profile {
     const item = gearItem(id);
     if (!item) return false;
     if (!this.owns(id)) {
+      if (item.advent) return false;
       const wallet = item.currency === 'gems' ? this.data.gems : this.data.bank;
       if (wallet < item.price) return false;
       if (item.currency === 'gems') this.data.gems -= item.price;
@@ -219,6 +238,33 @@ export class Profile {
     this.data.rescues -= n;
     this.save();
     return true;
+  }
+
+  /** Jour du calendrier ouvrable aujourd'hui (1..25 en décembre), sinon null. */
+  get adventDay(): number | null {
+    const d = new Date();
+    return d.getMonth() === 11 && d.getDate() <= 25 ? d.getDate() : null;
+  }
+
+  get adventOpened(): number[] {
+    const year = new Date().getFullYear();
+    if (this.data.advent.year !== year) this.data.advent = { year, opened: [] };
+    return this.data.advent.opened;
+  }
+
+  /** Ouvre la case du jour et crédite sa récompense. */
+  openAdvent(): AdventReward | null {
+    const day = this.adventDay;
+    if (day === null || this.adventOpened.includes(day)) return null;
+    const reward = ADVENT[day - 1];
+    if (reward.kind === 'flakes') this.data.bank += reward.n;
+    if (reward.kind === 'gems') this.data.gems += reward.n;
+    if (reward.kind === 'rescue') this.data.rescues += reward.n;
+    if (reward.kind === 'headstart') this.data.headstarts += reward.n;
+    if (reward.kind === 'item' && !this.owns(reward.id)) this.data.owned.push(reward.id);
+    this.data.advent.opened.push(day);
+    this.save();
+    return reward;
   }
 
   /** Tire et crédite le contenu d'un cadeau mystère, selon GIFT_ODDS. */

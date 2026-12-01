@@ -231,7 +231,7 @@ html, body {
 .choices { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
 .choices--2 { grid-template-columns: 1fr 1fr; }
 .choices--3 { grid-template-columns: 1fr; }
-@media (min-width: 760px) { .choices--3 { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 760px) { .choices--3 { grid-template-columns: repeat(4, 1fr); } }
 
 .choice {
   position: relative;
@@ -902,3 +902,55 @@ dialog.gift .btn--primary { width: 100%; }
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rarity) 35%, #e9f1fb), color-mix(in srgb, var(--rarity) 20%, #1d3466) 72%);
 }
 .gear-card__bonus:empty { display: none; }
+
+/* Calendrier de l'Avent */
+.btn--advent { position: relative; background: #1f7a45; border-color: #1f7a45; color: #fff; }
+.btn--advent svg { width: 22px; height: 22px; fill: currentColor; }
+.badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #fff;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse { 50% { transform: scale(1.25); } }
+dialog.advent { width: min(96vw, 620px); }
+.advent__grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.advent__cell, .advent__cell button {
+  position: relative;
+  min-height: 64px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font: inherit;
+  color: #fff;
+}
+.advent__cell { background: #1d3466; border: 2px solid rgba(255, 255, 255, 0.15); }
+.advent__cell.is-locked { opacity: 0.55; }
+.advent__cell.is-missed { opacity: 0.45; background: #2a2f45; }
+.advent__cell.is-opened { background: #1f7a45; }
+.advent__cell.is-exclusive:not(.is-opened) { border-color: var(--gold); }
+.advent__cell.is-today { border: 0; background: none; }
+.advent__cell button {
+  width: 100%;
+  height: 100%;
+  border: 3px solid #fff;
+  background: repeating-linear-gradient(45deg, #c8202f 0 10px, #a91a27 10px 20px);
+  cursor: pointer;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.advent__cell button:focus-visible, .advent__cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.advent__day { font-weight: 900; font-size: 1.2rem; }
+.advent__reward { font-size: 0.66rem; font-weight: 800; line-height: 1.1; padding: 0 3px; }
+.advent__star { position: absolute; top: 2px; right: 6px; color: var(--gold); }
+@media (max-width: 420px) { .advent__grid { grid-template-columns: repeat(4, 1fr); } }
+
+.results__goals { margin: 8px 0 4px; display: grid; gap: 4px; }
+.results__earned { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; justify-content: center; }
+.goal { font-weight: 900; font-size: 1.15rem; padding: 4px 12px; border-radius: 999px; background: rgba(255, 207, 77, 0.18); color: var(--gold); }
+.goal span { font-size: 0.8rem; font-weight: 800; color: var(--text); }
+.goal--gems { background: rgba(159, 224, 255, 0.18); color: #9fe0ff; }
+.results__goal { margin: 0; text-align: center; font-weight: 800; font-size: 0.92rem; }

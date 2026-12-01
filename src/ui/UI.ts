@@ -3,6 +3,8 @@ import { loadBest, settings, type Settings } from '../core/Settings';
 import { applyI18n, fmt, getLang, t, type Key } from './i18n';
 import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
 import {
+  ADVENT,
+  type AdventReward,
   DAILY_REWARD,
   GIFT_ODDS,
   GIFT_PRICE,
@@ -62,6 +64,7 @@ export interface UIHandlers {
   interact: () => void;
   /** Achète ou équipe un article ; false si pas assez de flocons. */
   buy: (id: string) => boolean;
+  openAdvent: () => AdventReward | null;
   chooseRider: (id: string) => Promise<boolean>;
   upgrade: (p: Power) => boolean;
   buyItem: (id: 'rescue' | 'headstart' | 'gift') => boolean;
@@ -81,6 +84,8 @@ export interface Results {
   close: number;
   time: number;
   best: boolean;
+  earnedFlakes: number;
+  earnedGems: number;
 }
 
 export class UI {
@@ -122,9 +127,21 @@ export class UI {
     for (const id of ['btn-booklet', 'btn-pause-booklet', 'btn-results-booklet']) $(id).addEventListener('click', () => this.openBooklet());
     $('btn-booklet-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-booklet').close());
     $('btn-shop').addEventListener('click', () => this.openShop());
+    $('btn-advent').addEventListener('click', () => this.openAdvent());
+    $('btn-advent-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-advent').close());
+    $('advent-grid').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-day]');
+      if (!b) return;
+      const r = h.openAdvent();
+      if (!r) return;
+      $('advent-status').textContent = fmt('advent.got', { n: b.dataset.day!, reward: rewardLabel(r) });
+      this.renderAdvent();
+      this.refreshHome();
+      $('advent-grid').querySelector<HTMLElement>(`[data-cell="${b.dataset.day}"]`)?.focus();
+    });
     $('btn-headstart').addEventListener('click', () => h.headstart());
     $('btn-shop-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-shop').close());
-    for (const id of ['dlg-booklet', 'dlg-shop']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
+    for (const id of ['dlg-booklet', 'dlg-shop', 'dlg-advent']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
     $('shop-list').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b || b.disabled) return;
@@ -239,7 +256,7 @@ export class UI {
           <span class="choice__name">${t(`course.${id}` as Key)}</span>
           <span class="course-meta">
             <span class="diff">${difficultySvg(c.difficulty)}${t(`diff.${c.difficulty}` as Key)}</span>
-            <span>${(c.length / 1000).toFixed(1)} km</span>
+            <span>${c.endless ? t('course.endlessMeta') : `${(c.length / 1000).toFixed(1)} km`}</span>
             ${b ? `<span>${t('best')} ${b.toLocaleString(getLang())}</span>` : ''}
           </span>
         </span>`;
@@ -262,6 +279,7 @@ export class UI {
     for (const [k, id] of Object.entries(map)) $(id).classList.toggle('is-active', k === screen);
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
+    if (screen === 'home') this.refreshHome();
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -302,7 +320,8 @@ export class UI {
       $('hud-distance').textContent = `${d} m`;
       c.dist = d;
     }
-    const p = Math.round(progress * 100);
+    $('hud-progress').hidden = progress < 0;
+    const p = Math.round(Math.max(0, progress) * 100);
     if (p !== c.progress) {
       const bar = $('hud-progress');
       bar.setAttribute('aria-valuenow', String(p));
@@ -509,6 +528,38 @@ export class UI {
     this.openDialog('dlg-booklet');
   }
 
+  /** Bouton du calendrier : visible en décembre, pastille si la case du jour est fermée. */
+  refreshHome() {
+    const day = profile.adventDay;
+    $('btn-advent').hidden = day === null;
+    const waiting = day !== null && !profile.adventOpened.includes(day);
+    $('advent-badge').hidden = !waiting;
+    $('btn-advent').setAttribute('aria-label', waiting ? `${t('advent.title')}, ${t('advent.badge')}` : t('advent.title'));
+  }
+
+  openAdvent() {
+    $('advent-status').textContent = '';
+    this.renderAdvent();
+    this.openDialog('dlg-advent');
+    requestAnimationFrame(() => ($('advent-grid').querySelector<HTMLElement>('.is-today button') ?? $('btn-advent-close')).focus());
+  }
+
+  private renderAdvent() {
+    const today = profile.adventDay ?? 0;
+    const opened = profile.adventOpened;
+    $('advent-grid').innerHTML = ADVENT.map((r, i) => {
+      const day = i + 1;
+      const done = opened.includes(day);
+      const state = done ? 'opened' : day === today ? 'today' : day < today ? 'missed' : 'locked';
+      const exclusive = r.kind === 'item';
+      const label = done ? `${t('advent.opened')}: ${rewardLabel(r)}` : state === 'today' ? t('advent.today') : state === 'missed' ? t('advent.missed') : fmt('advent.locked', { n: day });
+      const inner = `<span class="advent__day">${day}</span>${done ? `<span class="advent__reward">${rewardLabel(r)}</span>` : exclusive ? '<span class="advent__star" aria-hidden="true">★</span>' : ''}`;
+      return state === 'today'
+        ? `<li class="advent__cell is-today${exclusive ? ' is-exclusive' : ''}" data-cell="${day}"><button type="button" data-day="${day}" aria-label="${day}: ${label}">${inner}</button></li>`
+        : `<li class="advent__cell is-${state}${exclusive ? ' is-exclusive' : ''}" data-cell="${day}" tabindex="-1" aria-label="${day}: ${label}">${inner}</li>`;
+    }).join('');
+  }
+
   openShop() {
     $('shop-status').textContent = '';
     this.renderShop();
@@ -624,7 +675,7 @@ export class UI {
     const worn = profile.equipped(g.slot).id === g.id;
     const wallet = g.currency === 'gems' ? profile.gems : profile.bank;
     const cost = g.currency === 'gems' ? fmt('shop.gemsPrice', { n: g.price }) : g.price.toLocaleString('en');
-    const label = worn ? t('shop.worn') : owned ? t('shop.wear') : wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
+    const label = worn ? t('shop.worn') : owned ? t('shop.wear') : g.advent ? t('advent.exclusive') : wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
     const bonus = BONUS_STATS.filter((k) => g.bonus[k]).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round((g.bonus[k] ?? 0) * 100) })}</li>`).join('');
     const preview = gearPreview.url(g.id);
     const swatch = `#${g.color.toString(16).padStart(6, '0')}`;
@@ -634,7 +685,7 @@ export class UI {
       <span class="gear-card__rarity">${t(`rarity.${g.rarity}` as Key)}</span>
       <span class="gear-card__name">${name}</span>
       <ul class="gear-card__bonus">${bonus}</ul>
-      <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" aria-label="${name}: ${label}">${label}</button>
+      <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" ${g.advent && !owned ? 'disabled' : ''} aria-label="${name}: ${label}">${label}</button>
     </li>`;
   }
 
@@ -694,7 +745,7 @@ export class UI {
   }
 
   results(r: Results) {
-    const medal = r.finished ? this.medalFor(r) : 'none';
+    const medal = r.finished && !COURSES[r.course].endless ? this.medalFor(r) : 'none';
     $('results-title').textContent = t(r.finished ? 'results.finish' : 'results.crash');
     $('results-medal-label').textContent = t(`medal.${medal}` as Key);
     $('results-medal').innerHTML = medal === 'none' ? '' : this.medalSvg(medal);
@@ -712,8 +763,29 @@ export class UI {
       ['results.tricks', String(r.tricks)],
     ];
     $('results-stats').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join('');
+    $('results-goals').innerHTML = this.goals(r);
     $<HTMLDialogElement>('dlg-results').showModal();
     this.buildCourseCards();
+  }
+
+  /** Gains de la descente, carnet et prochain déblocage : de quoi relancer une partie. */
+  private goals(r: Results) {
+    const chips = [`<li class="goal goal--flakes">+${r.earnedFlakes.toLocaleString('en')} <span>${t('home.bank')}</span></li>`];
+    if (r.earnedGems) chips.push(`<li class="goal goal--gems">+${r.earnedGems} <span>${t('shop.tab.gems')}</span></li>`);
+    const lines: string[] = [];
+    const level = booklet.current;
+    if (level) {
+      const done = level.missions.filter((_, i) => booklet.isDone(i)).length;
+      lines.push(fmt('results.booklet', { level: t(`level.${level.id}` as Key), n: done }));
+    }
+    // Prochain objectif : le déblocage en flocons le moins cher pas encore acquis.
+    const targets = [
+      ...RIDERS.filter((x) => !profile.ownsRider(x.id) && x.price > 0).map((x) => ({ name: t(`rider.${x.id}` as Key), price: x.price })),
+      ...GEAR.filter((g) => g.currency === 'flakes' && g.price > 0 && !g.advent && !profile.owns(g.id)).map((g) => ({ name: t(`gear.${g.id}` as Key), price: g.price })),
+    ].sort((a, b) => a.price - b.price);
+    const next = targets.find((x) => x.price > profile.bank) ?? targets[0];
+    if (next) lines.push(next.price <= profile.bank ? fmt('results.canBuy', { item: next.name }) : fmt('results.toGo', { n: (next.price - profile.bank).toLocaleString('en'), item: next.name }));
+    return `<ul class="results__earned">${chips.join('')}</ul>${lines.map((l) => `<p class="results__goal">${l}</p>`).join('')}`;
   }
 
   private medalFor(r: Results): 'gold' | 'silver' | 'bronze' | 'none' {
@@ -734,6 +806,10 @@ export class UI {
     const d = $<HTMLDialogElement>('dlg-results');
     if (d.open) d.close();
   }
+}
+
+function rewardLabel(r: AdventReward) {
+  return r.kind === 'item' ? t(`gear.${r.id}` as Key) : fmt(`reward.${r.kind}` as Key, { n: r.n });
 }
 
 /** Cotes du cadeau mystère, affichées en clair. */

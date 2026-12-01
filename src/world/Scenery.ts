@@ -24,6 +24,7 @@ const TREE_SETS: Record<CourseDef['id'], ProtoName[]> = {
   village: ['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree_pineTallD_detailed', 'tree_pineRoundA'],
   forest: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA', 'tree_pineRoundD', 'tree_pineDefaultA', 'tree_pineDefaultB', 'tree-snow-b'],
   arctic: ['tree-snow-a', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineGroundA'],
+  endless: ['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA'],
 };
 const ROCKS: ProtoName[] = ['rocks-large', 'rocks-medium', 'rock_tallH', 'rock_tallJ', 'rock_largeA', 'rock_tallE'];
 const DECOR: ProtoName[] = ['snowman', 'snowman-hat', 'present-a-cube', 'present-b-round', 'tree-decorated-snow', 'bench', 'reindeer', 'sled', 'nutcracker', 'lantern'];
@@ -71,7 +72,7 @@ export class Scenery {
     const poleColor = def.difficulty === 1 ? 0x1f9d55 : def.difficulty === 2 ? 0x1d5fd1 : 0xff7a1a;
     this.scatter.registerGeometry('pole', buildMarkerPole(poleColor), propMaterial);
     this.scatter.registerGeometry('net', buildSafetyNet(12), propMaterial);
-    this.scatter.register('sign', buildSign(`${(def.length / 1000).toFixed(1)} km`, def.difficulty));
+    this.scatter.register('sign', buildSign(def.endless ? '∞' : `${(def.length / 1000).toFixed(1)} km`, def.difficulty));
     this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f'), true);
     this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1'), true);
     const bridge = buildBridge(def.pisteHalf * 2 + 9, 6.8);
@@ -85,10 +86,12 @@ export class Scenery {
 
   private planLandmarks() {
     const r = rng(this.def.seed * 7 + 3);
-    const km = this.def.length / 1000;
+    // Mode infini : ponts et tunnels sur les 30 premiers kilomètres seulement.
+    const len = Math.min(this.def.length, 30_000);
+    const km = len / 1000;
     const place = (kind: Landmark['kind'], count: number, len: number) => {
       for (let k = 0; k < count; k++) {
-        const s = Math.round(((k + 0.5) / count) * (this.def.length - 300) + 150 + r.range(-60, 60));
+        const s = Math.round(((k + 0.5) / count) * (len - 300) + 150 + r.range(-60, 60));
         if (this.landmarks.some((l) => Math.abs(l.s0 - s) < 90)) continue;
         this.landmarks.push({ kind, s0: s, s1: s + len });
       }

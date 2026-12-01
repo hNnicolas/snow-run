@@ -51,6 +51,7 @@
             </button>
             <div class="home__row">
               <button type="button" class="btn btn--booklet" id="btn-booklet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 14a1 1 0 0 0 0 2h9v-2zm2-10v2h6V7z" /></svg><span data-i18n="booklet.open">Ski booklet</span></button>
+              <button type="button" class="btn btn--advent" id="btn-advent" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h18v12H3zM2 6h20v3H2zM11 6h2v15h-2zM12 6c-2-4-6-4-6-1 0 1 1 1 6 1zm0 0c2-4 6-4 6-1 0 1-1 1-6 1z" /></svg><span data-i18n="advent.open">Advent</span><span class="badge" id="advent-badge" hidden></span></button>
               <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span></button>
             </div>
           </div>
@@ -139,6 +140,7 @@
         <p class="results__medal-label" id="results-medal-label"></p>
         <p class="results__best" id="results-best" hidden data-i18n="results.newBest"></p>
         <dl class="results__stats" id="results-stats"></dl>
+        <div class="results__goals" id="results-goals"></div>
         <div class="stack">
           <button type="button" class="btn btn--primary" id="btn-retry" data-i18n="results.retry" autofocus>Again</button>
           <button type="button" class="btn" id="btn-results-booklet" data-i18n="booklet.open">Ski booklet</button>
@@ -180,6 +182,14 @@
         <div id="shop-list" class="shop" role="tabpanel" tabindex="0"></div>
         <div class="actions">
           <button type="button" class="btn btn--primary" id="btn-shop-close" data-i18n="close" autofocus>Close</button>
+        </div>
+      </dialog>
+      <dialog id="dlg-advent" class="dialog--wide advent" aria-labelledby="advent-title">
+        <h2 id="advent-title" data-i18n="advent.title">Advent calendar</h2>
+        <p class="sr-only" id="advent-status" role="status"></p>
+        <ol class="advent__grid" id="advent-grid"></ol>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btn-advent-close" data-i18n="close" autofocus>Close</button>
         </div>
       </dialog>
       <dialog id="dlg-saveme" aria-labelledby="saveme-title" aria-describedby="saveme-text">
