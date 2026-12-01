@@ -81,7 +81,7 @@ export class Rig {
       for (const sx of [-1, 1]) {
         const ski = new Mesh(buildSki(), propMaterialNoSnow);
         ski.castShadow = true;
-        ski.position.set(sx * 0.2, 0.03, -0.1);
+        ski.position.set(sx * 0.27, 0.03, 0.05);
         this.skis.push(ski);
         this.body.add(ski);
       }
@@ -159,7 +159,7 @@ export class Rig {
       for (const [i, ski] of this.skis.entries()) {
         ski.rotation.y = -this.lean * 0.12;
         ski.rotation.z = -this.lean * 0.35;
-        ski.position.z = -0.1 + (i === 0 ? 1 : -1) * this.lean * 0.12;
+        ski.position.z = 0.05 + (i === 0 ? 1 : -1) * this.lean * 0.12;
         ski.position.y = 0.03 + (pose.air ? 0.02 : 0);
       }
       this.body.rotation.z = -this.lean * 0.38;

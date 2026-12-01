@@ -482,7 +482,7 @@ export function buildBoostPad() {
 // ————————————————————————————————————————— Équipement du joueur
 
 export function buildSki() {
-  const g = new BoxGeometry(0.11, 0.035, 1.75, 1, 1, 10);
+  const g = new BoxGeometry(0.15, 0.05, 1.9, 1, 1, 10);
   const pos = g.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i);

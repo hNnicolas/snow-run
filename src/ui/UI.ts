@@ -285,6 +285,8 @@ export class UI {
     $('results-title').textContent = t(r.finished ? 'results.finish' : 'results.crash');
     $('results-medal-label').textContent = t(`medal.${medal}` as Key);
     $('results-medal').innerHTML = medal === 'none' ? '' : this.medalSvg(medal);
+    $('results-medal').hidden = medal === 'none';
+    $('results-medal-label').hidden = medal === 'none';
     $('results-best').hidden = !r.best;
     const lang = getLang();
     const rows: [Key, string][] = [

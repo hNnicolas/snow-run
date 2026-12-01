@@ -60,7 +60,7 @@ export class Scenery {
   constructor(private track: Track, private def: CourseDef, private density: number) {
     this.group.add(this.scatter.group);
     const reg = (name: ProtoName, shadow = false) => this.scatter.register(name, assets.proto(name).parts, shadow);
-    for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, 'cliff_large_rock', 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
+    for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
     for (let v = 0; v < 3; v++) {
@@ -263,7 +263,8 @@ export class Scenery {
       const d = side * (ph + 4 + far * far * 110);
       if (!free(s, d, 3)) continue;
       if (Math.abs(d) > 40 && r.chance(0.35)) {
-        this.put(chunk, 'cliff_large_rock', s, d, r.range(0, 6.28), new Vector3(r.range(10, 18), r.range(8, 16), r.range(8, 14)), 1.5);
+        // gros blocs rocheux enneigés (le « cliff » du Nature Kit n'est qu'une dalle, illisible agrandie)
+        this.put(chunk, 'rocks-large', s, d, r.range(0, 6.28), new Vector3(r.range(3, 5.5), r.range(2.5, 5), r.range(3, 5)), 0.6);
       } else {
         const name = r.pick(ROCKS);
         const base = name.startsWith('rocks') ? 1 : 4;
