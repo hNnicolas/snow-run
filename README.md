@@ -42,6 +42,7 @@ Ski or snowboard down three snowy runs: weave between lanes, jump kickers and sn
 | Christmas Village | Easy | 1.9 km | Sunset, glowing chalets, chairlift |
 | Frozen Forest | Medium | 2.5 km | Clear day, pine forest, bridges |
 | Arctic Extreme | Hard | 3.0 km | Night, blizzard, aurora, ice tunnels |
+| North Pole | Endless | ∞ | Its own map: Candy Lane, Pine Valley and Ice Ridge loop forever, each with its own scenery and light |
 
 Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** can send snow and rocks sliding across the piste. One lane always stays open.
 
@@ -102,6 +103,7 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **Three.js only**, no game framework: ~230 kB of JavaScript gzipped.
 - **Curved world**: a vertex shader bend chained onto the existing material patches gives the rolling horizon. Tune it live with `?curve=0.0012` (or `?curve=0` to turn it off).
 - **Fixed-step physics** (1/120 s sub-steps) for the same trajectories at any frame rate, with jump buffering and coyote time.
+- **Compressed models**: every glTF is quantized and meshopt-encoded (5.5 MB → 2.4 MB), decoded in the browser by `MeshoptDecoder`.
 - **No allocation per frame**: instanced meshes for scenery and pickups, pools for moving objects and terrain chunks.
 - **Procedural audio**: music, snow glide (ski and snowboard each have their own sound), avalanches and effects are all synthesized live with the Web Audio API. No sound files.
 - **Procedural sky and weather**: gradient sky with sun, moon, clouds, stars and aurora, plus fog, wind and snowfall that follow the weather.

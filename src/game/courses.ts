@@ -163,7 +163,7 @@ export const COURSES: Record<CourseId, CourseDef> = {
   endless: {
     id: "endless",
     difficulty: 3,
-    ambiance: "day",
+    ambiance: "sunset",
     length: 1_000_000,
     speed: [21, 44],
     grade: 0.22,
@@ -178,8 +178,8 @@ export const COURSES: Record<CourseId, CourseDef> = {
     weather: { snow: [0.3, 0.8], wind: 1.4, fog: [1, 0.8] },
     wobble: 5,
     avalanche: 0.6,
-  endless: true,
-    },
+    endless: true,
+  },
 };
 
 /** Distance au bout de laquelle le mode infini atteint sa difficulté maximale. */

@@ -11,7 +11,7 @@ import {
   type Object3D,
   type SkinnedMesh,
 } from 'three';
-import { assets } from '../core/Assets';
+import { assets, toFloat } from '../core/Assets';
 import type { GearItem } from './Gear';
 
 /** Matériaux d'origine des glTF CC0 (poly.pizza) et rôle de chacun. */
@@ -79,7 +79,7 @@ function vest() {
   src.traverse((o) => {
     if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh;
   });
-  const geo = (mesh as unknown as Mesh).geometry.clone().applyMatrix4((mesh as unknown as Mesh).matrixWorld);
+  const geo = toFloat((mesh as unknown as Mesh).geometry.clone()).applyMatrix4((mesh as unknown as Mesh).matrixWorld);
   // Manches le long de z dans le modèle d'origine : on remet les bras sur x.
   geo.applyMatrix4(new Matrix4().makeRotationY(Math.PI / 2));
   geo.computeBoundingBox();

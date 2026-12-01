@@ -15,6 +15,7 @@ import {
   type Object3D,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { GearItem } from '../game/Gear';
 import { buildBeanie, buildSki, propMaterialNoSnow } from '../world/props';
 
@@ -40,7 +41,7 @@ class GearPreview {
 
   load() {
     this.loading ??= (async () => {
-      const loader = new GLTFLoader();
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const [board, goggles, suit] = await Promise.all(
         ['snowboard', 'goggles', 'jacket'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)),
       );

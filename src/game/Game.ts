@@ -1,3 +1,4 @@
+import { biomeAt } from '../world/Scenery';
 import { Color, Group, Mesh, Vector3 } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import { store } from '../core/Store';
@@ -31,7 +32,8 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 
 const PLAYER_HALF_W = 0.45;
-const ENDLESS_CYCLE = ['day', 'sunset', 'night'] as const;
+// Lumière propre à chaque zone du Pôle Nord.
+const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night' } as const;
 const NIGHT_TRAIL = new Color(0x6c7fb0);
 const DAY_TRAIL = new Color(0xb4c2da);
 const LEVEL_GEMS = 5;
@@ -628,7 +630,7 @@ export class Game {
 
   /** Mode infini : ambiance qui tourne (jour, coucher de soleil, nuit) tous les 1 500 m. */
   private tickEndless(s: number) {
-    const id = ENDLESS_CYCLE[Math.floor(s / 1500) % ENDLESS_CYCLE.length];
+    const id = ENDLESS_AMBIANCE[biomeAt(s)];
     if (settings.get().ambiance !== 'auto' || this.world.ambiance.id === id) return;
     this.world.setAmbiance(id);
     this.updateBloom();

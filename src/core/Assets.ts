@@ -18,6 +18,7 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { snowCover } from '../world/materials';
 
 Cache.enabled = true;
@@ -71,6 +72,21 @@ const NATURE_PALETTE: Record<string, number> = {
 export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
+/**
+ * Attributs quantifiés (entiers normalisés) remis en flottants : on applique ensuite
+ * des transformations qui sortiraient de leur plage [-1, 1].
+ */
+export function toFloat(g: BufferGeometry) {
+  for (const [name, attr] of Object.entries(g.attributes)) {
+    const a = attr as BufferAttribute;
+    if (a.array instanceof Float32Array && !a.normalized) continue;
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(name, new BufferAttribute(out, a.itemSize));
+  }
+  return g;
+}
+
 class AssetStore {
   private protos = new Map<string, Proto>();
   private characters = new Map<string, CharacterAsset>();
@@ -84,6 +100,8 @@ class AssetStore {
 
   constructor() {
     this.loader = new GLTFLoader(this.manager);
+    // Modèles compressés (meshopt + quantification) : -56 % de téléchargement.
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
   proto(name: ProtoName): Proto {
@@ -192,7 +210,7 @@ class AssetStore {
     gltf.scene.traverse((o: Object3D) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
-      const geometry = mesh.geometry.clone().applyMatrix4(new Matrix4().copy(mesh.matrixWorld));
+      const geometry = toFloat(mesh.geometry.clone()).applyMatrix4(new Matrix4().copy(mesh.matrixWorld));
       geometry.computeBoundingBox();
       box.union(geometry.boundingBox!);
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
