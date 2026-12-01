@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
   DynamicDrawUsage,
@@ -21,6 +22,7 @@ import { Scatter } from "../world/Scatter";
 import {
   buildBanner,
   buildBoostPad,
+  buildBoots,
   buildGroomer,
   buildIceBlock,
   buildKicker,
@@ -77,6 +79,33 @@ function doubleMaterial() {
   return coinMaterial;
 }
 
+let boxMaterial: MeshStandardMaterial | null = null;
+
+/** Cadeau mystère : boîte dorée marquée d'un point d'interrogation. */
+function mysteryMaterial() {
+  if (boxMaterial) return boxMaterial;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#e0a800";
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = "#c8202f";
+  g.fillRect(12, 12, 104, 104);
+  g.fillStyle = "#ffffff";
+  g.beginPath();
+  g.arc(64, 64, 38, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#c8202f";
+  g.font = "900 64px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText("?", 64, 68);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  boxMaterial = new MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25, roughness: 0.4 });
+  return boxMaterial;
+}
+
 function doubleCoin() {
   const g = new CylinderGeometry(0.5, 0.5, 0.12, 24);
   g.rotateX(Math.PI / 2);
@@ -109,7 +138,7 @@ export interface Obstacle {
   };
 }
 
-export type PickupKind = "flake" | "present" | "star" | "boost" | "magnet" | "sleigh" | "double";
+export type PickupKind = "flake" | "present" | "star" | "boost" | "magnet" | "sleigh" | "double" | "boots" | "mystery";
 
 export interface Pickup {
   kind: PickupKind;
@@ -358,6 +387,8 @@ export class Spawner {
       magnet: mk([{ geometry: buildMagnet(), material: propMaterialNoSnow }], 6),
       sleigh: mk([{ geometry: buildSleighIcon(), material: propMaterialNoSnow }], 4),
       double: mk([{ geometry: doubleCoin(), material: doubleMaterial() }], 6),
+      boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
+      mystery: mk([{ geometry: new BoxGeometry(0.9, 0.9, 0.9), material: mysteryMaterial() }], 4),
     };
     this.groomerPool = new InstancedMesh(buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, 6);
     this.groomerPool.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -505,6 +536,10 @@ export class Spawner {
       this.pickups.push({ kind: "magnet", s: s + 12, d: lane * LANE_WIDTH, alt: 1.2, chunk, taken: false, phase: r.next() * 6 });
     else if (p > 0.15 && r.chance(0.035))
       this.pickups.push({ kind: "sleigh", s: s + 12, d: lane * LANE_WIDTH, alt: 1.1, chunk, taken: false, phase: r.next() * 6 });
+    else if (r.chance(0.04))
+      this.pickups.push({ kind: "boots", s: s + 12, d: lane * LANE_WIDTH, alt: 1.0, chunk, taken: false, phase: r.next() * 6 });
+    else if (p > 0.25 && r.chance(0.02))
+      this.pickups.push({ kind: "mystery", s: s + 13, d: lane * LANE_WIDTH, alt: 1.2, chunk, taken: false, phase: r.next() * 6 });
     else if (r.chance(0.045))
       this.pickups.push({ kind: "double", s: s + 12, d: lane * LANE_WIDTH, alt: 1.3, chunk, taken: false, phase: r.next() * 6 });
     else if (r.chance(0.08))
@@ -984,7 +1019,7 @@ export class Spawner {
         continue;
       }
       const dist = o.s - ps;
-      if (!m.started && dist < Math.max(pSpeed, 15) * 2.1) m.started = true;
+      if (!m.started && dist < Math.max(pSpeed, 15) * 2.6) m.started = true;
       const moving = m.started && o.d !== m.to;
       if (moving && !o.hit) {
         const dir = Math.sign(m.to - m.from);
@@ -1010,6 +1045,8 @@ export class Spawner {
       magnet: 0,
       sleigh: 0,
       double: 0,
+      boots: 0,
+      mystery: 0,
     };
     for (const p of this.pickups) {
       if (p.taken || p.s < ps - 4 || p.s > ps + view) continue;

@@ -34,7 +34,9 @@ const PLAYER_HALF_W = 0.45;
 const MAGNET_TIME = 8;
 const DOUBLE_TIME = 10;
 const SLEIGH_TIME = 6;
-const RESCUE_TIME = 2.5;
+const RESCUE_TIME = 3;
+const BOOTS_TIME = 10;
+const SAVE_COSTS = [1, 2];
 const PLAYER_HALF_L = 0.55;
 
 export class Game {
@@ -76,8 +78,11 @@ export class Game {
   private letterRetry = 0;
   private chaser: Chaser;
   private sleigh: { group: Group; deer: Group };
-  private powers = { magnet: 0, double: 0, sleigh: 0, rescue: 0 };
-  private rescueUsed = false;
+  private powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
+  /** Relances « Save me » utilisées dans la descente (coût 1 puis 2 luges). */
+  private saves = 0;
+  private savePending = false;
+  private gifts = 0;
   private banked = false;
   private lastDt = 1 / 60;
 
@@ -135,10 +140,12 @@ export class Game {
         this.ui.missionDone(level.missions[i]);
       },
       levelUp: (level, mult) => {
+        this.gifts++;
         audio.star();
         this.ui.levelUp(level, mult);
       },
     };
+    document.addEventListener('snowrun:gift', () => audio.star());
     settings.subscribe((s, k) => this.applySetting(s, k));
     this.applyAll(settings.get());
 
@@ -309,8 +316,10 @@ export class Game {
     this.resultsShown = false;
     this.letter = null;
     this.letterRetry = 0;
-    this.powers = { magnet: 0, double: 0, sleigh: 0, rescue: 0 };
-    this.rescueUsed = false;
+    this.powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
+    this.saves = 0;
+    this.savePending = false;
+    this.gifts = 0;
     this.banked = false;
     this.chaser.setCourse(this.course === 'arctic');
     profile.startRun();
@@ -500,7 +509,15 @@ export class Game {
         break;
       case 'crashed':
         p.update(dt, 0, false);
-        if (this.stateTime > 2 && !this.resultsShown) this.showResults(false);
+        if (this.savePending && this.stateTime > 0.9 && !this.ui.saveMeOpen) {
+          const cost = SAVE_COSTS[this.saves];
+          this.ui.openSaveMe(cost, profile.rescues, (yes) => {
+            this.savePending = false;
+            if (yes && profile.useRescue(cost)) this.revive();
+            else this.endRun();
+          });
+        }
+        if (!this.savePending && this.stateTime > 2 && !this.resultsShown) this.showResults(false);
         break;
       case 'finished':
         p.update(dt, 0, false);
@@ -513,6 +530,8 @@ export class Game {
     if (this.state !== 'paused') {
       p.animate(dt, reduced, def.speed[1]);
       this.updateSleigh();
+      // Clignote pendant l'invulnérabilité qui suit la luge de secours.
+      p.rig.root.visible = this.powers.rescue <= 0 || reduced || Math.floor(time * 12) % 2 === 0;
       const chasing = this.state === 'playing' && p.wobble > 0;
       if (this.state === 'menu' || this.state === 'rider' || this.state === 'course') this.chaser.reset();
       else this.chaser.update(dt, this.world.track, p, chasing, reduced);
@@ -634,7 +653,7 @@ export class Game {
       let hit = false;
       if (o.type === 'block') hit = alt < o.height * 0.85;
       else if (o.type === 'low') hit = alt < o.height * 0.9;
-      else hit = !p.crouching;
+      else hit = !p.crouching && alt < o.height + 0.8;
       if (hit) this.onHit(o);
     }
   }
@@ -674,10 +693,6 @@ export class Game {
     }
     if (this.powers.rescue > 0) return;
     if (p.wobble > 0) {
-      if (!this.rescueUsed && profile.useRescue()) {
-        this.rescue();
-        return;
-      }
       this.chaser.caught = true;
       this.crash();
       return;
@@ -698,7 +713,10 @@ export class Game {
     this.input.enabled = false;
     p.state = 'crash';
     p.rig.play('die', 0.1, true);
-    this.endRun();
+    const cost = SAVE_COSTS[this.saves];
+    this.savePending = cost !== undefined && profile.rescues >= cost;
+    if (!this.savePending) this.endRun();
+    else booklet.save();
     audio.crash();
     audio.silenceMotion();
     this.camera.mode = 'crash';
@@ -728,6 +746,14 @@ export class Game {
 
   private showResults(finished: boolean) {
     this.resultsShown = true;
+    if (this.gifts > 0) {
+      // Cadeaux mystère d'abord, comme une boîte à prix, puis le bilan.
+      const n = this.gifts;
+      this.gifts = 0;
+      this.ui.openGifts(n, () => profile.openGift(), () => this.showResults(finished));
+      this.resultsShown = true;
+      return;
+    }
     const best = saveBest(this.course, Math.floor(this.score));
     this.ui.results({
       finished,
@@ -788,9 +814,17 @@ export class Game {
           this.ui.toast('toast.boost');
           this.burstAt(at, 20, this.fxColor.setHex(0x33d6ff), true);
           break;
+        case 'mystery':
+          this.gifts++;
+          audio.present();
+          this.ui.toast('toast.mystery');
+          this.ui.announce('toast.mystery');
+          this.burstAt(at, 30, this.fxColor.setHex(0xffd24a), true);
+          break;
         case 'magnet':
         case 'double':
         case 'sleigh':
+        case 'boots':
           this.startPower(k.kind);
           this.burstAt(at, 24, this.fxColor.setHex(k.kind === 'magnet' ? 0xff5a5a : k.kind === 'double' ? 0x3dff8b : 0xffd24a), true);
           break;
@@ -806,9 +840,18 @@ export class Game {
     profile.deposit(this.flakes);
   }
 
-  private rescue() {
+  /** « Save me » : la luge de secours remet le joueur en piste, invulnérable un instant. */
+  private revive() {
     const p = this.player;
-    this.rescueUsed = true;
+    this.saves++;
+    this.state = 'playing';
+    this.stateTime = 0;
+    this.input.enabled = true;
+    p.state = 'ride';
+    p.rig.play('idle', 0.2);
+    p.speed = Math.max(p.speed, 12);
+    this.chaser.caught = false;
+    this.camera.mode = 'ride';
     this.powers.rescue = RESCUE_TIME;
     this.invuln = RESCUE_TIME;
     p.wobble = 0;
@@ -819,8 +862,9 @@ export class Game {
     this.ui.announce('sr.rescue', true);
   }
 
-  private startPower(kind: 'magnet' | 'double' | 'sleigh') {
+  private startPower(kind: 'magnet' | 'double' | 'sleigh' | 'boots') {
     const p = this.player;
+    if (kind === 'boots') this.powers.boots = BOOTS_TIME;
     if (kind === 'magnet') this.powers.magnet = MAGNET_TIME;
     if (kind === 'double') this.powers.double = DOUBLE_TIME;
     if (kind === 'sleigh') {
@@ -837,12 +881,15 @@ export class Game {
 
   private tickPowers(dt: number) {
     const w = this.powers;
-    const before = Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh);
+    const sum = () => Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh) + Math.ceil(w.boots);
+    const before = sum();
     w.magnet = Math.max(0, w.magnet - dt);
     w.double = Math.max(0, w.double - dt);
     w.sleigh = Math.max(0, w.sleigh - dt);
+    w.boots = Math.max(0, w.boots - dt);
     w.rescue = Math.max(0, w.rescue - dt);
-    if (Math.ceil(w.magnet) + Math.ceil(w.double) + Math.ceil(w.sleigh) !== before) this.ui.powers(w);
+    this.player.jumpScale = w.boots > 0 ? 1.45 : 1;
+    if (sum() !== before) this.ui.powers(w);
   }
 
   /** Aimant : les flocons proches glissent vers le joueur, tous couloirs confondus. */

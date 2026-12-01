@@ -548,3 +548,14 @@ export function buildSleighIcon() {
     part(new BoxGeometry(0.06, 0.24, 0.06), 0xf2c230, [0.3, 0.16, -0.3]),
   ]);
 }
+
+/** Bottes à ressort (bonus). */
+export function buildBoots() {
+  const boot = (x: number) => [
+    part(new BoxGeometry(0.26, 0.42, 0.3), 0x2e9e5b, [x, 0.42, 0.04]),
+    part(new BoxGeometry(0.28, 0.16, 0.52), 0x2e9e5b, [x, 0.22, -0.06]),
+    part(new CylinderGeometry(0.1, 0.1, 0.16, 8), 0xf2c230, [x, 0.08, -0.04]),
+    part(new BoxGeometry(0.3, 0.05, 0.54), 0xf2c230, [x, 0.0, -0.06]),
+  ];
+  return merge([...boot(-0.18), ...boot(0.18)]);
+}

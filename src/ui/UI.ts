@@ -2,7 +2,7 @@ import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
 import { applyI18n, fmt, getLang, t, type Key } from './i18n';
 import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
-import { DAILY_REWARD, ITEMS, profile, type ItemKind } from '../game/Profile';
+import { DAILY_REWARD, ITEMS, profile, type ItemKind, type Reward } from '../game/Profile';
 
 export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
 
@@ -287,8 +287,8 @@ export class UI {
     box.innerHTML = [...WORD].map((ch, i) => `<li class="${i < found ? 'is-found' : ''}" aria-hidden="true">${ch}</li>`).join('');
   }
 
-  powers(p: { magnet: number; double: number; sleigh: number }) {
-    const items = (['magnet', 'double', 'sleigh'] as const).filter((k) => p[k] > 0);
+  powers(p: { magnet: number; double: number; sleigh: number; boots: number }) {
+    const items = (['magnet', 'double', 'sleigh', 'boots'] as const).filter((k) => p[k] > 0);
     $('hud-powers').innerHTML = items.map((k) => `<li class="power power--${k}">${t(`power.${k}`)} <b>${Math.ceil(p[k])}</b></li>`).join('');
   }
 
@@ -307,6 +307,71 @@ export class UI {
     const text = fmt('toast.daily', { n: DAILY_REWARD });
     this.toastText(text, true);
     this.announceText(text);
+  }
+
+  get saveMeOpen() {
+    return $<HTMLDialogElement>('dlg-saveme').open;
+  }
+
+  /** « Save me » : 5 secondes pour dépenser des luges de secours. */
+  openSaveMe(cost: number, have: number, done: (yes: boolean) => void) {
+    const dlg = $<HTMLDialogElement>('dlg-saveme');
+    $('saveme-text').textContent = fmt('saveme.text', { have });
+    $('btn-saveme-yes').textContent = fmt(cost > 1 ? 'saveme.yesMany' : 'saveme.yes', { n: cost });
+    let settled = false;
+    const finish = (yes: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (dlg.open) dlg.close();
+      done(yes);
+    };
+    const timer = setTimeout(() => finish(false), 5000);
+    $('btn-saveme-yes').onclick = () => finish(true);
+    $('btn-saveme-no').onclick = () => finish(false);
+    dlg.oncancel = (e) => {
+      e.preventDefault();
+      finish(false);
+    };
+    dlg.showModal();
+  }
+
+  /** Cadeaux mystère à ouvrir un par un avant le bilan. */
+  openGifts(count: number, open: () => Reward, done: () => void) {
+    const dlg = $<HTMLDialogElement>('dlg-gift');
+    const btn = $('btn-gift');
+    const box = $('gift-box');
+    let left = count;
+    let opened = false;
+    const show = () => {
+      opened = false;
+      box.classList.remove('is-open');
+      $('gift-reward').textContent = '';
+      $('gift-left').textContent = giftsLeft(left);
+      btn.textContent = t('gift.open');
+    };
+    btn.onclick = () => {
+      if (!opened) {
+        const r = open();
+        opened = true;
+        left--;
+        $('gift-left').textContent = giftsLeft(left);
+        box.classList.add('is-open');
+        audioCue();
+        $('gift-reward').textContent =
+          r.kind === 'flakes' ? fmt('gift.flakes', { n: r.n }) : r.kind === 'rescue' ? t('gift.rescue') : fmt('gift.item', { item: t(`item.${r.id}` as Key) });
+        btn.textContent = t(left > 0 ? 'gift.next' : 'gift.done');
+        return;
+      }
+      if (left > 0) show();
+      else {
+        dlg.close();
+        done();
+      }
+    };
+    dlg.oncancel = (e) => e.preventDefault();
+    show();
+    dlg.showModal();
   }
 
   private openDialog(id: string) {
@@ -481,6 +546,13 @@ export class UI {
     const d = $<HTMLDialogElement>('dlg-results');
     if (d.open) d.close();
   }
+}
+
+const giftsLeft = (n: number) => (n > 1 ? fmt('gift.left', { n }) : n === 1 ? t('gift.leftOne') : '');
+
+/** Petit signal sonore d'ouverture, sans dépendre du moteur audio du jeu. */
+function audioCue() {
+  document.dispatchEvent(new CustomEvent('snowrun:gift'));
 }
 
 export function missionLabel(m: Mission) {

@@ -31,7 +31,9 @@ Collect all 7 in a day for +2,500 points (multiplied). The hunt resets every day
 ## Power-ups and extras
 
 - Golden flakes are also a currency: spend them in the shop on beanies, ski/board colours and rescue sleds.
-- Rescue sled: saves you once per run from a crash.
+- Rescue sled: after a crash, spend one (then two) to keep going.
+- Mystery gifts: grab one on the slopes or earn one with each booklet level, then open it at the end of the run (flakes, rescue sleds or shop items).
+- Spring boots: much higher jumps for a while, enough to land on a snowcat roof.
 - Flake magnet pulls nearby flakes from every lane, Santa's sleigh flies you over the run, x2 doubles points for a while.
 - After a hit, the ski instructor (a yeti on Arctic Extreme) chases you until you recover.
 - Snowcats: ride up the snow ramp and along the roof of parked ones, dodge the moving ones.

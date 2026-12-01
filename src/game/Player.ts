@@ -12,6 +12,9 @@ const STEP = 1 / 120;
 export const FLY_HEIGHT = 6.5;
 const JUMP_BUFFER = 0.14;
 const COYOTE_TIME = 0.09;
+const CREST_CAP = 0.8;
+/** Plafond hors traîneau : un tremplin suivi d'une crête envoyait à plus de 30 m. */
+const MAX_AIR = 4;
 /** Gravité appliquée à la descente d'un saut manuel. */
 export const FALL_BOOST = 1.5;
 /** Raideur du ressort latéral : départ et arrivée en douceur, ≈ 0,3 s par couloir. */
@@ -67,6 +70,11 @@ export class Player {
   private coyoteV = 0;
   private manualJump = false;
   private flyTimer = 0;
+  /** Bottes à ressort : multiplie la poussée du saut. */
+  jumpScale = 1;
+  /** En l'air après une bosse : on reste près de la neige et on peut encore sauter. */
+  private crestAir = false;
+  private lastGroundV = 0;
   wobble = 0;
   shield = false;
   boost = 0;
@@ -112,6 +120,7 @@ export class Player {
     this.lateralV = 0;
     this.onKicker = null;
     this.flyTimer = 0;
+    this.crestAir = false;
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.manualJump = false;
@@ -120,7 +129,7 @@ export class Player {
   }
 
   get crouching() {
-    return this.crouchTimer > 0 && this.grounded;
+    return this.crouchTimer > 0 && (this.grounded || this.heightAboveSnow < 0.6);
   }
 
   /** Hauteur au-dessus de la neige (pour les collisions). */
@@ -141,14 +150,16 @@ export class Player {
     if (this.state !== 'ride' || this.flyTimer > 0) return;
     if (this.grounded) this.launchJump(this.vy);
     else if (this.coyote > 0) this.launchJump(this.coyoteV);
+    else if ((this.crestAir && this.heightAboveSnow < CREST_CAP) || (!this.manualJump && this.altitude < 0.35)) this.launchJump(this.lastGroundV);
     else this.jumpBuffer = JUMP_BUFFER;
   }
 
   /** Relatif à la neige : en pente, le sol se dérobe déjà à groundV. */
   private launchJump(groundV: number) {
-    this.vy = groundV + JUMP_V;
+    this.vy = groundV + JUMP_V * this.jumpScale;
     this.grounded = false;
     this.manualJump = true;
+    this.crestAir = false;
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.crouchTimer = 0;
@@ -187,6 +198,7 @@ export class Player {
     this.grounded = false;
     this.onKicker = null;
     this.manualJump = false;
+    this.crestAir = false;
     this.jumpBuffer = 0;
   }
 
@@ -237,11 +249,18 @@ export class Player {
     const ground = this.track.height(this.s, this.d) + (kick?.h ?? 0);
     const groundV = (ground - this.prevGround) / Math.max(dt, 1e-4);
     this.prevGround = ground;
+    this.lastGroundV = groundV;
     if (this.grounded) {
       if (kick) {
         this.onKicker = kick.k;
         this.y = ground;
         this.vy = groundV;
+      } else if (this.onKicker && this.s < this.onKicker.s + this.onKicker.length + (this.onKicker.flat ?? 0) - 0.6) {
+        // Sortie par le côté de la rampe ou du toit : simple chute, pas de décollage.
+        this.onKicker = null;
+        this.grounded = false;
+        this.manualJump = false;
+        this.vy = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
       } else if (this.onKicker) {
         // Décolle depuis le rebord, avec la pente de la piste et non la chute du sol derrière la rampe.
         const k = this.onKicker;
@@ -249,6 +268,7 @@ export class Player {
         const slopeV = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
         this.vy = slopeV + kickerLaunchV(k, this.speed);
         this.grounded = false;
+        this.crestAir = false;
         this.manualJump = false;
         this.spinTarget = autopilot || this.state !== 'ride' || k.flat ? 0 : Math.PI * 2;
         this.spinRate = this.spinTarget / Math.max(0.35, kickerFlightTime(k, this.speed) * 0.8);
@@ -262,6 +282,7 @@ export class Player {
           // Décollage sur une bosse : on peut encore sauter un court instant.
           this.grounded = false;
           this.manualJump = false;
+          this.crestAir = true;
           this.coyote = COYOTE_TIME;
           this.coyoteV = groundV;
         }
@@ -274,6 +295,12 @@ export class Player {
       const g = this.manualJump && this.vy < groundV ? GRAVITY * FALL_BOOST : GRAVITY;
       this.vy -= g * dt;
       this.y += this.vy * dt;
+      // Pas de vol plané en sortie de bosse : à pleine vitesse, la pente se dérobe de plusieurs mètres.
+      const cap = this.crestAir ? CREST_CAP : MAX_AIR;
+      if (this.y > ground + cap) {
+        this.y = ground + cap;
+        this.vy = Math.min(this.vy, groundV);
+      }
       if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
       if (this.y <= ground) {
         const air = this.airTime;
@@ -282,6 +309,7 @@ export class Player {
         this.vy = groundV;
         this.grounded = true;
         this.manualJump = false;
+        this.crestAir = false;
         this.airTime = 0;
         this.spin = 0;
         this.spinTarget = 0;

@@ -34,6 +34,8 @@ const DAILY: Mission[] = [
 ];
 export const DAILY_REWARD = 300;
 
+export type Reward = { kind: 'flakes'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
+
 interface ProfileData {
   bank: number;
   owned: string[];
@@ -116,11 +118,32 @@ export class Profile {
     this.save();
   }
 
-  useRescue() {
-    if (this.data.rescues <= 0) return false;
-    this.data.rescues--;
+  useRescue(n = 1) {
+    if (this.data.rescues < n) return false;
+    this.data.rescues -= n;
     this.save();
     return true;
+  }
+
+  /** Tire et crédite le contenu d'un cadeau mystère. */
+  openGift(): Reward {
+    const r = Math.random();
+    const locked = ITEMS.filter((i) => i.kind !== 'rescue' && !this.owns(i.id));
+    let reward: Reward;
+    if (r < 0.12 && locked.length) {
+      const item = locked[Math.floor(Math.random() * locked.length)];
+      this.data.owned.push(item.id);
+      reward = { kind: 'item', id: item.id };
+    } else if (r < 0.34) {
+      this.data.rescues++;
+      reward = { kind: 'rescue' };
+    } else {
+      const n = r > 0.96 ? 1000 : 50 + Math.floor(Math.random() * 8) * 50;
+      this.data.bank += n;
+      reward = { kind: 'flakes', n };
+    }
+    this.save();
+    return reward;
   }
 
   deposit(flakes: number) {

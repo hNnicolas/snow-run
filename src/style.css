@@ -124,7 +124,6 @@ html, body {
 }
 @media (pointer: coarse) { .help { display: none; } }
 
-.credits-link { position: absolute; right: 16px; bottom: calc(16px + var(--safe-bottom)); }
 
 .btn {
   appearance: none;
@@ -635,3 +634,48 @@ dialog.booklet :focus-visible { outline: 3px solid #1f4fb8; outline-offset: 2px;
 
 .booklet__daily { margin: 0; font-weight: 700; font-size: 0.92rem; }
 .booklet__daily.is-done::before { content: '✓ '; color: #1f9d55; }
+
+/* Save me */
+.saveme__timer { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; margin: 10px 0 4px; }
+.saveme__timer i { display: block; height: 100%; background: var(--gold); transform-origin: left center; }
+#dlg-saveme[open] .saveme__timer i { animation: saveme 5s linear forwards; }
+@keyframes saveme { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Cadeau mystère */
+dialog.gift {
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.25), transparent 55%),
+    conic-gradient(from 0deg, #2f6fd6, #3aa655, #f2c230, #e8772e, #c8202f, #2f6fd6);
+  color: #fff;
+  border: 3px solid #fff;
+}
+dialog.gift h2 { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.gift__left:empty { display: none; }
+.gift__left, .gift__reward { display: inline-block; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(9, 18, 44, 0.78); font-weight: 800; }
+.gift__stage { height: 170px; display: grid; place-items: center; perspective: 600px; }
+.gift__box {
+  width: 110px; height: 110px;
+  display: grid; place-items: center;
+  border-radius: 14px;
+  background: #c8202f;
+  border: 10px solid #f2c230;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), inset 0 0 0 4px rgba(255, 255, 255, 0.25);
+  animation: giftWobble 1.2s ease-in-out infinite;
+}
+.gift__box span {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #c8202f;
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+.gift__box.is-open { animation: giftPop 0.5s ease-out forwards; }
+@keyframes giftWobble { 0%, 100% { transform: rotateY(-18deg) rotateZ(-4deg); } 50% { transform: rotateY(18deg) rotateZ(4deg); } }
+@keyframes giftPop { 0% { transform: scale(1); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: scale(0.85); opacity: 0.35; } }
+.gift__reward { margin: 4px 0 14px; font-size: 1.15rem; font-weight: 900; }
+.gift__reward:empty { visibility: hidden; }
+dialog.gift h2 { display: inline-block; padding: 2px 14px; border-radius: 999px; background: rgba(9, 18, 44, 0.78); }
+dialog.gift .btn--primary { width: 100%; }

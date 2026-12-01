@@ -54,7 +54,6 @@
               <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span></button>
             </div>
           </div>
-          <button type="button" class="link-btn credits-link" id="btn-credits" data-i18n="credits">Credits</button>
         </section>
         <section id="screen-rider" class="screen" aria-labelledby="rider-title">
           <div class="sheet sheet--bottom">
@@ -175,6 +174,22 @@
           <button type="button" class="btn btn--primary" id="btn-shop-close" data-i18n="close" autofocus>Close</button>
         </div>
       </dialog>
+      <dialog id="dlg-saveme" aria-labelledby="saveme-title" aria-describedby="saveme-text">
+        <h2 id="saveme-title" data-i18n="saveme.title">Keep going?</h2>
+        <p id="saveme-text"></p>
+        <div class="saveme__timer" aria-hidden="true"><i></i></div>
+        <div class="stack">
+          <button type="button" class="btn btn--primary" id="btn-saveme-yes" autofocus></button>
+          <button type="button" class="btn" id="btn-saveme-no" data-i18n="saveme.no">No thanks</button>
+        </div>
+      </dialog>
+      <dialog id="dlg-gift" class="gift" aria-labelledby="gift-title">
+        <h2 id="gift-title" data-i18n="gift.title">Mystery gift</h2>
+        <p class="gift__left" id="gift-left"></p>
+        <div class="gift__stage" aria-hidden="true"><div class="gift__box" id="gift-box"><span>?</span></div></div>
+        <p class="gift__reward" id="gift-reward" role="status"></p>
+        <button type="button" class="btn btn--primary" id="btn-gift" autofocus></button>
+      </dialog>
       <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">
         <form method="dialog" id="settings-form">
           <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
@@ -209,6 +224,7 @@
             <label class="switch"><input type="checkbox" name="relaxed" /><span data-i18n="settings.relaxed"></span></label>
           </fieldset>
           <div class="actions">
+            <button type="button" class="btn" id="btn-credits" data-i18n="credits">Credits</button>
             <button class="btn btn--primary" value="close" data-i18n="close">Close</button>
           </div>
         </form>
