@@ -1,4 +1,3 @@
-/** Textes de l'interface : anglais uniquement, réduits au strict minimum. */
 const en = {
   'meta.title': 'Snow Run — a 3D Christmas downhill',
   loading: 'Loading',
@@ -95,7 +94,6 @@ export type Key = keyof typeof en;
 export const t = (k: Key) => en[k] ?? k;
 export const getLang = () => 'en';
 
-/** Remplit les éléments `data-i18n` (texte) et `data-i18n-label` (aria-label). */
 export function applyI18n(root: ParentNode = document) {
   document.documentElement.lang = 'en';
   document.title = t('meta.title');

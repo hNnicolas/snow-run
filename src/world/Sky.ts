@@ -1,10 +1,6 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import type { Ambiance } from './ambiances';
 
-/**
- * Ciel procédural en un seul shader : dégradé, soleil ou lune, étoiles scintillantes,
- * nuages légers et aurore boréale. Aucun fichier à charger.
- */
 export class Sky {
   readonly mesh: Mesh;
   private mat: ShaderMaterial;
@@ -32,7 +28,7 @@ export class Sky {
         void main() {
           vDir = normalize(position);
           vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          gl_Position = p.xyww; // toujours au fond
+          gl_Position = p.xyww;
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uTop, uHorizon, uBottom, uSunDir, uSunColor;
@@ -51,7 +47,6 @@ export class Sky {
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
             : mix(uHorizon, uBottom, smoothstep(0.0, -0.25, h));
           float sd = max(dot(d, uSunDir), 0.0);
-          // halo large + disque
           col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5);
           if (uSunDisc > 0.5) {
             col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 6.0;
@@ -62,7 +57,6 @@ export class Sky {
             col = mix(col, vec3(0.93, 0.95, 1.0) * crater * 1.6, moon);
             col += vec3(0.5, 0.6, 0.9) * pow(sd, 180.0) * 0.6;
           }
-          // nuages : bandes étirées près de l'horizon
           if (uClouds > 0.0 && h > 0.0) {
             vec2 cp = d.xz / (h + 0.18) * 1.6 + vec2(uTime * 0.004, 0.0);
             float n = vnoise(cp) * 0.6 + vnoise(cp * 2.3) * 0.3 + vnoise(cp * 5.1) * 0.1;
@@ -70,7 +64,6 @@ export class Sky {
             vec3 cloudCol = mix(uHorizon * 1.05, uSunColor, 0.25 + 0.5 * pow(sd, 3.0)) + 0.06;
             col = mix(col, cloudCol, cl * uClouds * 0.7);
           }
-          // étoiles
           if (uStars > 0.0 && h > 0.0) {
             vec3 p = d * 260.0;
             vec3 cell = floor(p);
@@ -82,7 +75,6 @@ export class Sky {
               col += vec3(0.85, 0.9, 1.0) * star * uStars * (0.6 + (r - 0.985) * 40.0);
             }
           }
-          // aurore boréale : rideaux verts ondulants
           if (uAurora > 0.0 && h > 0.05) {
             float az = atan(d.x, -d.z);
             float wave = sin(az * 3.0 + uTime * 0.07) * 0.06 + vnoise(vec2(az * 4.0, uTime * 0.05)) * 0.08;

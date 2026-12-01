@@ -3,17 +3,17 @@ import type { AmbianceId } from '../world/ambiances';
 export type CourseId = 'village' | 'forest' | 'arctic';
 
 export type ObstacleKind =
-  | 'tree' // bloquant : changer de couloir
+  | 'tree'
   | 'rock'
   | 'snowman'
   | 'ice'
-  | 'bunker' // bas : sauter
+  | 'bunker'
   | 'log'
   | 'fence'
-  | 'banner' // haut : se baisser
-  | 'sled' // mobile latéral
+  | 'banner'
+  | 'sled'
   | 'reindeer'
-  | 'skier'; // autre skieur, plus lent
+  | 'skier';
 
 export interface CourseDef {
   id: CourseId;
@@ -35,17 +35,16 @@ export interface CourseDef {
   /** Probabilité qu'une rangée soit une rampe de saut. */
   ramps: number;
   scenery: {
-    forest: number; // densité de sapins hors-piste
-    chalets: number; // probabilité d'un chalet par tranche
+    forest: number;
+    chalets: number;
     lift: boolean;
     lanterns: boolean;
-    bridges: number; // passerelles par km
-    tunnels: number; // tunnels par km
-    decor: number; // bonshommes, cadeaux, sapins décorés
+    bridges: number;
+    tunnels: number;
+    decor: number;
     rocks: number;
   };
   weather: { snow: [number, number]; wind: number; fog: [number, number] };
-  /** Temps (s) pendant lequel un second choc est fatal après une glissade. */
   wobble: number;
 }
 

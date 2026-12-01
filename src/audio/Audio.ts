@@ -1,10 +1,4 @@
-/**
- * Audio 100 % synthétisé (Web Audio API) : aucune ressource à télécharger, aucune licence tierce.
- *  - musique : boîte à musique + nappe + grelots, composition originale en ré majeur ;
- *  - ambiance : vent (bruit filtré) et glisse (bruit modulé par la vitesse et les virages) ;
- *  - effets : bonus, saut, réception, choc, accélération, télésiège, victoire.
- * Le contexte n'est créé qu'après une interaction (règles d'autoplay des navigateurs).
- */
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -46,7 +40,6 @@ export class AudioEngine {
     this.sfxBus = ctx.createGain();
     this.musicBus.gain.value = this.musicOn ? 0.32 : 0;
     this.sfxBus.gain.value = this.sfxOn ? 0.9 : 0;
-    // réverbération légère (impulsion générée) pour l'espace montagnard
     const verb = ctx.createConvolver();
     verb.buffer = this.makeImpulse(2.4);
     const verbGain = ctx.createGain();
@@ -84,7 +77,6 @@ export class AudioEngine {
     const d = buf.getChannelData(0);
     let b = 0;
     for (let i = 0; i < d.length; i++) {
-      // bruit légèrement rosé : plus doux que le blanc
       b = 0.97 * b + 0.03 * (Math.random() * 2 - 1);
       d[i] = (Math.random() * 2 - 1) * 0.6 + b * 4;
     }
@@ -118,7 +110,6 @@ export class AudioEngine {
     return { gain, filter };
   }
 
-  /** Paramètres continus : vitesse normalisée (0..1), au sol ou non, carving (0..1), vent. */
   updateMotion(speed: number, grounded: boolean, carve: number, wind: number) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -135,8 +126,6 @@ export class AudioEngine {
     this.glide.gain.gain.setTargetAtTime(0, t, 0.1);
     this.wind.gain.gain.setTargetAtTime(0.03, t, 0.5);
   }
-
-  // ———————————————————————————————————————— Effets
 
   private tone(freq: number, dur: number, type: OscillatorType, vol: number, when = 0, bus = this.sfxBus, glide?: number) {
     const ctx = this.ctx!;
@@ -173,7 +162,6 @@ export class AudioEngine {
 
   flake() {
     if (!this.ctx) return;
-    // les flocons enchaînés montent la gamme pentatonique
     const now = this.ctx.currentTime;
     this.flakeChain = now - this.lastFlake < 0.6 ? Math.min(this.flakeChain + 1, 9) : 0;
     this.lastFlake = now;
@@ -243,7 +231,6 @@ export class AudioEngine {
 
   lift() {
     if (!this.ctx) return;
-    // « clac-clac » métallique discret au passage d'un pylône
     this.tone(220, 0.08, 'square', 0.025);
     this.tone(196, 0.08, 'square', 0.025, 0.11);
   }
@@ -266,11 +253,8 @@ export class AudioEngine {
   }
 
   private bells(when: number) {
-    // grelot : bruit très aigu, court
     this.burst(0.09, 7500, 0.05, 'highpass', undefined, when);
   }
-
-  // ———————————————————————————————————————— Musique (séquenceur à anticipation)
 
   private startMusic() {
     if (this.timer !== null) return;
@@ -281,7 +265,7 @@ export class AudioEngine {
   private schedule() {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    const spb = 60 / 108 / 2; // croches à 108 bpm
+    const spb = 60 / 108 / 2;
     while (this.nextNote < ctx.currentTime + 0.15) {
       this.playStep(this.step, this.nextNote - ctx.currentTime);
       this.step = (this.step + 1) % 128;
@@ -289,7 +273,6 @@ export class AudioEngine {
     }
   }
 
-  /** Progression I – vi – IV – V (ré majeur), mélodie originale sur 16 mesures. */
   private playStep(step: number, when: number) {
     if (!this.musicOn) return;
     const D = 293.66;
@@ -303,14 +286,10 @@ export class AudioEngine {
     ];
     const chord = chords[bar];
     const s = step % 8;
-    // nappe douce en début de mesure
     if (s === 0) chord.forEach((n) => this.tone(hz(n - 12), 1.9, 'triangle', 0.03, when, this.musicBus));
-    // basse
     if (s === 0 || s === 4) this.tone(hz(chord[0] - 24), 0.7, 'sine', 0.09, when, this.musicBus);
-    // arpège de boîte à musique
     const arp = [0, 1, 2, 1, 0, 2, 1, 2];
     this.tone(hz(chord[arp[s]] + 12), 0.45, 'sine', 0.035, when, this.musicBus);
-    // mélodie (une note toutes les deux croches, avec silences)
     const melody = [
       12, -1, 14, 16, 19, -1, 16, 14, 12, -1, 9, 12, 11, -1, -1, -1,
       12, -1, 14, 16, 19, -1, 21, 19, 16, -1, 14, 12, 14, -1, -1, -1,
@@ -325,7 +304,6 @@ export class AudioEngine {
         this.tone(hz(n + 24), 0.25, 'sine', 0.015, when, this.musicBus);
       }
     }
-    // grelots en contretemps, plus présents quand on va vite
     if (s % 2 === 1 && this.intensity > 0.3) this.bells(when);
   }
 }

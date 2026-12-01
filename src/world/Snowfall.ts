@@ -2,11 +2,6 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlendin
 
 const BOX = 46;
 
-/**
- * Chute de neige entièrement animée sur GPU : positions initiales aléatoires,
- * le shader applique chute, vent, oscillation et « enroule » les flocons autour de la caméra.
- * Comme les flocons sont fixes dans le monde, la vitesse du joueur produit des traînées naturelles.
- */
 export class Snowfall {
   readonly points: Points;
   private mat: ShaderMaterial;
@@ -48,7 +43,6 @@ export class Snowfall {
           p += uWind * uTime * (0.6 + aSeed * 0.8);
           p.x += sin(uTime * (0.8 + aSeed) + aSeed * 40.0) * 0.6;
           p.z += cos(uTime * (0.6 + aSeed) + aSeed * 23.0) * 0.4;
-          // enroulement dans un cube centré sur la caméra
           p = mod(p - uCam + B, 2.0 * B) - B + uCam;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;

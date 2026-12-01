@@ -53,7 +53,6 @@ export interface Results {
   best: boolean;
 }
 
-/** Contrôleur DOM : écrans, HUD, dialogues. Aucune logique de jeu ici. */
 export class UI {
   screen: Screen = 'loading';
   private hudCache = { score: -1, flakes: -1, dist: -1, progress: -1 };
@@ -91,7 +90,6 @@ export class UI {
       h.settingsChange('music', on);
       h.settingsChange('sfx', on);
     });
-    // Échap dans la pause = reprendre (comportement attendu d'une touche « pause »)
     $<HTMLDialogElement>('dlg-pause').addEventListener('cancel', (e) => {
       e.preventDefault();
       h.resume();
@@ -172,7 +170,6 @@ export class UI {
     for (const [k, id] of Object.entries(map)) $(id).classList.toggle('is-active', k === screen);
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
-    // focus sur le titre / l'action principale de l'écran affiché (lecteurs d'écran, clavier)
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -305,7 +302,6 @@ export class UI {
 
   private medalFor(r: Results): 'gold' | 'silver' | 'bronze' | 'none' {
     const len = COURSES[r.course].length;
-    // barème relatif à la longueur : ~1 pt/m + bonus
     const k = r.score / len;
     if (k > 2.6) return 'gold';
     if (k > 1.9) return 'silver';

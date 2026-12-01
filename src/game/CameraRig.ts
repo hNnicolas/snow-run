@@ -4,10 +4,6 @@ import type { Player } from './Player';
 
 export type CameraMode = 'menu' | 'select' | 'ride' | 'crash' | 'finish' | 'countdown';
 
-/**
- * Caméra de poursuite : vue arrière surélevée, retard amorti sur la hauteur (les sauts se lisent),
- * champ de vision qui s'ouvre avec la vitesse, cadrage adapté au format portrait.
- */
 export class CameraRig {
   mode: CameraMode = 'menu';
   private pos = new Vector3();
@@ -32,7 +28,6 @@ export class CameraRig {
     this.initialized = false;
   }
 
-  /** FOV vertical tel que les trois couloirs restent visibles même en portrait. */
   private baseFov() {
     const aspect = this.camera.aspect;
     const hFov = aspect < 1 ? 78 : 92;
@@ -61,7 +56,6 @@ export class CameraRig {
         targetPos.y = this.yLag + height;
         targetLook.copy(p).addScaledVector(fwd, portrait ? 9 : 7);
         targetLook.y = this.yLag + (portrait ? 0.4 : 0.9);
-        // léger roulis / décalage dans les virages
         targetPos.x += -player.lateralVelocity * 0.04;
         fov += speedRatio * (this.reducedMotion ? 3 : 10) + this.fovKick;
         k = 9;

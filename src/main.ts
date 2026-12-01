@@ -37,7 +37,6 @@ async function main() {
   const game = new Game(engine);
   game.boot();
   engine.start();
-  // exposé pour le débogage et les tests automatisés
   (window as unknown as { __game: Game }).__game = game;
 }
 

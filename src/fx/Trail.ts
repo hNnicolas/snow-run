@@ -1,9 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 
-/**
- * Traces de ski / snowboard dans la neige : ruban(s) d'une centaine de segments
- * (un point tous les 40 cm), légèrement plus sombres que la neige.
- */
 export class Trail {
   readonly mesh: Mesh;
   private pos: Float32Array;
@@ -52,7 +48,6 @@ export class Trail {
     this.mesh.visible = false;
   }
 
-  /** Ajoute un point si le joueur, au sol, a avancé de 40 cm. `right` = vecteur latéral. */
   push(center: Vector3, right: Vector3, grounded: boolean) {
     if (!grounded) {
       this.last.set(Infinity, 0, 0);
@@ -60,7 +55,7 @@ export class Trail {
     }
     const dist2 = this.last.distanceToSquared(center);
     if (dist2 < 0.16) return;
-    const restart = dist2 > 9; // après un saut : pas de ruban flottant entre décollage et réception
+    const restart = dist2 > 9;
     this.last.copy(center);
     const seg = this.segments;
     const hw = this.width / 2;

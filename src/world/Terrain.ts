@@ -6,17 +6,11 @@ import { smoothstep } from '../util/math';
 export const CHUNK_LENGTH = 80;
 const S_STEP = 2;
 
-/** Échantillons transversaux : serrés sur la piste et ses bords, larges sur les versants. */
 const D_SAMPLES = (() => {
   const half = [0, 1.5, 3, 4.5, 6, 7.5, 8.5, 9.5, 10.5, 12, 14, 17, 21, 26, 33, 42, 54, 70, 90, 115, 145];
   return [...half.slice(1).reverse().map((d) => -d), ...half];
 })();
 
-/**
- * Terrain découpé en tronçons de 80 m, construits dans l'espace piste (s, d) :
- * les bords de piste restent nets même dans les virages, et deux tronçons voisins
- * partagent exactement les mêmes sommets à leur jonction (normales analytiques).
- */
 export class Terrain {
   readonly group = new Group();
   private chunks = new Map<number, Mesh>();
@@ -86,7 +80,6 @@ export class Terrain {
         const ad = Math.abs(d);
         const onPiste = 1 - smoothstep(ph - 0.6, ph + 0.4, ad);
         piste[k] = onPiste;
-        // Couleur : damé légèrement bleuté → poudreuse → ombres de creux → rochers sur les pentes raides.
         tmp.copy(powder).lerp(groomed, onPiste);
         const n1 = this.colorNoise(s * 0.03, d * 0.03);
         tmp.lerp(shade, smoothstep(0.1, 0.9, n1) * 0.35 * (1 - onPiste));
@@ -103,7 +96,6 @@ export class Terrain {
         const b = a + 1;
         const d = a + cols;
         const e = d + 1;
-        // La piste descend vers -Z : ordre des sommets choisi pour des faces orientées vers le haut.
         idx.set([a, b, d, b, e, d], q);
         q += 6;
       }

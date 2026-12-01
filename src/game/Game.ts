@@ -27,10 +27,6 @@ const RIDERS: Record<Discipline, { character: 'character-male-g' | 'character-fe
 const PLAYER_HALF_W = 0.45;
 const PLAYER_HALF_L = 0.55;
 
-/**
- * Orchestrateur : machine à états (menu → choix → compte à rebours → descente → résultats),
- * collisions, score, effets, audio. Le rendu, le monde et l'interface restent dans leurs modules.
- */
 export class Game {
   private world: World;
   private player!: Player;
@@ -113,8 +109,6 @@ export class Game {
     this.goto('menu');
   }
 
-  // ———————————————————————————————————————— Réglages
-
   private applyAll(s: Settings) {
     audio.setMusic(s.music);
     audio.setSfx(s.sfx);
@@ -142,14 +136,12 @@ export class Game {
     if (k === 'relaxed' && this.world.spawner) this.world.spawner.relaxed = s.relaxed;
   }
 
-  /** Qualité adaptative : on rétrograde une seule fois par cran, uniquement en mode auto. */
   private degradeQuality() {
     if (settings.get().quality !== 'auto') return;
     const cur = this.engine.quality.tier;
     const next = cur === 'high' ? 'medium' : cur === 'medium' ? 'low' : null;
     if (!next) return;
     const q = profileFor(next);
-    // On évite de reconstruire le monde en pleine descente : seuls résolution, ombres et bloom changent.
     this.engine.applyQuality(q);
     this.updateBloom();
   }
@@ -164,8 +156,6 @@ export class Game {
     const soft = settings.get().softLights;
     this.engine.setBloom(!soft && id !== 'day', id === 'night' ? 0.75 : 0.4);
   }
-
-  // ———————————————————————————————————————— Construction
 
   private loadCourse() {
     this.world.load(COURSES[this.course], this.ambianceId());
@@ -210,8 +200,6 @@ export class Game {
     this.player.speed = 14;
     this.player.rig.play('idle');
   }
-
-  // ———————————————————————————————————————— Navigation
 
   private goto(s: State) {
     this.ui.closeAllDialogs();
@@ -301,13 +289,10 @@ export class Game {
   private resume() {
     if (this.state !== 'paused') return;
     this.ui.closePause();
-    // reprise avec un court compte à rebours : le joueur retrouve ses repères
     this.state = 'countdown';
     this.stateTime = 1.4;
     this.countdownStep = 2;
   }
-
-  // ———————————————————————————————————————— Entrées
 
   private onAction(a: Action) {
     if (a === 'pause') {
@@ -324,7 +309,6 @@ export class Game {
 
   private onLaneChange(dir: number) {
     audio.laneChange();
-    // gerbe de poudreuse côté extérieur du virage
     const p = this.player;
     const n = Math.round(14 * this.engine.quality.density);
     for (let i = 0; i < n; i++) {
@@ -351,8 +335,6 @@ export class Game {
       this.addScore(100, 'toast.air');
     }
   }
-
-  // ———————————————————————————————————————— Boucle
 
   private frame(dt: number, time: number) {
     this.stateTime += dt;
@@ -441,7 +423,6 @@ export class Game {
     }
   }
 
-  /** Pilote automatique de l'écran d'accueil : regarde devant et esquive. */
   private autopilot() {
     const p = this.player;
     const look = Math.max(p.speed, 10) * 1.3;
@@ -473,7 +454,6 @@ export class Game {
     this.snowColor.copy(this.world.ambiance.snowTint);
     const right = this.tmp.set(Math.cos(p.heading), 0, -Math.sin(p.heading)).clone();
     this.trail.push(p.position, right, p.grounded && p.speed > 1);
-    // poudreuse soulevée derrière les skis, plus dense en carving
     if (p.grounded && p.speed > 3) {
       const carve = clamp(Math.abs(p.lateralVelocity) / 10, 0, 1);
       const rate = (6 + ratio * 22 + carve * 40) * this.engine.quality.density;
@@ -485,11 +465,9 @@ export class Game {
         this.spray.emit(pos, v, 0.09 + Math.random() * 0.1 + carve * 0.08, 0.55 + Math.random() * 0.3, this.snowColor, 0.6);
       }
     }
-    // audio continu
     if (this.state === 'playing' || this.state === 'menu') {
       const carve = clamp(Math.abs(p.lateralVelocity) / 10, 0, 1);
       if (this.state === 'playing') audio.updateMotion(ratio, p.grounded, carve, this.world.def.weather.wind / 2.4);
-      // passage sous le télésiège
       if (this.world.lift && this.state === 'playing') {
         const pylon = Math.floor(p.s / 48);
         if (pylon !== this.lastPylon) {
@@ -499,8 +477,6 @@ export class Game {
       }
     }
   }
-
-  // ———————————————————————————————————————— Collisions et bonus
 
   private checkCollisions() {
     const p = this.player;
@@ -540,7 +516,6 @@ export class Game {
     const p = this.player;
     this.burstAt(new Vector3(p.position.x, p.position.y + 0.8, p.position.z - 1), 30, new Color(0xffffff), false);
     if (p.boost > 0) {
-      // en turbo, on traverse en fracassant l'obstacle
       audio.hit();
       this.camera.shake(0.25);
       this.addScore(80, 'toast.smash');
@@ -560,7 +535,6 @@ export class Game {
       this.crash();
       return;
     }
-    // premier choc : glissade, vitesse réduite, second choc rapproché = chute
     audio.hit();
     this.camera.shake(0.45);
     p.speed *= 0.55;

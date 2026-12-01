@@ -1,9 +1,5 @@
 export type Action = 'left' | 'right' | 'jump' | 'crouch' | 'pause';
 
-/**
- * Entrées unifiées : clavier (flèches, ZQSD/WASD, Espace), gestes de balayage
- * sur l'écran tactile, et boutons tactiles. Le jeu ne voit que des actions.
- */
 export class Input {
   private listeners = new Set<(a: Action) => void>();
   enabled = false;
@@ -13,10 +9,9 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       const target = e.target as HTMLElement | null;
-      // dans un dialogue (pause, réglages), le clavier sert à naviguer dans l'interface
       if (target?.closest('dialog')) return;
       const map: Record<string, Action> = {
-        ArrowLeft: 'left', KeyA: 'left', // codes physiques : WASD en QWERTY = ZQSD en AZERTY
+        ArrowLeft: 'left', KeyA: 'left',
         ArrowRight: 'right', KeyD: 'right',
         ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
         ArrowDown: 'crouch', KeyS: 'crouch',
@@ -35,7 +30,6 @@ export class Input {
     surface.addEventListener('pointermove', (e) => {
       const s = this.start;
       if (!s || s.id !== e.pointerId || s.fired) return;
-      // déclenchement dès le seuil franchi : plus réactif qu'au relâchement
       if (this.swipe(e.clientX - s.x, e.clientY - s.y)) s.fired = true;
     });
     const end = (e: PointerEvent) => {
@@ -64,7 +58,6 @@ export class Input {
         e.preventDefault();
         if (this.enabled) this.emit(a);
       });
-      // activation clavier (Entrée / Espace) sur le bouton focalisé
       b.addEventListener('click', (e) => {
         if ((e as PointerEvent).pointerType === '' || e.detail === 0) this.emit(a);
       });

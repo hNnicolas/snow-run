@@ -16,12 +16,8 @@ import { buildChair, buildPylon, propMaterial } from './props';
 const SPACING = 48;
 const TOWER = 11;
 const CHAIR_GAP = 16;
-const RAIL = 2.1; // demi-écart entre câble montant et descendant
+const RAIL = 2.1;
 
-/**
- * Télésiège qui longe la piste : pylônes, double câble, sièges animés.
- * Tout est calculé à partir de la piste, uniquement sur la portion visible.
- */
 export class ChairLift {
   readonly group = new Group();
   private pylons: InstancedMesh;
@@ -60,13 +56,12 @@ export class ChairLift {
   }
 
   private cableAt(u: number, rail: number, out: Vector3) {
-    // u : position le long de la ligne en « pylônes » (flottant)
     const n = Math.floor(u);
     const t = u - n;
     const a = this.top(n, new Vector3());
     const b = this.top(n + 1, new Vector3());
     out.lerpVectors(a, b, t);
-    out.y -= Math.sin(t * Math.PI) * 1.2; // flèche du câble
+    out.y -= Math.sin(t * Math.PI) * 1.2;
     out.x += rail;
     return out;
   }
@@ -90,7 +85,6 @@ export class ChairLift {
     this.pylons.instanceMatrix.needsUpdate = true;
     this.rebuildCable(first, count);
 
-    // Sièges : montée côté gauche, descente côté droit, 2,5 m/s.
     let c = 0;
     const m = new Matrix4();
     const startU = Math.max(1, first);
@@ -114,7 +108,6 @@ export class ChairLift {
     this.chairs.instanceMatrix.needsUpdate = true;
   }
 
-  /** Le câble est redessiné en segments fins (8 par portée) pour une flèche réaliste. */
   private rebuildCable(first: number, count: number) {
     const needed = count * 2 * 8 * 2 * 3;
     if (this.cablePos.length < needed) {

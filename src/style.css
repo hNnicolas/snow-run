@@ -4,8 +4,8 @@
   --panel-strong: rgba(9, 18, 44, 0.92);
   --line: rgba(255, 255, 255, 0.18);
   --text: #f5f7ff;
-  --muted: #c4cde6; /* 9.9:1 sur --ink */
-  --gold: #ffcf4d; /* 11.6:1 sur --ink */
+  --muted: #c4cde6;
+  --gold: #ffcf4d;
   --red: #e2384a;
   --focus: #ffe58a;
   --radius: 18px;
@@ -55,8 +55,6 @@ html, body {
   outline-offset: 3px;
 }
 
-/* ———————————————————————————— Écrans */
-
 .screen {
   position: absolute;
   inset: 0;
@@ -78,8 +76,6 @@ html, body {
 
 #screen-error { align-items: center; justify-content: center; background: var(--ink); pointer-events: auto; }
 
-/* ———————————————————————————— Logo */
-
 .logo {
   margin: 0;
   font-weight: 900;
@@ -97,8 +93,6 @@ html, body {
   letter-spacing: 0.02em;
 }
 .logo--small { font-size: clamp(2.2rem, 9vw, 3.6rem); text-align: center; }
-
-/* ———————————————————————————— Accueil */
 
 #screen-home { align-items: flex-end; justify-content: flex-start; }
 .home {
@@ -132,8 +126,6 @@ html, body {
 
 .credits-link { position: absolute; right: 16px; bottom: calc(16px + var(--safe-bottom)); }
 
-/* ———————————————————————————— Boutons */
-
 .btn {
   appearance: none;
   border: 2px solid var(--line);
@@ -160,7 +152,7 @@ html, body {
 .btn--primary {
   background: var(--gold);
   border-color: var(--gold);
-  color: #1b1305; /* 12:1 sur l'or */
+  color: #1b1305;
 }
 .btn--primary:hover { background: #ffe08a; border-color: #ffe08a; }
 .btn--play {
@@ -223,8 +215,6 @@ html, body {
   z-index: 5;
 }
 
-/* ———————————————————————————— Feuilles de sélection */
-
 #screen-rider, #screen-course { align-items: flex-end; justify-content: center; }
 .sheet {
   width: min(100%, 520px);
@@ -260,7 +250,6 @@ html, body {
   border-color: var(--gold);
   background: rgba(255, 207, 77, 0.12);
 }
-/* indicateur de sélection non coloré : coche */
 .choice:has(input:checked)::after {
   content: '✓';
   position: absolute;
@@ -296,8 +285,6 @@ html, body {
 .actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
 .actions .btn { flex: 1; }
 .stack { display: grid; gap: 10px; margin-top: 12px; }
-
-/* ———————————————————————————— HUD */
 
 .hud {
   position: absolute;
@@ -365,8 +352,6 @@ html, body {
   height: 8px;
 }
 @media (min-width: 760px) { .progress--run { top: calc(22px + var(--safe-top)); } }
-
-/* Commandes tactiles : visibles seulement sur écran tactile (ou forcées) */
 .touch {
   position: absolute;
   left: 12px;
@@ -396,8 +381,6 @@ body.touch-auto .touch { display: none; }
 @media (pointer: coarse) { body.touch-auto .touch { display: flex; } }
 body.touch-on .touch { display: flex; }
 body.touch-off .touch { display: none !important; }
-
-/* ———————————————————————————— Compte à rebours & messages */
 
 .countdown {
   position: absolute;
@@ -434,8 +417,6 @@ body.touch-off .touch { display: none !important; }
 }
 .toast b { color: var(--gold); margin-left: 6px; }
 @keyframes toast { 0% { transform: translateY(14px); opacity: 0; } 15% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
-
-/* ———————————————————————————— Dialogues */
 
 dialog {
   border: 1px solid var(--line);
@@ -500,8 +481,6 @@ dialog legend { font-weight: 800; padding: 0 6px; }
 }
 .results__stats dt { color: var(--muted); }
 .results__stats dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
-
-/* ———————————————————————————— Réduction des animations */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }

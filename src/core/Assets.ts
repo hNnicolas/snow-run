@@ -23,7 +23,6 @@ Cache.enabled = true;
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 
-/** Une pièce instanciable : géométrie (transformations déjà appliquées) + matériau partagé. */
 export interface ProtoPart {
   geometry: BufferGeometry;
   material: Material;
@@ -38,7 +37,6 @@ export interface CharacterAsset {
   clips: AnimationClip[];
 }
 
-/** Manifeste : chaque modèle est déclaré une fois, avec les groupes qui en ont besoin. */
 const MODELS = {
   holiday: [
     'tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree-decorated-snow', 'tree-decorated',
@@ -88,10 +86,6 @@ class AssetStore {
     return c;
   }
 
-  /**
-   * Charge tout (≈ 2,4 Mo, fichiers de 5 à 260 Ko). La progression est réelle :
-   * elle compte les fichiers effectivement reçus, textures comprises.
-   */
   loadAll(onProgress: (ratio: number) => void): Promise<void> {
     if (this.loadedAll) return this.loadedAll;
     const jobs: Array<() => Promise<void>> = [];
@@ -102,7 +96,6 @@ class AssetStore {
     let done = 0;
     const total = jobs.length;
     onProgress(0);
-    // Concurrence limitée : évite d'ouvrir 50 requêtes d'un coup sur mobile.
     const queue = [...jobs];
     const worker = async () => {
       while (queue.length) {
@@ -149,7 +142,6 @@ class AssetStore {
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       if (mats.length === 1) parts.push({ geometry, material: this.shareMaterial(mats[0], textured, group) });
       else {
-        // Géométrie multi-matériaux : une pièce par groupe.
         for (const g of geometry.groups) {
           const sub = geometry.clone();
           sub.setIndex(new BufferAttribute(geometry.index!.array.slice(g.start, g.start + g.count), 1));
@@ -158,12 +150,10 @@ class AssetStore {
         }
       }
     });
-    // Le pied du modèle est posé à y = 0.
     for (const p of parts) p.geometry.translate(0, -box.min.y, 0);
     this.protos.set(name, { name, parts, size: box.getSize(new Vector3()) });
   }
 
-  /** Un matériau par apparence : moins de changements d'état GPU et de programmes. */
   private shareMaterial(src: Material, textured: boolean, group: string): Material {
     const m = src as MeshStandardMaterial;
     const key = textured ? `tex:${group}` : `col:${m.color?.getHexString()}:${m.name}`;

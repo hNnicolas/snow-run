@@ -40,10 +40,6 @@ export interface Landmark {
   s1: number;
 }
 
-/**
- * Décor généré tronçon par tronçon, de façon déterministe (graine du parcours + index du tronçon) :
- * la même descente produit toujours le même paysage, et on peut en libérer les tronçons dépassés.
- */
 export class Scenery {
   readonly scatter = new Scatter();
   readonly landmarks: Landmark[] = [];
@@ -87,7 +83,6 @@ export class Scenery {
     this.planLandmarks();
   }
 
-  /** Passerelles et tunnels : positions fixées une fois pour toute la descente. */
   private planLandmarks() {
     const r = rng(this.def.seed * 7 + 3);
     const km = this.def.length / 1000;
@@ -129,7 +124,6 @@ export class Scenery {
     const free = (s: number, d: number, rad: number) => !zones.some((z) => Math.hypot(z.s - s, z.d - d) < z.r + rad);
     const dens = this.density;
 
-    // Départ et arrivée
     if (s0 <= 8 && 8 < s1) {
       this.put(chunk, 'start', 8, 0, this.yawAlong(8), 1);
     }
@@ -143,7 +137,6 @@ export class Scenery {
       }
     }
 
-    // Passerelles et tunnels
     for (const l of this.landmarks) {
       if (l.s0 < s0 || l.s0 >= s1) continue;
       if (l.kind === 'bridge') {
@@ -166,7 +159,6 @@ export class Scenery {
       }
     }
 
-    // Balisage : jalons tous les 14 m, filets à l'extérieur des virages
     for (let s = Math.ceil(s0 / 14) * 14; s < s1; s += 14) {
       if (this.inTunnel(s)) continue;
       for (const side of [-1, 1]) this.put(chunk, 'pole', s, side * (ph + 0.9), 0, 1);
@@ -180,13 +172,11 @@ export class Scenery {
         zones.push({ s: s + 6, d: side * (ph + 2.4), r: 6 });
       }
     }
-    // Panneaux de piste
     for (let s = Math.ceil(s0 / 300) * 300 + 40; s < s1; s += 300) {
       const side = (Math.floor(s / 300) % 2) * 2 - 1;
       this.put(chunk, 'sign', s, side * (ph + 3.2), this.yawAlong(s) + side * 0.35, 1);
       zones.push({ s, d: side * (ph + 3.2), r: 2 });
     }
-    // Lanternes le long de la piste (village, nuit)
     if (def.scenery.lanterns) {
       for (let s = Math.ceil(s0 / 22) * 22; s < s1; s += 22) {
         if (this.inTunnel(s)) continue;
@@ -200,7 +190,6 @@ export class Scenery {
       }
     }
 
-    // Chalets (village principalement)
     for (let s = s0 + 6; s < s1; s += 24) {
       if (s < 30 || this.inTunnel(s)) continue;
       for (const side of [-1, 1]) {
@@ -211,7 +200,6 @@ export class Scenery {
         const ss = s + r.range(-5, 5);
         if (!free(ss, d, c.size.x * 0.7)) continue;
         const yaw = side > 0 ? -Math.PI / 2 + 0.55 : Math.PI / 2 - 0.55;
-        // posé au plus bas de son emprise : le soubassement en pierre absorbe la pente
         let low = Infinity;
         for (const [ds, dd] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
         const p = this.track.toWorld(ss, d, new Vector3());
@@ -227,7 +215,6 @@ export class Scenery {
           });
         }
         zones.push({ s: ss, d, r: c.size.x * 0.75 });
-        // petite scène devant le chalet
         if (r.chance(def.scenery.decor)) {
           const n = r.int(1, 3);
           for (let k = 0; k < n; k++) {
@@ -242,7 +229,6 @@ export class Scenery {
       }
     }
 
-    // Décor isolé en bord de piste (bonshommes, cadeaux, rennes…)
     const decorCount = Math.round(def.scenery.decor * 4 * dens);
     for (let k = 0; k < decorCount; k++) {
       const s = r.range(s0, s1);
@@ -254,7 +240,6 @@ export class Scenery {
       zones.push({ s, d, r: 1.5 });
     }
 
-    // Rochers et falaises sur les versants
     const rockCount = Math.round(def.scenery.rocks * 10 * dens);
     for (let k = 0; k < rockCount; k++) {
       const s = r.range(s0, s1);
@@ -263,7 +248,6 @@ export class Scenery {
       const d = side * (ph + 4 + far * far * 110);
       if (!free(s, d, 3)) continue;
       if (Math.abs(d) > 40 && r.chance(0.35)) {
-        // gros blocs rocheux enneigés (le « cliff » du Nature Kit n'est qu'une dalle, illisible agrandie)
         this.put(chunk, 'rocks-large', s, d, r.range(0, 6.28), new Vector3(r.range(3, 5.5), r.range(2.5, 5), r.range(3, 5)), 0.6);
       } else {
         const name = r.pick(ROCKS);
@@ -273,7 +257,6 @@ export class Scenery {
       zones.push({ s, d, r: 3 });
     }
 
-    // Forêt : amas de sapins (bruit) avec clairières, plus dense loin de la piste
     const trees = TREE_SETS[def.id];
     const attempts = Math.round(170 * def.scenery.forest * dens);
     for (let k = 0; k < attempts; k++) {

@@ -15,7 +15,6 @@ import { profileFor, type QualityProfile, type QualityTier } from './Quality';
 
 export type FrameCallback = (dt: number, time: number) => void;
 
-/** Moteur de rendu : renderer, caméra, post-traitement optionnel et boucle. */
 export class Engine {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
@@ -62,7 +61,6 @@ export class Engine {
     this.resize();
   }
 
-  /** Le bloom n'est actif que si la qualité le permet ET que l'ambiance le demande. */
   setBloom(on: boolean, strength = 0.55) {
     this.bloomWanted = on;
     const active = on && this.quality.bloom;
@@ -70,7 +68,6 @@ export class Engine {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const size = this.renderer.getSize(new Vector2());
-      // Bloom calculé à demi-résolution : quasi invisible à l'œil, deux fois moins coûteux.
       this.bloomPass = new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), strength, 0.5, 0.82);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
@@ -113,7 +110,6 @@ export class Engine {
 
   private tick() {
     const now = performance.now();
-    // dt borné : un onglet en arrière-plan ne doit pas téléporter le joueur.
     const raw = (now - this.last) / 1000;
     const dt = Math.min(raw, 1 / 20);
     this.last = now;
@@ -124,9 +120,8 @@ export class Engine {
     this.monitor(raw);
   }
 
-  /** Si la moyenne passe sous ~40 fps pendant 4 s, on prévient (qualité adaptative). */
   private monitor(raw: number) {
-    if (raw > 0.5) return; // pause / onglet caché
+    if (raw > 0.5) return;
     this.fpsAcc += raw;
     this.fpsFrames++;
     if (this.fpsAcc >= 4) {

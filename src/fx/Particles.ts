@@ -10,11 +10,6 @@ import {
   Vector3,
 } from 'three';
 
-/**
- * Système de particules à pool fixe (BufferGeometry + shader) :
- * aucune allocation pendant le jeu, un seul draw call par système.
- * Utilisé pour la poudreuse soulevée, les gerbes en virage, les éclats de bonus et les feux d'artifice.
- */
 export class Particles {
   readonly points: Points;
   private pos: Float32Array;

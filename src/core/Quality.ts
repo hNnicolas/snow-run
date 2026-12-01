@@ -3,13 +3,13 @@ export type QualityTier = 'low' | 'medium' | 'high';
 export interface QualityProfile {
   tier: QualityTier;
   pixelRatio: number;
-  shadows: number; // taille de la shadow map (0 = désactivées)
+  shadows: number;
   bloom: boolean;
   snowflakes: number;
-  density: number; // multiplicateur de décor
+  density: number;
   spray: number;
   sparkle: boolean;
-  viewDistance: number; // m
+  viewDistance: number;
 }
 
 export const PROFILES: Record<QualityTier, Omit<QualityProfile, 'pixelRatio'> & { maxPixelRatio: number }> = {
@@ -18,10 +18,6 @@ export const PROFILES: Record<QualityTier, Omit<QualityProfile, 'pixelRatio'> & 
   high: { tier: 'high', maxPixelRatio: 2, shadows: 2048, bloom: true, snowflakes: 5000, density: 1, spray: 520, sparkle: true, viewDistance: 440 },
 };
 
-/**
- * Estimation initiale des capacités : on part prudemment sur mobile, puis
- * le moniteur de framerate (Engine) rétrograde si nécessaire.
- */
 export function detectTier(): QualityTier {
   const coarse = matchMedia('(pointer: coarse)').matches;
   const small = Math.min(screen.width, screen.height) < 600;

@@ -18,7 +18,6 @@
     <canvas id="scene" role="img" data-i18n-label="canvas.label"></canvas>
 
     <div id="ui">
-      <!-- Chargement : progression réelle des fichiers -->
       <section id="screen-loading" class="screen is-active" aria-labelledby="loading-logo">
         <p id="loading-logo" class="logo logo--small">Snow <span>Run</span></p>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="loading" id="loading-bar">
@@ -26,8 +25,6 @@
         </div>
                 <noscript><p>JavaScript and WebGL required.</p></noscript>
       </section>
-
-      <!-- Erreur WebGL -->
       <section id="screen-error" class="screen" aria-labelledby="error-title" hidden>
         <div class="sheet">
           <h1 id="error-title" class="logo logo--small">Snow <span>Run</span></h1>
@@ -45,7 +42,6 @@
       </header>
 
       <main id="main">
-        <!-- Accueil -->
         <section id="screen-home" class="screen" aria-labelledby="home-title">
           <div class="home">
             <h1 id="home-title" class="logo">Snow <span>Run</span></h1>
@@ -56,8 +52,6 @@
           </div>
           <button type="button" class="link-btn credits-link" id="btn-credits" data-i18n="credits">Credits</button>
         </section>
-
-        <!-- Choix de la glisse -->
         <section id="screen-rider" class="screen" aria-labelledby="rider-title">
           <div class="sheet sheet--bottom">
             <h2 id="rider-title" data-i18n="rider.title">Ride</h2>
@@ -84,8 +78,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Choix de la descente -->
         <section id="screen-course" class="screen" aria-labelledby="course-title">
           <div class="sheet sheet--wide sheet--bottom">
             <h2 id="course-title" data-i18n="course.title">Run</h2>
@@ -98,8 +90,6 @@
             </div>
           </div>
         </section>
-
-        <!-- Interface de jeu -->
         <section id="hud" class="hud" aria-labelledby="hud-title" hidden>
           <h2 id="hud-title" class="sr-only">Snow Run</h2>
           <div class="hud__top">
@@ -132,8 +122,6 @@
         <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
         <div id="toasts" class="toasts" aria-hidden="true"></div>
       </main>
-
-      <!-- Pause -->
       <dialog id="dlg-pause" aria-labelledby="pause-title">
         <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
         <div class="stack">
@@ -143,8 +131,6 @@
           <button type="button" class="btn" id="btn-quit" data-i18n="menu">Menu</button>
         </div>
       </dialog>
-
-      <!-- Résultats -->
       <dialog id="dlg-results" aria-labelledby="results-title">
         <div class="results__medal" id="results-medal" aria-hidden="true"></div>
         <h2 id="results-title"></h2>
@@ -157,8 +143,6 @@
           <button type="button" class="btn" id="btn-results-menu" data-i18n="menu">Menu</button>
         </div>
       </dialog>
-
-      <!-- Réglages -->
       <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">
         <form method="dialog" id="settings-form">
           <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
@@ -204,8 +188,6 @@
           </div>
         </form>
       </dialog>
-
-      <!-- Crédits -->
       <dialog id="dlg-credits" aria-labelledby="credits-title" class="dialog--wide">
         <h2 id="credits-title" data-i18n="credits.title">Credits</h2>
                 <ul class="credits">

@@ -7,14 +7,9 @@ interface Ring {
   mesh: Mesh;
   heights: Float32Array;
   normals: Float32Array;
-  depth: number; // 0 = proche, 1 = lointain
+  depth: number;
 }
 
-/**
- * Chaînes de montagnes lointaines : deux anneaux de relief « en crêtes ».
- * L'éclairage et la perspective atmosphérique sont précalculés dans les couleurs de sommets
- * (MeshBasicMaterial) : rendu très bon marché, recalculé seulement au changement d'ambiance.
- */
 export class Mountains {
   readonly group = new Group();
   private rings: Ring[] = [];
@@ -42,7 +37,6 @@ export class Mountains {
         const rad = spec.r0 + (spec.r1 - spec.r0) * t;
         const x = Math.sin(th) * rad;
         const z = -Math.cos(th) * rad;
-        // enveloppe : nul au bord intérieur, culmine au milieu, retombe au fond
         const env = smoothstep(0, 0.35, t) * (1 - smoothstep(0.75, 1, t) * 0.6);
         const hgt = ridged(noise, x * spec.freq, z * spec.freq, 5) * spec.h * env * (0.7 + 0.6 * noise(th * 2.0, spec.depth * 9));
         const k = a * R + r;
@@ -70,7 +64,6 @@ export class Mountains {
     return { mesh, heights, normals: g.getAttribute('normal').array as Float32Array, depth: spec.depth };
   }
 
-  /** Recalcule l'éclairage précuit selon l'ambiance (soleil rasant = sommets rosés). */
   apply(a: Ambiance) {
     const rock = new Color(0x4a5466);
     const snow = new Color(0xffffff);
@@ -92,7 +85,6 @@ export class Mountains {
         const diff = Math.max(0, N.dot(L));
         lit.copy(shadowTint).multiplyScalar(0.9).add(sunTint.clone().multiplyScalar(diff * 1.15));
         base.multiply(lit);
-        // perspective atmosphérique : plus c'est bas et lointain, plus ça se fond dans l'horizon
         const fade = Math.min(1, haze + (1 - smoothstep(0, 120, h)) * 0.35);
         base.lerp(a.fog, fade);
         arr.set([base.r, base.g, base.b], k * 3);

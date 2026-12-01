@@ -26,10 +26,6 @@ import { Snowfall } from './Snowfall';
 import { CHUNK_LENGTH, Terrain } from './Terrain';
 import { Track } from './Track';
 
-/**
- * Assemble un parcours : piste, terrain, décor, obstacles, ciel, lumières et météo.
- * Changer de parcours reconstruit tout (≈ quelques dizaines de ms), le ciel et la neige sont réutilisés.
- */
 export class World {
   readonly root = new Group();
   track!: Track;
@@ -133,7 +129,6 @@ export class World {
     this.applyWeather(0);
   }
 
-  /** Météo progressive : la neige et le brouillard évoluent au fil de la descente. */
   applyWeather(progress: number) {
     const w = this.def.weather;
     const a = this.ambiance;
@@ -166,7 +161,6 @@ export class World {
       this.spawner.commit();
       this.chunkRange = { first, last };
     }
-    // Le soleil suit le joueur : la shadow map ne couvre que l'utile.
     const L = this.ambiance.sunDir;
     this.sun.position.copy(playerPos).addScaledVector(L, 90);
     this.sun.target.position.copy(playerPos).add(new Vector3(0, 0, -10));

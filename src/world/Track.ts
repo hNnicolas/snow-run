@@ -6,13 +6,6 @@ import { smoothstep } from '../util/math';
 export const LANE_WIDTH = 3;
 export const LANES = [-1, 0, 1] as const;
 
-/**
- * Géométrie analytique de la piste, exprimée en « espace piste » :
- *  - s : distance parcourue depuis le départ (m), la piste descend vers -Z ;
- *  - d : écart latéral par rapport à l'axe de la piste (m).
- * Tout (terrain, décor, joueur, obstacles) s'appuie sur ces fonctions : aucune physique de collision
- * avec le maillage n'est nécessaire, et le terrain reste cohérent entre deux tronçons.
- */
 export class Track {
   readonly def: CourseDef;
   private readonly noise: Noise2D;
@@ -34,12 +27,10 @@ export class Track {
       ease * (a1 * Math.sin(this.ph1) + a2 * Math.sin(this.ph2));
   }
 
-  /** Pente de l'axe (dx/ds) — sert à orienter le joueur et la caméra. */
   dcx(s: number) {
     return (this.cx(s + 0.5) - this.cx(s - 0.5));
   }
 
-  /** Altitude de l'axe : pente constante + bosses qui créent des passages aériens naturels. */
   base(s: number) {
     const { a, w } = this.def.rolls;
     const k = w * Math.PI * 2;
@@ -47,14 +38,12 @@ export class Track {
     return -s * this.def.grade + rolls;
   }
 
-  /** Relief transversal : piste damée plane, bords relevés, versants bosselés. */
   height(s: number, d: number) {
     const ad = Math.abs(d);
     const ph = this.def.pisteHalf;
     let h = this.base(s);
     if (ad > ph) {
       const e = ad - ph;
-      // bourrelet de neige au bord, puis versant qui remonte
       h += 0.9 * smoothstep(0, 3, e) + Math.pow(e, 1.35) * 0.11;
       h += fbm(this.noise, s * 0.018, d * 0.022, 3) * smoothstep(2, 30, e) * (3 + e * 0.12);
     }

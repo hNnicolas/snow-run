@@ -1,6 +1,5 @@
 import { Color, MeshStandardMaterial, Vector3, type Texture } from 'three';
 
-/** Uniformes partagés par tous les matériaux « enneigés » (mis à jour par l'ambiance). */
 export const sharedUniforms = {
   uSnowColor: { value: new Color(0xf4f8ff) },
   uTime: { value: 0 },
@@ -8,10 +7,6 @@ export const sharedUniforms = {
   uCamPos: { value: new Vector3() },
 };
 
-/**
- * Ajoute une couche de neige sur les faces orientées vers le ciel.
- * Utile pour harmoniser des modèles d'origines différentes (sapins verts du Nature Kit, rochers…).
- */
 export function snowCover(mat: MeshStandardMaterial, amount: number) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSnowColor = sharedUniforms.uSnowColor;
@@ -45,10 +40,6 @@ export function snowCover(mat: MeshStandardMaterial, amount: number) {
   return mat;
 }
 
-/**
- * Matériau de la neige au sol : damé sur la piste (lignes de « velours côtelé »),
- * poudreuse hors-piste, micro-relief (normal map Poly Haven) et paillettes au soleil.
- */
 export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean) {
   const mat = new MeshStandardMaterial({
     vertexColors: true,
@@ -82,7 +73,6 @@ export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean
         '#include <color_fragment>',
         `#include <color_fragment>
         float camDist = length(vGP - uCamPos);
-        // Velours côtelé du damage : stries parallèles à la pente, estompées au loin.
         float cord = smoothstep(0.2, 0.8, abs(fract(vTrack.y * 2.6) - 0.5) * 2.0);
         diffuseColor.rgb *= 1.0 - vPiste * 0.05 * cord * (1.0 - smoothstep(10.0, 70.0, camDist));`,
       )
@@ -90,7 +80,6 @@ export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         ${sparkle ? `
-        // Paillettes : cristaux qui accrochent la lumière selon l'angle de vue.
         vec3 cell = floor(vGP * 9.0);
         float h = hash13(cell);
         float tw = 0.5 + 0.5 * sin(uTime * 3.0 + h * 40.0 + dot(normalize(vGP - uCamPos), vec3(17.0, 9.0, 13.0)));
@@ -102,7 +91,6 @@ export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean
   return mat;
 }
 
-/** Matériau lumineux (fenêtres, ampoules) : la luminosité suit l'ambiance. */
 export function createGlowMaterial(color: number, intensity: number) {
   const mat = new MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity, roughness: 0.6 });
   mat.userData.baseIntensity = intensity;

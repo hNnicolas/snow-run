@@ -23,16 +23,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ProtoPart } from '../core/Assets';
 import { createGlowMaterial, snowCover } from './materials';
 
-/**
- * Modèles originaux construits en code (licence du projet) : chalets, télésiège, ponts,
- * tunnels, rampes, équipement… Chaque modèle est fusionné en une seule géométrie
- * à couleurs de sommets, pour un seul matériau partagé et un minimum de draw calls.
- */
-
-/** Matériau commun à tous les modèles procéduraux colorés par sommets. */
 export const propMaterial = snowCover(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 }), 0.6);
 export const propMaterialNoSnow = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 });
-/** Matériaux lumineux (leur intensité suit l'ambiance via `glowMaterials`). */
 export const windowMaterial = createGlowMaterial(0xffb45a, 1.4);
 export const bulbMaterials = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xffffff].map((c) => createGlowMaterial(c, 2.2));
 export const lampMaterial = createGlowMaterial(0xffc46b, 2.4);
@@ -56,7 +48,6 @@ const tmpS = new Vector3();
 const tmpP = new Vector3();
 const tmpE = new Euler();
 
-/** Petit utilitaire : colore une géométrie et la place (position, rotation Euler, échelle). */
 function part(
   g: BufferGeometry,
   color: number | Color,
@@ -90,16 +81,13 @@ const STONE = 0x8d8f96;
 const SNOW = 0xf6f9ff;
 const METAL = 0x5f6670;
 
-// ————————————————————————————————————————— Chalets
-
 export interface ChaletModel {
   body: BufferGeometry;
   windows: BufferGeometry;
-  bulbs: Vector3[]; // positions des ampoules de guirlande (repère local)
+  bulbs: Vector3[];
   size: Vector3;
 }
 
-/** Chalet alpin : soubassement en pierre, étages en bois, balcon, toit à deux pans enneigé. */
 export function buildChalet(w: number, depth: number, floors: number, variant: number): ChaletModel {
   const parts: BufferGeometry[] = [];
   const win: BufferGeometry[] = [];
@@ -108,20 +96,16 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
   const floorH = 2.7;
   const wallH = baseH + floors * floorH;
   const wood = [WOOD, WOOD_LIGHT, 0x6b3f25][variant % 3];
-  // soubassement pierre, prolongé sous la neige pour absorber la pente du terrain
   parts.push(part(new BoxGeometry(w + 0.3, baseH + 3, depth + 0.3), STONE, [0, (baseH - 3) / 2, 0]));
-  // étages : rondins horizontaux (alternance de teintes = texture de bois)
   const logs = Math.round((floors * floorH) / 0.45);
   for (let i = 0; i < logs; i++) {
     const y = baseH + (i + 0.5) * ((floors * floorH) / logs);
     const shade = new Color(wood).multiplyScalar(i % 2 ? 0.92 : 1.04);
     parts.push(part(new BoxGeometry(w, (floors * floorH) / logs + 0.01, depth), shade, [0, y, 0]));
   }
-  // poteaux d'angle
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     parts.push(part(new BoxGeometry(0.35, wallH, 0.35), WOOD_DARK, [(sx * w) / 2, wallH / 2, (sz * depth) / 2]));
   }
-  // fenêtres sur la façade (+Z) et les côtés
   const perRow = Math.max(2, Math.floor(w / 2.4));
   for (let f = 0; f < floors; f++) {
     const y = baseH + f * floorH + floorH * 0.52;
@@ -129,7 +113,6 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
       const x = -w / 2 + ((i + 0.5) * w) / perRow;
       win.push(part(new BoxGeometry(0.95, 1.15, 0.08), 0xffffff, [x, y, depth / 2 + 0.03]));
       parts.push(part(new BoxGeometry(1.25, 1.45, 0.06), WOOD_DARK, [x, y, depth / 2 + 0.01]));
-      // volets
       parts.push(part(new BoxGeometry(0.42, 1.2, 0.07), 0x2e5a3c, [x - 0.72, y, depth / 2 + 0.05]));
       parts.push(part(new BoxGeometry(0.42, 1.2, 0.07), 0x2e5a3c, [x + 0.72, y, depth / 2 + 0.05]));
     }
@@ -137,9 +120,7 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
       win.push(part(new BoxGeometry(0.08, 1.0, 0.85), 0xffffff, [(sx * (w / 2 + 0.03)), y, 0]));
     }
   }
-  // porte
   parts.push(part(new BoxGeometry(1.1, 2.0, 0.1), WOOD_DARK, [0, 1.0, depth / 2 + 0.2]));
-  // balcon au premier étage
   if (floors >= 1) {
     const by = baseH + floorH - 0.1;
     parts.push(part(new BoxGeometry(w + 0.4, 0.18, 1.3), WOOD_DARK, [0, by, depth / 2 + 0.65]));
@@ -148,11 +129,9 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
       parts.push(part(new BoxGeometry(0.1, 0.9, 0.06), WOOD_LIGHT, [-w / 2 - 0.1 + (i * (w + 0.2)) / n, by + 0.5, depth / 2 + 1.27]));
     }
     parts.push(part(new BoxGeometry(w + 0.4, 0.12, 0.12), WOOD_DARK, [0, by + 0.98, depth / 2 + 1.27]));
-    // neige sur la rambarde
     parts.push(part(new BoxGeometry(w + 0.45, 0.1, 0.2), SNOW, [0, by + 1.08, depth / 2 + 1.27]));
     for (let i = 0; i < n; i += 2) bulbs.push(new Vector3(-w / 2 + (i * (w + 0.2)) / n, by + 0.9, depth / 2 + 1.36));
   }
-  // toit à deux pans, faîtage parallèle à la façade? non : pignon en façade (style alpin)
   const pitch = 0.5 + (variant % 2) * 0.08;
   const roofHalf = w / 2 + 1.0;
   const roofLen = depth + 2.2;
@@ -162,16 +141,13 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
     const cx = (sx * roofHalf) / 2;
     const cy = wallH + rise / 2;
     parts.push(part(new BoxGeometry(slab + 0.1, 0.3, roofLen), WOOD_DARK, [cx, cy, 0], [0, 0, -sx * pitch]));
-    // couche de neige épaisse et légèrement débordante
     parts.push(part(new BoxGeometry(slab + 0.05, 0.42, roofLen + 0.15), SNOW, [cx - sx * 0.02, cy + 0.33, 0], [0, 0, -sx * pitch]));
-    // guirlande le long de l'avant-toit, côté façade
     const steps = 9;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       bulbs.push(new Vector3(sx * roofHalf * (1 - t), wallH - 0.15 + rise * t, roofLen / 2 + 0.05));
     }
   }
-  // pignon (triangle) en façade et à l'arrière
   const gable = new Shape();
   gable.moveTo(-w / 2, 0);
   gable.lineTo(w / 2, 0);
@@ -179,9 +155,7 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
   gable.closePath();
   const gableGeo = new ExtrudeGeometry(gable, { depth: depth, bevelEnabled: false });
   parts.push(part(gableGeo, new Color(wood).multiplyScalar(0.95), [0, wallH, -depth / 2]));
-  // fenêtre du pignon
   win.push(part(new BoxGeometry(0.8, 0.8, 0.08), 0xffffff, [0, wallH + 0.9, depth / 2 + 0.03]));
-  // cheminée
   parts.push(part(new BoxGeometry(0.8, 2.4, 0.8), STONE, [w * 0.22, wallH + rise * 0.7, -depth * 0.2]));
   parts.push(part(new BoxGeometry(0.95, 0.25, 0.95), SNOW, [w * 0.22, wallH + rise * 0.7 + 1.25, -depth * 0.2]));
   return {
@@ -192,14 +166,11 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
   };
 }
 
-// ————————————————————————————————————————— Télésiège
-
 export function buildPylon(height: number) {
   const parts = [
     part(new CylinderGeometry(0.35, 0.55, height, 10), METAL, [0, height / 2, 0]),
     part(new BoxGeometry(4.6, 0.35, 0.5), METAL, [0, height, 0]),
     part(new BoxGeometry(1.2, 0.6, 1.2), STONE, [0, 0.3, 0]),
-    // poulies
     part(new CylinderGeometry(0.4, 0.4, 0.2, 12), 0x30343a, [-2.1, height - 0.1, 0], [Math.PI / 2, 0, 0]),
     part(new CylinderGeometry(0.4, 0.4, 0.2, 12), 0x30343a, [2.1, height - 0.1, 0], [Math.PI / 2, 0, 0]),
     part(new BoxGeometry(0.2, 0.3, 0.2), 0xd63a2e, [0, height + 0.3, 0]),
@@ -217,9 +188,6 @@ export function buildChair() {
   ]);
 }
 
-// ————————————————————————————————————————— Balisage
-
-/** Jalon de bord de piste (bandes alternées : lisible même sans distinguer les couleurs). */
 export function buildMarkerPole(color: number) {
   const parts: BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) {
@@ -237,8 +205,6 @@ export function buildSafetyNet(len: number) {
   return merge(parts);
 }
 
-// ————————————————————————————————————————— Panneaux (textes et pictogrammes via canvas)
-
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -251,7 +217,6 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return t;
 }
 
-/** Formes de difficulté : cercle (facile), carré (moyen), losange (difficile). */
 export function drawDifficulty(ctx: CanvasRenderingContext2D, level: 1 | 2 | 3, x: number, y: number, r: number) {
   ctx.save();
   ctx.translate(x, y);
@@ -336,32 +301,25 @@ export function buildArch(label: string, width: number, accent: string) {
   ] satisfies ProtoPart[];
 }
 
-// ————————————————————————————————————————— Passerelle et tunnel
-
 export function buildBridge(span: number, height: number) {
   const parts: BufferGeometry[] = [];
   const deckW = 3;
   for (const sx of [-1, 1]) {
-    // piles en pierre sur les talus
     parts.push(part(new BoxGeometry(2.2, height + 4, deckW + 1), STONE, [(sx * span) / 2, (height - 4) / 2, 0]));
   }
-  // tablier : planches transversales
   const planks = Math.round(span / 0.5);
   for (let i = 0; i < planks; i++) {
     const x = -span / 2 + (i + 0.5) * (span / planks);
     parts.push(part(new BoxGeometry(span / planks - 0.04, 0.18, deckW), i % 2 ? WOOD : WOOD_LIGHT, [x, height, 0]));
   }
-  // poutres
   parts.push(part(new BoxGeometry(span + 2, 0.5, 0.35), WOOD_DARK, [0, height - 0.35, -deckW / 2 + 0.2]));
   parts.push(part(new BoxGeometry(span + 2, 0.5, 0.35), WOOD_DARK, [0, height - 0.35, deckW / 2 - 0.2]));
-  // garde-corps
   for (const sz of [-1, 1]) {
     parts.push(part(new BoxGeometry(span + 2, 0.12, 0.12), WOOD_DARK, [0, height + 1.1, (sz * deckW) / 2]));
     for (let i = 0; i <= span / 1.5; i++) {
       parts.push(part(new BoxGeometry(0.12, 1.1, 0.12), WOOD_DARK, [-span / 2 + i * 1.5, height + 0.55, (sz * deckW) / 2]));
     }
   }
-  // neige sur le tablier
   parts.push(part(new BoxGeometry(span, 0.15, deckW - 0.4), SNOW, [0, height + 0.16, 0]));
   const bulbs: Vector3[] = [];
   for (let i = 0; i <= 14; i++) {
@@ -372,7 +330,6 @@ export function buildBridge(span: number, height: number) {
   return { body: merge(parts), bulbs };
 }
 
-/** Tronçon de tunnel (voûte rocheuse) — L mètres, intérieur visible. */
 export function buildTunnelSegment(width: number, length: number, seed: number) {
   const g = new CylinderGeometry(width / 2 + 1.6, width / 2 + 1.6, length, 18, 6, true, -Math.PI / 2, Math.PI);
   g.rotateX(Math.PI / 2);
@@ -388,12 +345,10 @@ export function buildTunnelSegment(width: number, length: number, seed: number) 
   }
   g.computeVertexNormals();
   const rock = part(g, 0x6c7a8f);
-  // l'extérieur est recouvert de neige : on double la voûte légèrement plus grande
   const outer = new CylinderGeometry(width / 2 + 3.2, width / 2 + 3.6, length + 0.4, 14, 1, true, -Math.PI / 2, Math.PI);
   outer.rotateX(Math.PI / 2);
   const snow = part(outer, SNOW, [0, 0.2, 0], [0, 0, 0], [1, 1.1, 1]);
   const body = merge([rock, snow]);
-  // rampes lumineuses au plafond
   const lights: BufferGeometry[] = [];
   for (let z = -length / 2 + 2; z < length / 2; z += 4) {
     lights.push(part(new BoxGeometry(0.5, 0.12, 1.4), 0xffffff, [0, (width / 2 + 1.1) * 1.08, z]));
@@ -402,8 +357,6 @@ export function buildTunnelSegment(width: number, length: number, seed: number) 
 }
 
 export const doubleSideProp = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: DoubleSide });
-
-// ————————————————————————————————————————— Obstacles et bonus originaux
 
 export function buildIceBlock(seed: number) {
   const g = new IcosahedronGeometry(1, 0);
@@ -416,7 +369,6 @@ export function buildIceBlock(seed: number) {
   return g;
 }
 
-/** Banderole basse à franchir accroupi : deux poteaux + bannière lumineuse. */
 export function buildBanner(width: number) {
   const H = 1.55;
   const frame = merge([
@@ -441,9 +393,8 @@ export function buildKicker(width: number, length: number, height: number) {
   s.closePath();
   const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.25, bevelSegments: 2, curveSegments: 8 });
   g.translate(0, 0, -width / 2);
-  g.rotateY(Math.PI / 2); // la pente monte vers -Z (sens de la descente)
+  g.rotateY(Math.PI / 2);
   const snow = part(g, 0xf7fbff);
-  // flèches de balisage orange sur la lèvre
   const lip = part(new BoxGeometry(width, 0.08, 0.25), 0xff6a1a, [0, height + 0.05, -length - 0.1]);
   return merge([snow, lip]);
 }
@@ -479,14 +430,11 @@ export function buildBoostPad() {
   return merge(parts);
 }
 
-// ————————————————————————————————————————— Équipement du joueur
-
 export function buildSki() {
   const g = new BoxGeometry(0.15, 0.05, 1.9, 1, 1, 10);
   const pos = g.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i);
-    // spatule relevée à l'avant (-Z), talon légèrement relevé
     if (z < -0.55) pos.setY(i, pos.getY(i) + Math.pow((-z - 0.55) / 0.33, 2) * 0.09);
     if (z > 0.75) pos.setY(i, pos.getY(i) + (z - 0.75) * 0.12);
   }

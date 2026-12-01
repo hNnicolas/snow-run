@@ -67,10 +67,6 @@ const tmpE = new Euler();
 const tmpV = new Vector3();
 const tmpS = new Vector3();
 
-/**
- * Génère obstacles, bonus et tremplins tronçon par tronçon, toujours dans l'ordre :
- * le générateur garde en mémoire le couloir libre précédent pour garantir qu'un chemin existe.
- */
 export class Spawner {
   readonly scatter = new Scatter();
   readonly group = new Group();
@@ -121,7 +117,6 @@ export class Spawner {
       fence: [{ key: 'cabin-fence', type: 'low', halfW: 1.4, halfL: 0.25, height: 0.85, scale: v(2.65, 2.1, 2), yawJitter: 0 }],
     };
 
-    // Bonus : instanciés, animés chaque image (rotation, flottement)
     const flake = assets.proto('snowflake-a').parts.map((p) => ({ geometry: p.geometry, material: goldMaterial }));
     const present = assets.proto('present-a-cube').parts;
     const star = [{ geometry: buildStar(), material: goldMaterial }];
@@ -150,7 +145,6 @@ export class Spawner {
     return lerp(this.def.speed[0], this.def.speed[1], p) * (this.relaxed ? 0.8 : 1);
   }
 
-  /** Génère tous les tronçons jusqu'à `chunk` inclus (toujours dans l'ordre). */
   build(chunk: number) {
     while (this.generated < chunk) {
       this.generated++;
@@ -186,7 +180,6 @@ export class Spawner {
     return allowed[0][0];
   }
 
-  /** Couloir libre atteignable depuis le précédent (au plus un couloir d'écart). */
   private nextFree() {
     const options = [-1, 0, 1].filter((l) => Math.abs(l - this.freeLane) <= 1);
     this.freeLane = this.r.pick(options);
@@ -195,11 +188,9 @@ export class Spawner {
 
   private row(chunk: number, s: number, p: number) {
     const r = this.r;
-    // Tremplin
     if (p > 0.08 && r.chance(this.def.ramps)) {
       const lane = this.nextFree();
       this.addKicker(chunk, s, lane);
-      // les autres couloirs restent ouverts ou reçoivent un obstacle bas
       for (const l of [-1, 0, 1]) if (l !== lane && r.chance(0.35 + p * 0.3)) this.addStatic(chunk, s + 3, l, r.chance(0.5) ? 'tree' : 'rock');
       return;
     }
@@ -217,7 +208,6 @@ export class Spawner {
     }
     const spec = this.specs[kind]?.[0];
     if (kind === 'banner' || (spec && spec.type === 'low')) {
-      // Barrière sur toute la largeur (saut ou accroupi obligatoire) ou partielle
       if (r.chance(0.4 + p * 0.2)) {
         if (kind === 'banner') this.addBanner(chunk, s, null);
         else for (const l of [-1, 0, 1]) this.addStatic(chunk, s, l, kind);
@@ -230,7 +220,6 @@ export class Spawner {
       this.bonus(chunk, s, p);
       return;
     }
-    // Obstacles bloquants : 1 ou 2 couloirs
     const free = this.nextFree();
     const two = r.chance(0.25 + p * 0.5);
     const blocked = [-1, 0, 1].filter((l) => l !== free);
@@ -310,7 +299,6 @@ export class Spawner {
   private addKicker(chunk: number, s: number, lane: number) {
     this.place('kicker', s, lane * LANE_WIDTH, this.yawAt(s), new Vector3(1, 1, 1), chunk, 0.02);
     this.kickers.push({ s, lane, length: 7, height: 1.7, chunk });
-    // trajectoire approximative : flocons sur l'arc, cadeau au sommet
     const v = this.expectedSpeed(s);
     const vy0 = (2 * 1.7 / 7) * v * 0.9 + 4;
     const T = (2 * vy0) / GRAVITY;
@@ -343,7 +331,7 @@ export class Spawner {
       addProto('reindeer', new Vector3(0, 0, 0), 2.2, Math.PI / 2);
     }
     const dir = this.r.chance(0.5) ? 1 : -1;
-    obj.scale.x = dir; // traverse dans un sens ou dans l'autre, tête en avant
+    obj.scale.x = dir;
     const ph = this.def.pisteHalf;
     this.group.add(obj);
     this.obstacles.push({
@@ -406,7 +394,6 @@ export class Spawner {
       if (!o.move || !o.obj) continue;
       const m = o.move;
       if (o.kind === 'skier') {
-        // le skieur descend plus lentement : on le rattrape
         if (o.s - ps < view) {
           m.started = true;
         }
@@ -417,7 +404,6 @@ export class Spawner {
         o.obj.rotation.set(Math.atan(this.track.base(o.s + 1) - this.track.base(o.s)), this.yawAt(o.s), 0, 'YXZ');
         continue;
       }
-      // traversée : démarre quand le joueur arrive, calée pour croiser la piste au bon moment
       const dist = o.s - ps;
       if (!m.started && dist < Math.max(pSpeed, 15) * 2.1) m.started = true;
       if (m.started && !o.hit) {
@@ -431,7 +417,6 @@ export class Spawner {
       if (!reducedMotion && m.started) o.obj.position.y += Math.abs(Math.sin(time * 10)) * 0.08;
     }
 
-    // bonus
     const counts: Record<PickupKind, number> = { flake: 0, present: 0, star: 0, boost: 0 };
     for (const p of this.pickups) {
       if (p.taken || p.s < ps - 4 || p.s > ps + view) continue;

@@ -1,6 +1,5 @@
 import { rng } from './math';
 
-/** Bruit de simplex 2D compact, initialisé par une graine. Retourne une valeur dans [-1, 1]. */
 export function createNoise2D(seed: number) {
   const r = rng(seed);
   const perm = new Uint8Array(512);

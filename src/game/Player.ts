@@ -12,7 +12,7 @@ const CROUCH_TIME = 0.75;
 export type PlayerState = 'idle' | 'ride' | 'crash' | 'finish';
 
 export interface Kicker {
-  s: number; // début du tremplin
+  s: number;
   lane: number;
   length: number;
   height: number;
@@ -25,11 +25,6 @@ export interface PlayerEvents {
   launch?: () => void;
 }
 
-/**
- * État et physique du joueur, en espace piste :
- * couloirs discrets mais transitions continues, gravité réelle (les bosses font décoller),
- * saut, accroupi, chute rapide en l'air, tremplins.
- */
 export class Player {
   rig: Rig;
   state: PlayerState = 'idle';
@@ -123,7 +118,6 @@ export class Player {
   crouch() {
     if (this.state !== 'ride') return;
     this.crouchTimer = CROUCH_TIME;
-    // en l'air : on plonge vers la neige pour enchaîner plus vite
     if (!this.grounded) this.vy = Math.min(this.vy, -16);
   }
 
@@ -155,13 +149,11 @@ export class Player {
     this.wobble = Math.max(0, this.wobble - dt);
     this.crouchTimer = Math.max(0, this.crouchTimer - dt);
 
-    // Changement de couloir : ressort critique, ~0,2 s
     const targetD = this.lane * LANE_WIDTH;
     const prevD = this.d;
     this.d = damp(this.d, targetD, this.state === 'crash' ? 3 : 13, dt);
     this.lateralV = (this.d - prevD) / Math.max(dt, 1e-4);
 
-    // Verticale : gravité, sol, tremplins
     const kick = this.kickerOffset(this.s, this.d);
     const ground = this.track.height(this.s, this.d) + (kick?.h ?? 0);
     const groundV = (ground - this.prevGround) / Math.max(dt, 1e-4);
@@ -171,7 +163,6 @@ export class Player {
       this.vy = groundV;
       if (kick) this.onKicker = kick.k;
       else if (this.onKicker) {
-        // fin du tremplin : envol
         const k = this.onKicker;
         this.onKicker = null;
         this.vy = groundV + (2 * k.height / k.length) * this.speed * 0.9 + 4;
@@ -179,7 +170,6 @@ export class Player {
         this.spinTarget = autopilot || this.state !== 'ride' ? 0 : Math.PI * 2;
         this.events.launch?.();
       } else {
-        // crête : si le sol plonge plus vite que la gravité ne le permet, on décolle
         const nextGround = this.track.height(this.s + this.speed * dt, this.d);
         const nextV = (nextGround - ground) / Math.max(dt, 1e-4);
         if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) this.grounded = false;
@@ -233,7 +223,6 @@ export class Player {
       },
       reducedMotion,
     );
-    // vacillement après un choc
     if (this.wobble > 0 && this.state === 'ride') {
       this.rig.body.rotation.z += Math.sin(this.wobble * 18) * 0.18 * Math.min(1, this.wobble);
     }

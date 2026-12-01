@@ -10,11 +10,6 @@ interface Batch {
   castShadow: boolean;
 }
 
-/**
- * Regroupe tous les objets répétés (sapins, rochers, chalets…) en InstancedMesh :
- * un draw call par pièce de modèle, quel que soit le nombre d'exemplaires.
- * Les instances sont rattachées à un tronçon et libérées avec lui.
- */
 export class Scatter {
   readonly group = new Group();
   private batches = new Map<string, Batch>();
@@ -55,7 +50,6 @@ export class Scatter {
     this.commit();
   }
 
-  /** Réécrit les matrices des lots modifiés (seulement lors d'un changement de tronçon). */
   commit() {
     for (const b of this.batches.values()) {
       if (!b.dirty) continue;

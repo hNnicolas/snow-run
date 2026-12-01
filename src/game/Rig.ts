@@ -24,14 +24,9 @@ export interface Pose {
 
 type ClipName = 'idle' | 'jump' | 'fall' | 'crouch' | 'die' | 'emote-yes' | 'sprint' | 'drive' | 'sit' | 'static';
 
-/**
- * Personnage riggé (Kenney Mini Characters, animations glTF) + équipement procédural.
- * Les clips glTF (idle, saut, chute, victoire…) sont joués par AnimationMixer ;
- * une couche procédurale ajoute par-dessus l'inclinaison en virage, la flexion et les bras.
- */
 export class Rig {
-  readonly root = new Group(); // positionné par le jeu (monde)
-  readonly body = new Group(); // inclinaisons visuelles
+  readonly root = new Group();
+  readonly body = new Group();
   readonly model: Object3D;
   readonly mixer: AnimationMixer;
   readonly discipline: Discipline;
@@ -73,7 +68,6 @@ export class Rig {
     this.mixer = new AnimationMixer(this.model);
     for (const clip of asset.clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
 
-    // Le modèle regarde +Z ; on le tourne pour qu'il descende vers -Z (dos à la caméra).
     const facing = new Group();
     facing.add(this.model);
     if (discipline === 'ski') {
@@ -95,7 +89,6 @@ export class Rig {
         this.poles.push(pole);
       }
     } else {
-      // position de profil (regular : pied gauche devant)
       facing.rotation.y = Math.PI / 2;
       this.board = new Mesh(buildSnowboard(), propMaterialNoSnow);
       this.board.castShadow = true;
@@ -132,7 +125,6 @@ export class Rig {
   /** Applique les clips puis la couche procédurale. */
   update(dt: number, pose: Pose, reducedMotion: boolean) {
     this.t += dt;
-    // Repart de la pose de repos : la couche procédurale ne s'accumule pas d'une image à l'autre.
     for (const r of this.rest) {
       r.o.position.copy(r.p);
       r.o.quaternion.copy(r.q);
@@ -146,7 +138,6 @@ export class Rig {
     const flex = Math.max(this.tuck * 0.6, this.crouch);
 
     if (this.discipline === 'ski') {
-      // flexion : le buste s'avance, le corps descend, les bâtons se plaquent sous les bras
       b.torso.rotation.x += 0.25 + flex * 0.55 + wob;
       b.root.position.y -= flex * 0.06;
       b.head.rotation.x -= 0.2 + flex * 0.35;
@@ -155,7 +146,6 @@ export class Rig {
       b.armR.rotation.x += -0.5 - flex * 0.8 + (pose.air ? 0.2 : Math.max(0, Math.sin(this.t * 4.5 + Math.PI)) * 0.25 * (1 - flex) * pose.speed);
       b.armL.rotation.z += 0.25;
       b.armR.rotation.z -= 0.25;
-      // carving : skis parallèles décalés vers l'intérieur du virage
       for (const [i, ski] of this.skis.entries()) {
         ski.rotation.y = -this.lean * 0.12;
         ski.rotation.z = -this.lean * 0.35;
@@ -165,7 +155,6 @@ export class Rig {
       this.body.rotation.z = -this.lean * 0.38;
       this.body.rotation.y = this.lean * 0.12;
     } else {
-      // snowboard : buste ouvert vers l'avant, bras écartés pour l'équilibre
       b.torso.rotation.y += -0.6;
       b.head.rotation.y += -0.75;
       b.torso.rotation.z += flex * 0.35 + wob;
@@ -174,7 +163,6 @@ export class Rig {
       b.armR.rotation.z -= 0.9 - this.lean * 0.4;
       b.armL.rotation.x += -0.3;
       b.armR.rotation.x += 0.3;
-      // carre frontside / backside : la planche bascule et le corps penche
       if (this.board) {
         this.board.rotation.z = -this.lean * 0.3;
         this.board.rotation.y = -this.lean * 0.18;
@@ -182,7 +170,6 @@ export class Rig {
       this.body.rotation.z = -this.lean * 0.42;
       this.body.rotation.y = this.lean * 0.18;
     }
-    // figure en l'air
     this.body.rotation.y += pose.spin;
   }
 

@@ -4,10 +4,8 @@ export const smoothstep = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
-/** Amortissement indépendant du framerate : `k` ≈ vitesse de convergence (1/s). */
 export const damp = (a: number, b: number, k: number, dt: number) => lerp(a, b, 1 - Math.exp(-k * dt));
 
-/** Générateur pseudo-aléatoire déterministe (mulberry32) : les parcours sont reproductibles. */
 export function rng(seed: number) {
   let a = seed >>> 0;
   const next = () => {

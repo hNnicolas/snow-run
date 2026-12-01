@@ -5,10 +5,10 @@ export type AmbianceId = 'day' | 'sunset' | 'night';
 export interface Ambiance {
   id: AmbianceId;
   sky: { top: Color; horizon: Color; bottom: Color };
-  sunDir: Vector3; // direction vers le soleil (ou la lune)
+  sunDir: Vector3;
   sunColor: Color;
   sunIntensity: number;
-  sunDisc: number; // 1 = soleil, 0 = lune
+  sunDisc: number;
   hemiSky: Color;
   hemiGround: Color;
   hemiIntensity: number;
@@ -17,13 +17,11 @@ export interface Ambiance {
   fogNear: number;
   fogFar: number;
   exposure: number;
-  /** Teinte et force de l'éclairage des fenêtres, guirlandes, lanternes. */
   glow: number;
   stars: number;
   aurora: number;
   clouds: number;
   snowTint: Color;
-  /** Mélange de la perspective atmosphérique sur les montagnes lointaines. */
   haze: number;
   peakTint: Color;
 }
