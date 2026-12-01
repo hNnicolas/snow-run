@@ -1,0 +1,108 @@
+/** Textes de l'interface : anglais uniquement, réduits au strict minimum. */
+const en = {
+  'meta.title': 'Snow Run — a 3D Christmas downhill',
+  loading: 'Loading',
+  play: 'Play',
+  settings: 'Settings',
+  credits: 'Credits',
+  back: 'Back',
+  next: 'Next',
+  start: 'Go',
+  'rider.title': 'Ride',
+  'rider.ski': 'Ski',
+  'rider.board': 'Snowboard',
+  'course.title': 'Run',
+  'course.village': 'Christmas Village',
+  'course.forest': 'Frozen Forest',
+  'course.arctic': 'Arctic Extreme',
+  'diff.1': 'Easy',
+  'diff.2': 'Medium',
+  'diff.3': 'Hard',
+  best: 'Best',
+  'hud.score': 'Score',
+  'hud.distance': 'Distance',
+  'hud.flakes': 'Flakes',
+  'hud.progress': 'Progress',
+  'hud.pause': 'Pause',
+  'hud.shield': 'Shield',
+  'touch.left': 'Left',
+  'touch.right': 'Right',
+  'touch.jump': 'Jump',
+  'touch.crouch': 'Crouch',
+  'pause.title': 'Paused',
+  resume: 'Resume',
+  restart: 'Restart',
+  menu: 'Menu',
+  'results.crash': 'Wipeout',
+  'results.finish': 'Finish',
+  'results.score': 'Score',
+  'results.distance': 'Distance',
+  'results.flakes': 'Flakes',
+  'results.presents': 'Gifts',
+  'results.tricks': 'Tricks',
+  'results.close': 'Close calls',
+  'results.time': 'Time',
+  'results.newBest': 'New best',
+  'results.retry': 'Again',
+  'results.other': 'Runs',
+  'medal.gold': 'Gold',
+  'medal.silver': 'Silver',
+  'medal.bronze': 'Bronze',
+  'medal.none': '',
+  'settings.title': 'Settings',
+  'settings.audio': 'Sound',
+  'settings.music': 'Music',
+  'settings.sfx': 'Effects',
+  'settings.display': 'Display',
+  'settings.quality': 'Quality',
+  'settings.quality.auto': 'Auto',
+  'settings.quality.low': 'Low',
+  'settings.quality.medium': 'Medium',
+  'settings.quality.high': 'High',
+  'settings.ambiance': 'Light',
+  'settings.ambiance.auto': 'Auto',
+  'settings.ambiance.day': 'Day',
+  'settings.ambiance.sunset': 'Sunset',
+  'settings.ambiance.night': 'Night',
+  'settings.comfort': 'Comfort',
+  'settings.reducedMotion': 'Reduce motion',
+  'settings.softLights': 'Soft lights',
+  'settings.relaxed': 'Relaxed mode',
+  'settings.touch': 'Touch buttons',
+  'settings.touch.auto': 'Auto',
+  'settings.touch.on': 'On',
+  'settings.touch.off': 'Off',
+  close: 'Close',
+  'credits.title': 'Credits',
+  'toast.close': 'Close!',
+  'toast.trick': '360!',
+  'toast.air': 'Big air!',
+  'toast.shield': 'Shield!',
+  'toast.shieldBreak': 'Shield lost',
+  'toast.boost': 'Boost!',
+  'toast.present': 'Gift!',
+  'toast.stumble': 'Careful!',
+  'toast.smash': 'Smash!',
+  'sr.start': 'Go!',
+  'sr.crash': 'Wipeout.',
+  'sr.finish': 'Finish!',
+  'sr.stumble': 'Hit! One more and you fall.',
+  'canvas.label': 'Snowy Christmas ski slope with glowing chalets and fir trees.',
+};
+
+export type Key = keyof typeof en;
+
+export const t = (k: Key) => en[k] ?? k;
+export const getLang = () => 'en';
+
+/** Remplit les éléments `data-i18n` (texte) et `data-i18n-label` (aria-label). */
+export function applyI18n(root: ParentNode = document) {
+  document.documentElement.lang = 'en';
+  document.title = t('meta.title');
+  root.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n as Key);
+  });
+  root.querySelectorAll<HTMLElement>('[data-i18n-label]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nLabel as Key));
+  });
+}

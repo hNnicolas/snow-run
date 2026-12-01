@@ -1,0 +1,47 @@
+import './style.css';
+import { Engine } from './core/Engine';
+import { assets } from './core/Assets';
+import { detectTier } from './core/Quality';
+import { settings } from './core/Settings';
+import { Game } from './game/Game';
+import { applyI18n } from './ui/i18n';
+
+function webglAvailable() {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+function showError() {
+  document.getElementById('screen-loading')?.classList.remove('is-active');
+  const err = document.getElementById('screen-error');
+  if (!err) return;
+  err.hidden = false;
+  err.classList.add('is-active');
+}
+
+async function main() {
+  applyI18n();
+  const bar = document.getElementById('loading-bar')!;
+  const setProgress = (r: number) => {
+    bar.setAttribute('aria-valuenow', String(Math.round(r * 100)));
+    (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${r})`;
+  };
+  if (!webglAvailable()) return showError();
+  const q = settings.get().quality;
+  const engine = new Engine(document.getElementById('scene') as HTMLCanvasElement, q === 'auto' ? detectTier() : q);
+  await assets.loadAll(setProgress);
+  const game = new Game(engine);
+  game.boot();
+  engine.start();
+  // exposé pour le débogage et les tests automatisés
+  (window as unknown as { __game: Game }).__game = game;
+}
+
+main().catch((e) => {
+  console.error(e);
+  showError();
+});

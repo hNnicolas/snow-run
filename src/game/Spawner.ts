@@ -1,0 +1,472 @@
+import {
+  DynamicDrawUsage,
+  Euler,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  Quaternion,
+  Vector3,
+} from 'three';
+import { assets, type ProtoName } from '../core/Assets';
+import { clamp, lerp, rng, type Rng } from '../util/math';
+import { CHUNK_LENGTH } from '../world/Terrain';
+import { LANE_WIDTH, type Track } from '../world/Track';
+import { Scatter } from '../world/Scatter';
+import { buildBanner, buildBoostPad, buildIceBlock, buildKicker, buildStar, bulbGeometry, bulbMaterials, goldMaterial, iceMaterial, propMaterial } from '../world/props';
+import type { CourseDef, ObstacleKind } from './courses';
+import { GRAVITY, type Kicker } from './Player';
+import { Rig } from './Rig';
+
+export type HitType = 'block' | 'low' | 'high';
+
+export interface Obstacle {
+  kind: ObstacleKind;
+  type: HitType;
+  s: number;
+  d: number;
+  halfW: number;
+  halfL: number;
+  height: number;
+  chunk: number;
+  hit: boolean;
+  passed: boolean;
+  /** objets mobiles */
+  obj?: Object3D;
+  rig?: Rig;
+  move?: { from: number; to: number; speed: number; started: boolean; t: number; downhill?: number };
+}
+
+export type PickupKind = 'flake' | 'present' | 'star' | 'boost';
+
+export interface Pickup {
+  kind: PickupKind;
+  s: number;
+  d: number;
+  alt: number;
+  chunk: number;
+  taken: boolean;
+  phase: number;
+}
+
+interface StaticSpec {
+  key: string;
+  type: HitType;
+  halfW: number;
+  halfL: number;
+  height: number;
+  scale: Vector3;
+  yawJitter: number;
+}
+
+const tmpM = new Matrix4();
+const tmpQ = new Quaternion();
+const tmpE = new Euler();
+const tmpV = new Vector3();
+const tmpS = new Vector3();
+
+/**
+ * Génère obstacles, bonus et tremplins tronçon par tronçon, toujours dans l'ordre :
+ * le générateur garde en mémoire le couloir libre précédent pour garantir qu'un chemin existe.
+ */
+export class Spawner {
+  readonly scatter = new Scatter();
+  readonly group = new Group();
+  obstacles: Obstacle[] = [];
+  pickups: Pickup[] = [];
+  kickers: (Kicker & { chunk: number })[] = [];
+  private nextRow = 95;
+  private freeLane = 0;
+  private generated = -1;
+  private r: Rng;
+  private pickupMeshes: Record<PickupKind, InstancedMesh[]>;
+  private specs: Partial<Record<ObstacleKind, StaticSpec[]>> = {};
+  private bannerBulbs: Vector3[] = [];
+  relaxed = false;
+
+  constructor(private track: Track, private def: CourseDef) {
+    this.r = rng(def.seed * 17 + 5);
+    this.group.add(this.scatter.group);
+    const reg = (n: ProtoName) => this.scatter.register(n, assets.proto(n).parts, true);
+    (['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'rocks-large', 'rocks-medium', 'snowman-hat', 'snowman', 'snow-bunker', 'log_large', 'cabin-fence', 'tree_pineTallD_detailed'] as ProtoName[]).forEach(reg);
+    for (let i = 0; i < 3; i++) this.scatter.registerGeometry(`ice${i}`, buildIceBlock(i + def.seed), iceMaterial, true);
+    const banner = buildBanner(LANE_WIDTH * 3 + 1);
+    this.bannerBulbs = banner.bulbs;
+    this.scatter.registerGeometry('banner', banner.frame, propMaterial, true);
+    const bannerSingle = buildBanner(LANE_WIDTH - 0.2);
+    this.scatter.registerGeometry('banner1', bannerSingle.frame, propMaterial, true);
+    bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
+    this.scatter.registerGeometry('kicker', buildKicker(LANE_WIDTH - 0.3, 7, 1.7), propMaterial, true);
+
+    const v = (x: number, y = x, z = x) => new Vector3(x, y, z);
+    this.specs = {
+      tree: [
+        { key: 'tree-snow-a', type: 'block', halfW: 0.95, halfL: 0.8, height: 4, scale: v(2.3), yawJitter: Math.PI },
+        { key: 'tree-snow-b', type: 'block', halfW: 0.95, halfL: 0.8, height: 4, scale: v(2.2), yawJitter: Math.PI },
+        { key: 'tree_pineTallD_detailed', type: 'block', halfW: 0.9, halfL: 0.8, height: 6, scale: v(3.8), yawJitter: Math.PI },
+      ],
+      rock: [
+        { key: 'rocks-large', type: 'block', halfW: 1.15, halfL: 1.0, height: 1.45, scale: v(0.85, 0.9, 0.8), yawJitter: 0.4 },
+        { key: 'rocks-medium', type: 'block', halfW: 1.1, halfL: 0.9, height: 1.25, scale: v(1.3, 1.45, 1.2), yawJitter: 0.4 },
+      ],
+      snowman: [
+        { key: 'snowman-hat', type: 'block', halfW: 0.85, halfL: 0.6, height: 2.6, scale: v(1.9), yawJitter: 0.3 },
+        { key: 'snowman', type: 'block', halfW: 0.85, halfL: 0.6, height: 2.0, scale: v(1.9), yawJitter: 0.3 },
+      ],
+      ice: [0, 1, 2].map((i) => ({ key: `ice${i}`, type: 'block' as const, halfW: 1.0, halfL: 0.9, height: 2.2, scale: v(1.05, 1, 1), yawJitter: Math.PI })),
+      bunker: [{ key: 'snow-bunker', type: 'low', halfW: 1.4, halfL: 0.7, height: 0.65, scale: v(1.45, 1.6, 1.2), yawJitter: 0.1 }],
+      log: [{ key: 'log_large', type: 'low', halfW: 1.4, halfL: 0.45, height: 0.75, scale: v(2.9, 1.7, 1.5), yawJitter: 0 }],
+      fence: [{ key: 'cabin-fence', type: 'low', halfW: 1.4, halfL: 0.25, height: 0.85, scale: v(2.65, 2.1, 2), yawJitter: 0 }],
+    };
+
+    // Bonus : instanciés, animés chaque image (rotation, flottement)
+    const flake = assets.proto('snowflake-a').parts.map((p) => ({ geometry: p.geometry, material: goldMaterial }));
+    const present = assets.proto('present-a-cube').parts;
+    const star = [{ geometry: buildStar(), material: goldMaterial }];
+    const boostMat = new MeshStandardMaterial({ color: 0x0b2a3a, emissive: 0x33d6ff, emissiveIntensity: 1.6, roughness: 0.4 });
+    boostMat.userData.baseIntensity = 1.6;
+    const boost = [{ geometry: buildBoostPad(), material: boostMat }];
+    const mk = (parts: { geometry: Mesh['geometry']; material: Mesh['material'] }[], cap: number) =>
+      parts.map((p) => {
+        const m = new InstancedMesh(p.geometry, p.material, cap);
+        m.instanceMatrix.setUsage(DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.castShadow = false;
+        m.count = 0;
+        this.group.add(m);
+        return m;
+      });
+    this.pickupMeshes = { flake: mk(flake, 220), present: mk(present, 24), star: mk(star, 8), boost: mk(boost, 12) };
+  }
+
+  get boostMaterial() {
+    return this.pickupMeshes.boost[0].material as MeshStandardMaterial;
+  }
+
+  private expectedSpeed(s: number) {
+    const p = clamp(s / this.def.length, 0, 1);
+    return lerp(this.def.speed[0], this.def.speed[1], p) * (this.relaxed ? 0.8 : 1);
+  }
+
+  /** Génère tous les tronçons jusqu'à `chunk` inclus (toujours dans l'ordre). */
+  build(chunk: number) {
+    while (this.generated < chunk) {
+      this.generated++;
+      this.generateChunk(this.generated);
+    }
+  }
+
+  private generateChunk(chunk: number) {
+    const s1 = (chunk + 1) * CHUNK_LENGTH;
+    const end = this.def.length - 45;
+    while (this.nextRow < s1 && this.nextRow < end) {
+      const s = this.nextRow;
+      const p = s / this.def.length;
+      this.row(chunk, s, p);
+      const gap = lerp(this.def.gap[0], this.def.gap[1], p) * (this.relaxed ? 1.35 : 1);
+      this.nextRow += gap * this.r.range(0.85, 1.2);
+    }
+  }
+
+  private pickKind(p: number): ObstacleKind {
+    const entries = Object.entries(this.def.obstacles) as [ObstacleKind, number][];
+    const allowed = entries.filter(([k]) => {
+      if (k === 'banner') return p > 0.1;
+      if (k === 'sled' || k === 'reindeer' || k === 'skier') return p > 0.2;
+      return true;
+    });
+    const total = allowed.reduce((a, [, w]) => a + w, 0);
+    let x = this.r.next() * total;
+    for (const [k, w] of allowed) {
+      x -= w;
+      if (x <= 0) return k;
+    }
+    return allowed[0][0];
+  }
+
+  /** Couloir libre atteignable depuis le précédent (au plus un couloir d'écart). */
+  private nextFree() {
+    const options = [-1, 0, 1].filter((l) => Math.abs(l - this.freeLane) <= 1);
+    this.freeLane = this.r.pick(options);
+    return this.freeLane;
+  }
+
+  private row(chunk: number, s: number, p: number) {
+    const r = this.r;
+    // Tremplin
+    if (p > 0.08 && r.chance(this.def.ramps)) {
+      const lane = this.nextFree();
+      this.addKicker(chunk, s, lane);
+      // les autres couloirs restent ouverts ou reçoivent un obstacle bas
+      for (const l of [-1, 0, 1]) if (l !== lane && r.chance(0.35 + p * 0.3)) this.addStatic(chunk, s + 3, l, r.chance(0.5) ? 'tree' : 'rock');
+      return;
+    }
+    const kind = this.pickKind(p);
+    if (kind === 'sled' || kind === 'reindeer') {
+      this.addCrossing(chunk, s, kind);
+      this.flakeLine(chunk, s - 14, this.freeLane, 4);
+      return;
+    }
+    if (kind === 'skier') {
+      const lane = r.pick([-1, 0, 1].filter((l) => l !== this.freeLane));
+      this.addSkier(chunk, s, lane);
+      this.flakeLine(chunk, s + 6, this.freeLane, 5);
+      return;
+    }
+    const spec = this.specs[kind]?.[0];
+    if (kind === 'banner' || (spec && spec.type === 'low')) {
+      // Barrière sur toute la largeur (saut ou accroupi obligatoire) ou partielle
+      if (r.chance(0.4 + p * 0.2)) {
+        if (kind === 'banner') this.addBanner(chunk, s, null);
+        else for (const l of [-1, 0, 1]) this.addStatic(chunk, s, l, kind);
+        this.flakeArc(chunk, s, kind === 'banner' ? 0.4 : 1.6, this.freeLane);
+      } else {
+        const free = this.nextFree();
+        for (const l of [-1, 0, 1]) if (l !== free) kind === 'banner' ? this.addBanner(chunk, s, l) : this.addStatic(chunk, s, l, kind);
+        this.flakeLine(chunk, s - 6, free, 5);
+      }
+      this.bonus(chunk, s, p);
+      return;
+    }
+    // Obstacles bloquants : 1 ou 2 couloirs
+    const free = this.nextFree();
+    const two = r.chance(0.25 + p * 0.5);
+    const blocked = [-1, 0, 1].filter((l) => l !== free);
+    const lanes = two ? blocked : [r.pick(blocked)];
+    for (const l of lanes) this.addStatic(chunk, s + r.range(-1.5, 1.5), l, kind);
+    this.flakeLine(chunk, s + 4, free, r.int(4, 7));
+    this.bonus(chunk, s, p);
+  }
+
+  private bonus(chunk: number, s: number, p: number) {
+    const r = this.r;
+    const lane = this.freeLane;
+    if (r.chance(0.07)) this.pickups.push({ kind: 'star', s: s + 12, d: lane * LANE_WIDTH, alt: 1.3, chunk, taken: false, phase: r.next() * 6 });
+    else if (r.chance(0.09 + p * 0.05)) this.pickups.push({ kind: 'boost', s: s + 12, d: lane * LANE_WIDTH, alt: 0, chunk, taken: false, phase: 0 });
+    else if (r.chance(0.08)) this.pickups.push({ kind: 'present', s: s + 13, d: lane * LANE_WIDTH, alt: 1.1, chunk, taken: false, phase: r.next() * 6 });
+  }
+
+  private flakeLine(chunk: number, s: number, lane: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      this.pickups.push({ kind: 'flake', s: s + i * 2.6, d: lane * LANE_WIDTH, alt: 1.0, chunk, taken: false, phase: i * 0.4 });
+    }
+  }
+
+  /** Flocons en arc au-dessus d'un saut : récompense le bon timing. */
+  private flakeArc(chunk: number, s: number, peak: number, lane: number) {
+    for (let i = 0; i < 5; i++) {
+      const u = i / 4;
+      this.pickups.push({ kind: 'flake', s: s - 4 + u * 8, d: lane * LANE_WIDTH, alt: 1 + peak * Math.sin(u * Math.PI), chunk, taken: false, phase: i * 0.4 });
+    }
+  }
+
+  private place(key: string, s: number, d: number, yaw: number, scale: Vector3, chunk: number, sink = 0.05) {
+    const p = this.track.toWorld(s, d, tmpV);
+    p.y -= sink;
+    const slope = Math.atan(this.track.base(s + 1) - this.track.base(s - 1)) / 2;
+    tmpQ.setFromEuler(tmpE.set(slope, yaw, 0, 'YXZ'));
+    tmpM.compose(p, tmpQ, scale);
+    this.scatter.add(chunk, key, tmpM);
+    return tmpM;
+  }
+
+  private yawAt(s: number) {
+    return -Math.atan(this.track.dcx(s));
+  }
+
+  private addStatic(chunk: number, s: number, lane: number, kind: ObstacleKind) {
+    const list = this.specs[kind] ?? this.specs.tree!;
+    const spec = this.r.pick(list);
+    const d = lane * LANE_WIDTH + (spec.type === 'block' ? this.r.range(-0.25, 0.25) : 0);
+    this.place(spec.key, s, d, this.yawAt(s) + this.r.range(-spec.yawJitter, spec.yawJitter), spec.scale, chunk);
+    this.obstacles.push({ kind, type: spec.type, s, d, halfW: spec.halfW, halfL: spec.halfL, height: spec.height, chunk, hit: false, passed: false });
+  }
+
+  private addBanner(chunk: number, s: number, lane: number | null) {
+    const d = lane === null ? 0 : lane * LANE_WIDTH;
+    const m = this.place(lane === null ? 'banner' : 'banner1', s, d, this.yawAt(s), new Vector3(1, 1, 1), chunk).clone();
+    if (lane === null) {
+      this.bannerBulbs.forEach((b, i) => {
+        const wp = b.clone().applyMatrix4(m);
+        this.scatter.add(chunk, `bulb${i % 5}`, new Matrix4().makeTranslation(wp.x, wp.y, wp.z));
+      });
+    }
+    this.obstacles.push({
+      kind: 'banner',
+      type: 'high',
+      s,
+      d,
+      halfW: lane === null ? LANE_WIDTH * 1.6 : LANE_WIDTH / 2 - 0.1,
+      halfL: 0.25,
+      height: 1.55,
+      chunk,
+      hit: false,
+      passed: false,
+    });
+  }
+
+  private addKicker(chunk: number, s: number, lane: number) {
+    this.place('kicker', s, lane * LANE_WIDTH, this.yawAt(s), new Vector3(1, 1, 1), chunk, 0.02);
+    this.kickers.push({ s, lane, length: 7, height: 1.7, chunk });
+    // trajectoire approximative : flocons sur l'arc, cadeau au sommet
+    const v = this.expectedSpeed(s);
+    const vy0 = (2 * 1.7 / 7) * v * 0.9 + 4;
+    const T = (2 * vy0) / GRAVITY;
+    for (let i = 1; i <= 6; i++) {
+      const t = (i / 7) * T;
+      const alt = 1.7 + vy0 * t - 0.5 * GRAVITY * t * t + this.def.grade * v * t + 0.9;
+      const kind: PickupKind = i === 3 || i === 4 ? (i === 3 ? 'present' : 'flake') : 'flake';
+      this.pickups.push({ kind, s: s + 7 + v * t, d: lane * LANE_WIDTH, alt, chunk, taken: false, phase: i });
+    }
+  }
+
+  private addCrossing(chunk: number, s: number, kind: 'sled' | 'reindeer') {
+    const obj = new Group();
+    const addProto = (name: ProtoName, pos: Vector3, scale: number, rotY = 0) => {
+      for (const p of assets.proto(name).parts) {
+        const m = new Mesh(p.geometry, p.material);
+        m.castShadow = true;
+        m.position.copy(pos);
+        m.scale.setScalar(scale);
+        m.rotation.y = rotY;
+        obj.add(m);
+      }
+    };
+    if (kind === 'sled') {
+      addProto('sled-long', new Vector3(0, 0, 0), 2.2, Math.PI / 2);
+      addProto('present-a-cube', new Vector3(-0.3, 0.75, 0), 1.1);
+      addProto('present-b-round', new Vector3(0.6, 0.75, 0.1), 1);
+      addProto('reindeer', new Vector3(2.4, 0, 0), 1.9, Math.PI / 2);
+    } else {
+      addProto('reindeer', new Vector3(0, 0, 0), 2.2, Math.PI / 2);
+    }
+    const dir = this.r.chance(0.5) ? 1 : -1;
+    obj.scale.x = dir; // traverse dans un sens ou dans l'autre, tête en avant
+    const ph = this.def.pisteHalf;
+    this.group.add(obj);
+    this.obstacles.push({
+      kind,
+      type: 'block',
+      s,
+      d: -dir * (ph + 4),
+      halfW: kind === 'sled' ? 2.2 : 1.1,
+      halfL: 0.8,
+      height: 1.6,
+      chunk,
+      hit: false,
+      passed: false,
+      obj,
+      move: { from: -dir * (ph + 4), to: dir * (ph + 6), speed: kind === 'sled' ? 7 : 9, started: false, t: 0 },
+    });
+  }
+
+  private addSkier(chunk: number, s: number, lane: number) {
+    const names = ['character-male-b', 'character-female-b'] as const;
+    const rig = new Rig(this.r.pick(names), this.r.chance(0.6) ? 'ski' : 'board', this.r.pick([0x1d5fd1, 0x2e7d32, 0x6a1b9a]));
+    rig.play('idle');
+    this.group.add(rig.root);
+    this.obstacles.push({
+      kind: 'skier',
+      type: 'block',
+      s,
+      d: lane * LANE_WIDTH,
+      halfW: 0.8,
+      halfL: 0.7,
+      height: 1.6,
+      chunk,
+      hit: false,
+      passed: false,
+      rig,
+      obj: rig.root,
+      move: { from: 0, to: 0, speed: 0, started: false, t: 0, downhill: this.expectedSpeed(s) * 0.55 },
+    });
+  }
+
+  release(chunk: number) {
+    this.scatter.removeChunk(chunk);
+    this.obstacles = this.obstacles.filter((o) => {
+      if (o.chunk !== chunk) return true;
+      o.obj?.removeFromParent();
+      o.rig?.dispose();
+      return false;
+    });
+    this.pickups = this.pickups.filter((p) => p.chunk !== chunk);
+    this.kickers = this.kickers.filter((k) => k.chunk !== chunk);
+  }
+
+  commit() {
+    this.scatter.commit();
+  }
+
+  /** Anime obstacles mobiles et bonus visibles. */
+  update(dt: number, time: number, ps: number, pSpeed: number, view: number, reducedMotion: boolean) {
+    for (const o of this.obstacles) {
+      if (!o.move || !o.obj) continue;
+      const m = o.move;
+      if (o.kind === 'skier') {
+        // le skieur descend plus lentement : on le rattrape
+        if (o.s - ps < view) {
+          m.started = true;
+        }
+        if (m.started && !o.hit) o.s += (m.downhill ?? 0) * dt;
+        o.rig?.update(dt, { lean: Math.sin(time * 1.4 + o.s) * 0.5, tuck: 0.3, crouch: 0, air: false, speed: 0.5, spin: 0 }, reducedMotion);
+        const p = this.track.toWorld(o.s, o.d + Math.sin(time * 1.4 + o.s) * 0.35, tmpV);
+        o.obj.position.copy(p);
+        o.obj.rotation.set(Math.atan(this.track.base(o.s + 1) - this.track.base(o.s)), this.yawAt(o.s), 0, 'YXZ');
+        continue;
+      }
+      // traversée : démarre quand le joueur arrive, calée pour croiser la piste au bon moment
+      const dist = o.s - ps;
+      if (!m.started && dist < Math.max(pSpeed, 15) * 2.1) m.started = true;
+      if (m.started && !o.hit) {
+        const dir = Math.sign(m.to - m.from);
+        o.d += dir * m.speed * dt;
+        if ((dir > 0 && o.d > m.to) || (dir < 0 && o.d < m.to)) o.d = m.to;
+      }
+      const p = this.track.toWorld(o.s, o.d, tmpV);
+      o.obj.position.copy(p);
+      o.obj.rotation.y = this.yawAt(o.s);
+      if (!reducedMotion && m.started) o.obj.position.y += Math.abs(Math.sin(time * 10)) * 0.08;
+    }
+
+    // bonus
+    const counts: Record<PickupKind, number> = { flake: 0, present: 0, star: 0, boost: 0 };
+    for (const p of this.pickups) {
+      if (p.taken || p.s < ps - 4 || p.s > ps + view) continue;
+      const meshes = this.pickupMeshes[p.kind];
+      const i = counts[p.kind];
+      if (i >= meshes[0].instanceMatrix.count) continue;
+      const pos = this.track.toWorld(p.s, p.d, tmpV);
+      const bob = reducedMotion ? 0 : Math.sin(time * 3 + p.phase) * 0.12;
+      pos.y += p.alt + (p.kind === 'boost' ? 0.02 : bob);
+      const spin = p.kind === 'boost' ? this.yawAt(p.s) : (reducedMotion ? 0.6 : time * 2.4) + p.phase;
+      const scale = p.kind === 'flake' ? 2.2 : p.kind === 'present' ? 1.7 : p.kind === 'star' ? 1.4 : 1.1;
+      if (p.kind === 'flake') pos.y -= 0.42;
+      if (p.kind === 'present') pos.y -= 0.5;
+      tmpQ.setFromEuler(tmpE.set(0, spin, 0));
+      tmpM.compose(pos, tmpQ, tmpS.setScalar(scale));
+      for (const m of meshes) m.setMatrixAt(i, tmpM);
+      counts[p.kind]++;
+    }
+    for (const k of Object.keys(counts) as PickupKind[]) {
+      for (const m of this.pickupMeshes[k]) {
+        m.count = counts[k];
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+
+  dispose() {
+    for (const o of this.obstacles) {
+      o.obj?.removeFromParent();
+      o.rig?.dispose();
+    }
+    this.obstacles = [];
+    this.pickups = [];
+    this.kickers = [];
+    this.scatter.clear();
+    this.group.clear();
+  }
+}

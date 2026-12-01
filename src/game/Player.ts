@@ -1,0 +1,245 @@
+import { Vector3 } from 'three';
+import type { Track } from '../world/Track';
+import { LANE_WIDTH } from '../world/Track';
+import { clamp, damp, lerp } from '../util/math';
+import { Rig, type Discipline } from './Rig';
+import type { CharacterName } from '../core/Assets';
+
+export const GRAVITY = 30;
+const JUMP_V = 10;
+const CROUCH_TIME = 0.75;
+
+export type PlayerState = 'idle' | 'ride' | 'crash' | 'finish';
+
+export interface Kicker {
+  s: number; // début du tremplin
+  lane: number;
+  length: number;
+  height: number;
+}
+
+export interface PlayerEvents {
+  jump?: () => void;
+  land?: (airTime: number, spin: number) => void;
+  laneChange?: (dir: number) => void;
+  launch?: () => void;
+}
+
+/**
+ * État et physique du joueur, en espace piste :
+ * couloirs discrets mais transitions continues, gravité réelle (les bosses font décoller),
+ * saut, accroupi, chute rapide en l'air, tremplins.
+ */
+export class Player {
+  rig: Rig;
+  state: PlayerState = 'idle';
+  s = 0;
+  speed = 0;
+  lane = 0;
+  d = 0;
+  y = 0;
+  vy = 0;
+  grounded = true;
+  crouchTimer = 0;
+  airTime = 0;
+  spin = 0;
+  spinTarget = 0;
+  wobble = 0;
+  shield = false;
+  boost = 0;
+  private prevGround = 0;
+  private lateralV = 0;
+  private kickers: Kicker[] = [];
+  private onKicker: Kicker | null = null;
+  events: PlayerEvents = {};
+  readonly position = new Vector3();
+  heading = 0;
+  pitch = 0;
+
+  constructor(private track: Track, character: CharacterName, discipline: Discipline, beanie: number | null) {
+    this.rig = new Rig(character, discipline, beanie);
+    this.reset();
+  }
+
+  setTrack(track: Track) {
+    this.track = track;
+  }
+
+  setKickers(k: Kicker[]) {
+    this.kickers = k;
+  }
+
+  reset(s = 0) {
+    this.state = 'idle';
+    this.s = s;
+    this.speed = 0;
+    this.lane = 0;
+    this.d = 0;
+    this.y = this.track.height(s, 0);
+    this.prevGround = this.y;
+    this.vy = 0;
+    this.grounded = true;
+    this.crouchTimer = 0;
+    this.airTime = 0;
+    this.spin = 0;
+    this.spinTarget = 0;
+    this.wobble = 0;
+    this.shield = false;
+    this.boost = 0;
+    this.lateralV = 0;
+    this.onKicker = null;
+    this.rig.play('idle');
+    this.syncTransform(0, false);
+  }
+
+  get crouching() {
+    return this.crouchTimer > 0 && this.grounded;
+  }
+
+  /** Hauteur au-dessus de la neige (pour les collisions). */
+  get altitude() {
+    return this.y - this.groundAt(this.s, this.d);
+  }
+
+  move(dir: -1 | 1) {
+    if (this.state !== 'ride') return;
+    const next = clamp(this.lane + dir, -1, 1);
+    if (next !== this.lane) {
+      this.lane = next;
+      this.events.laneChange?.(dir);
+    }
+  }
+
+  jump() {
+    if (this.state !== 'ride') return;
+    if (this.grounded) {
+      this.vy = Math.max(this.vy, 0) + JUMP_V;
+      this.grounded = false;
+      this.crouchTimer = 0;
+      this.events.jump?.();
+    }
+  }
+
+  crouch() {
+    if (this.state !== 'ride') return;
+    this.crouchTimer = CROUCH_TIME;
+    // en l'air : on plonge vers la neige pour enchaîner plus vite
+    if (!this.grounded) this.vy = Math.min(this.vy, -16);
+  }
+
+  private kickerOffset(s: number, d: number) {
+    for (const k of this.kickers) {
+      if (s < k.s || s > k.s + k.length) continue;
+      if (Math.abs(d - k.lane * LANE_WIDTH) > LANE_WIDTH * 0.55) continue;
+      const u = (s - k.s) / k.length;
+      return { k, h: k.height * u * u };
+    }
+    return null;
+  }
+
+  private groundAt(s: number, d: number) {
+    return this.track.height(s, d) + (this.kickerOffset(s, d)?.h ?? 0);
+  }
+
+  update(dt: number, targetSpeed: number, autopilot: boolean) {
+    if (this.state === 'ride') {
+      if (this.boost > 0) this.boost -= dt;
+      const target = targetSpeed + (this.boost > 0 ? 9 : 0);
+      this.speed += clamp(target - this.speed, -6 * dt, (this.boost > 0 ? 30 : 7) * dt);
+    } else if (this.state === 'finish') {
+      this.speed = Math.max(0, this.speed - 9 * dt);
+    } else if (this.state === 'crash') {
+      this.speed = Math.max(0, this.speed - 30 * dt);
+    }
+    this.s += this.speed * dt;
+    this.wobble = Math.max(0, this.wobble - dt);
+    this.crouchTimer = Math.max(0, this.crouchTimer - dt);
+
+    // Changement de couloir : ressort critique, ~0,2 s
+    const targetD = this.lane * LANE_WIDTH;
+    const prevD = this.d;
+    this.d = damp(this.d, targetD, this.state === 'crash' ? 3 : 13, dt);
+    this.lateralV = (this.d - prevD) / Math.max(dt, 1e-4);
+
+    // Verticale : gravité, sol, tremplins
+    const kick = this.kickerOffset(this.s, this.d);
+    const ground = this.track.height(this.s, this.d) + (kick?.h ?? 0);
+    const groundV = (ground - this.prevGround) / Math.max(dt, 1e-4);
+    this.prevGround = ground;
+    if (this.grounded) {
+      this.y = ground;
+      this.vy = groundV;
+      if (kick) this.onKicker = kick.k;
+      else if (this.onKicker) {
+        // fin du tremplin : envol
+        const k = this.onKicker;
+        this.onKicker = null;
+        this.vy = groundV + (2 * k.height / k.length) * this.speed * 0.9 + 4;
+        this.grounded = false;
+        this.spinTarget = autopilot || this.state !== 'ride' ? 0 : Math.PI * 2;
+        this.events.launch?.();
+      } else {
+        // crête : si le sol plonge plus vite que la gravité ne le permet, on décolle
+        const nextGround = this.track.height(this.s + this.speed * dt, this.d);
+        const nextV = (nextGround - ground) / Math.max(dt, 1e-4);
+        if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) this.grounded = false;
+      }
+    }
+    if (!this.grounded) {
+      this.airTime += dt;
+      this.vy -= GRAVITY * dt;
+      this.y += this.vy * dt;
+      if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * 9);
+      if (this.y <= ground) {
+        const air = this.airTime;
+        const spin = this.spin;
+        this.y = ground;
+        this.vy = groundV;
+        this.grounded = true;
+        this.airTime = 0;
+        this.spin = 0;
+        this.spinTarget = 0;
+        if (air > 0.25) this.events.land?.(air, spin);
+      }
+    }
+    this.syncTransform(dt, autopilot);
+  }
+
+  private syncTransform(dt: number, _autopilot: boolean) {
+    const t = this.track;
+    const s = this.s;
+    this.position.set(t.cx(s) + this.d, this.y, -s);
+    const headingTarget = -Math.atan(t.dcx(s)) - clamp(this.lateralV * 0.035, -0.35, 0.35);
+    const slope = (t.base(s + 1.5) - t.base(s - 1.5)) / 3;
+    const pitchTarget = this.grounded ? Math.atan(slope) : lerp(this.pitch, Math.atan(this.vy / Math.max(this.speed, 1)) * 0.4, 0.5);
+    this.heading = dt ? damp(this.heading, headingTarget, 10, dt) : headingTarget;
+    this.pitch = dt ? damp(this.pitch, pitchTarget, 8, dt) : pitchTarget;
+    const r = this.rig.root;
+    r.position.copy(this.position);
+    r.rotation.set(this.pitch, this.heading, 0, 'YXZ');
+  }
+
+  animate(dt: number, reducedMotion: boolean, maxSpeed: number) {
+    const lean = this.state === 'ride' ? clamp(-this.lateralV / 14, -1, 1) : 0;
+    this.rig.update(
+      dt,
+      {
+        lean,
+        tuck: this.state === 'ride' ? clamp((this.speed - 18) / Math.max(maxSpeed - 18, 1), 0, 1) * 0.7 : 0,
+        crouch: this.crouchTimer > 0 ? 1 : this.grounded ? 0 : 0.35,
+        air: !this.grounded,
+        speed: clamp(this.speed / Math.max(maxSpeed, 1), 0, 1),
+        spin: this.spin,
+      },
+      reducedMotion,
+    );
+    // vacillement après un choc
+    if (this.wobble > 0 && this.state === 'ride') {
+      this.rig.body.rotation.z += Math.sin(this.wobble * 18) * 0.18 * Math.min(1, this.wobble);
+    }
+  }
+
+  get lateralVelocity() {
+    return this.lateralV;
+  }
+}

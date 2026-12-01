@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Snow Run — a 3D Christmas downhill</title>
+    <meta name="description" content="Snow Run: ski or snowboard down three Christmas runs in 3D, right in your browser. Built with Three.js." />
+    <meta name="theme-color" content="#0b1530" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Snow Run — a 3D Christmas downhill" />
+    <meta property="og:description" content="Ski or snowboard down three Christmas runs in your browser. Built with Three.js." />
+    <meta property="og:image" content="https://hnnicolas.github.io/snow-run/og-image.jpg" />
+    <meta property="og:url" content="https://hnnicolas.github.io/snow-run/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1530'/%3E%3Cg stroke='%23ffd35a' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M32 10v44M13 21l38 22M13 43l38-22'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="scene" role="img" data-i18n-label="canvas.label"></canvas>
+
+    <div id="ui">
+      <!-- Chargement : progression réelle des fichiers -->
+      <section id="screen-loading" class="screen is-active" aria-labelledby="loading-logo">
+        <p id="loading-logo" class="logo logo--small">Snow <span>Run</span></p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="loading" id="loading-bar">
+          <div class="progress__fill"></div>
+        </div>
+                <noscript><p>JavaScript and WebGL required.</p></noscript>
+      </section>
+
+      <!-- Erreur WebGL -->
+      <section id="screen-error" class="screen" aria-labelledby="error-title" hidden>
+        <div class="sheet">
+          <h1 id="error-title" class="logo logo--small">Snow <span>Run</span></h1>
+          <p id="error-text">WebGL is not available on this device.</p>
+        </div>
+      </section>
+
+      <header class="topbar" id="topbar" hidden>
+        <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" data-i18n-label="settings.music">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-settings" data-i18n-label="settings">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-.1-1.4 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.4-1.4L15.3 3h-3.9l-.4 2.5a8 8 0 0 0-2.4 1.4l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.8l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.4 1.4l.4 2.5h3.9l.4-2.5a8 8 0 0 0 2.4-1.4l2.4.9 2-3.4z" /></svg>
+        </button>
+      </header>
+
+      <main id="main">
+        <!-- Accueil -->
+        <section id="screen-home" class="screen" aria-labelledby="home-title">
+          <div class="home">
+            <h1 id="home-title" class="logo">Snow <span>Run</span></h1>
+            <button type="button" class="btn btn--primary btn--play" id="btn-play">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+              <span data-i18n="play">Play</span>
+            </button>
+          </div>
+          <button type="button" class="link-btn credits-link" id="btn-credits" data-i18n="credits">Credits</button>
+        </section>
+
+        <!-- Choix de la glisse -->
+        <section id="screen-rider" class="screen" aria-labelledby="rider-title">
+          <div class="sheet sheet--bottom">
+            <h2 id="rider-title" data-i18n="rider.title">Ride</h2>
+            <fieldset class="choices choices--2">
+              <legend class="sr-only" data-i18n="rider.title">Ride</legend>
+              <label class="choice">
+                <input type="radio" name="rider" value="ski" checked />
+                <span class="choice__art" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><path d="M12 48 48 12M20 54 54 20" stroke-width="5" stroke-linecap="round" /><path d="M14 30l18 18M26 18l18 18" stroke-width="2.5" stroke-linecap="round" opacity=".7" /></svg>
+                </span>
+                <span class="choice__name" data-i18n="rider.ski">Ski</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="rider" value="board" />
+                <span class="choice__art" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="25" width="52" height="14" rx="7" transform="rotate(-30 32 32)" /></svg>
+                </span>
+                <span class="choice__name" data-i18n="rider.board">Snowboard</span>
+              </label>
+            </fieldset>
+            <div class="actions">
+              <button type="button" class="btn" data-nav="home" data-i18n="back">Back</button>
+              <button type="button" class="btn btn--primary" data-nav="course" data-i18n="next">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Choix de la descente -->
+        <section id="screen-course" class="screen" aria-labelledby="course-title">
+          <div class="sheet sheet--wide sheet--bottom">
+            <h2 id="course-title" data-i18n="course.title">Run</h2>
+            <fieldset class="choices choices--3" id="course-choices">
+              <legend class="sr-only" data-i18n="course.title">Run</legend>
+            </fieldset>
+            <div class="actions">
+              <button type="button" class="btn" data-nav="rider" data-i18n="back">Back</button>
+              <button type="button" class="btn btn--primary" id="btn-start" data-i18n="start">Go</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interface de jeu -->
+        <section id="hud" class="hud" aria-labelledby="hud-title" hidden>
+          <h2 id="hud-title" class="sr-only">Snow Run</h2>
+          <div class="hud__top">
+            <div class="hud__stats">
+              <p class="stat"><span class="sr-only" data-i18n="hud.score">Score</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.5 5.8 21.2l1.6-7L2 9.5l7.1-.6z" /></svg><output id="hud-score">0</output></p>
+              <p class="stat"><span class="sr-only" data-i18n="hud.flakes">Flakes</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" /></svg><output id="hud-flakes">0</output></p>
+              <p class="stat stat--muted"><span class="sr-only" data-i18n="hud.distance">Distance</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z" /></svg><output id="hud-distance">0 m</output></p>
+            </div>
+            <div class="hud__right">
+              <p class="shield-badge" id="hud-shield" hidden>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" /></svg>
+                <span class="sr-only" data-i18n="hud.shield"></span>
+              </p>
+              <button type="button" class="icon-btn" id="btn-pause" data-i18n-label="hud.pause">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="progress progress--run" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="hud.progress" id="hud-progress">
+            <div class="progress__fill"></div>
+          </div>
+          <div class="touch" id="touch">
+            <button type="button" class="touch__btn" data-action="left" data-i18n-label="touch.left"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg></button>
+            <button type="button" class="touch__btn" data-action="crouch" data-i18n-label="touch.crouch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9l8 8 8-8" /></svg></button>
+            <button type="button" class="touch__btn" data-action="jump" data-i18n-label="touch.jump"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 15l8-8 8 8" /></svg></button>
+            <button type="button" class="touch__btn" data-action="right" data-i18n-label="touch.right"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg></button>
+          </div>
+        </section>
+
+        <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
+        <div id="toasts" class="toasts" aria-hidden="true"></div>
+      </main>
+
+      <!-- Pause -->
+      <dialog id="dlg-pause" aria-labelledby="pause-title">
+        <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
+        <div class="stack">
+          <button type="button" class="btn btn--primary" id="btn-resume" data-i18n="resume" autofocus>Resume</button>
+          <button type="button" class="btn" id="btn-restart" data-i18n="restart">Restart</button>
+          <button type="button" class="btn" id="btn-pause-settings" data-i18n="settings">Settings</button>
+          <button type="button" class="btn" id="btn-quit" data-i18n="menu">Menu</button>
+        </div>
+      </dialog>
+
+      <!-- Résultats -->
+      <dialog id="dlg-results" aria-labelledby="results-title">
+        <div class="results__medal" id="results-medal" aria-hidden="true"></div>
+        <h2 id="results-title"></h2>
+        <p class="results__medal-label" id="results-medal-label"></p>
+        <p class="results__best" id="results-best" hidden data-i18n="results.newBest"></p>
+        <dl class="results__stats" id="results-stats"></dl>
+        <div class="stack">
+          <button type="button" class="btn btn--primary" id="btn-retry" data-i18n="results.retry" autofocus>Again</button>
+          <button type="button" class="btn" id="btn-other" data-i18n="results.other">Runs</button>
+          <button type="button" class="btn" id="btn-results-menu" data-i18n="menu">Menu</button>
+        </div>
+      </dialog>
+
+      <!-- Réglages -->
+      <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">
+        <form method="dialog" id="settings-form">
+          <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
+          <fieldset>
+            <legend data-i18n="settings.audio">Sound</legend>
+            <label class="switch"><input type="checkbox" name="music" /><span data-i18n="settings.music">Music</span></label>
+            <label class="switch"><input type="checkbox" name="sfx" /><span data-i18n="settings.sfx">Effects</span></label>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="settings.display">Display</legend>
+            <label class="field"><span data-i18n="settings.quality"></span>
+              <select name="quality">
+                <option value="auto" data-i18n="settings.quality.auto"></option>
+                <option value="low" data-i18n="settings.quality.low"></option>
+                <option value="medium" data-i18n="settings.quality.medium"></option>
+                <option value="high" data-i18n="settings.quality.high"></option>
+              </select>
+            </label>
+            <label class="field"><span data-i18n="settings.ambiance"></span>
+              <select name="ambiance">
+                <option value="auto" data-i18n="settings.ambiance.auto"></option>
+                <option value="day" data-i18n="settings.ambiance.day"></option>
+                <option value="sunset" data-i18n="settings.ambiance.sunset"></option>
+                <option value="night" data-i18n="settings.ambiance.night"></option>
+              </select>
+            </label>
+            <label class="field"><span data-i18n="settings.touch"></span>
+              <select name="touchButtons">
+                <option value="auto" data-i18n="settings.touch.auto"></option>
+                <option value="on" data-i18n="settings.touch.on"></option>
+                <option value="off" data-i18n="settings.touch.off"></option>
+              </select>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="settings.comfort">Comfort</legend>
+            <label class="switch"><input type="checkbox" name="reducedMotion" /><span data-i18n="settings.reducedMotion"></span></label>
+            <label class="switch"><input type="checkbox" name="softLights" /><span data-i18n="settings.softLights"></span></label>
+            <label class="switch"><input type="checkbox" name="relaxed" /><span data-i18n="settings.relaxed"></span></label>
+          </fieldset>
+          <div class="actions">
+            <button class="btn btn--primary" value="close" data-i18n="close">Close</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- Crédits -->
+      <dialog id="dlg-credits" aria-labelledby="credits-title" class="dialog--wide">
+        <h2 id="credits-title" data-i18n="credits.title">Credits</h2>
+                <ul class="credits">
+          <li><a href="https://kenney.nl/assets/holiday-kit" target="_blank" rel="noopener">Holiday Kit</a> — Kenney — CC0</li>
+          <li><a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noopener">Nature Kit</a> — Kenney — CC0</li>
+          <li><a href="https://kenney.nl/assets/mini-characters-1" target="_blank" rel="noopener">Mini Characters</a> — Kenney — CC0</li>
+          <li><a href="https://polyhaven.com/a/snow_02" target="_blank" rel="noopener">Snow 02</a> — Rob Tuytel, Poly Haven — CC0</li>
+          <li><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> — MIT</li>
+        </ul>
+        <p>Everything else is original.</p>
+        <form method="dialog" class="actions"><button class="btn btn--primary" data-i18n="close">Close</button></form>
+      </dialog>
+
+      <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

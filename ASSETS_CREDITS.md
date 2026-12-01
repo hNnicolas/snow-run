@@ -1,0 +1,17 @@
+# Assets credits
+
+All third-party assets are **CC0 (public domain)**: no attribution required, commercial use and redistribution allowed. Credited anyway.
+
+| Asset | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Holiday Kit 2.0 | Kenney | https://kenney.nl/assets/holiday-kit | CC0 | Snowy trees, rocks, snowmen, presents, lanterns, sleds, reindeer, golden flakes |
+| Nature Kit | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Pine trees, rocks, cliffs, logs |
+| Mini Characters 1 | Kenney | https://kenney.nl/assets/mini-characters-1 | CC0 | Rigged + animated riders (glTF animations: idle, jump, die, emote…) |
+| Snow 02 (normal map, resized to 512 px) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow micro-relief |
+| Three.js | three.js authors | https://threejs.org | MIT | Rendering |
+
+License files are copied next to the models in `public/assets/models/*/`.
+
+## Original work (this project)
+
+Chalets, chairlift, bridges, tunnels, kickers, banners, ice blocks, skis, snowboard, poles, beanie, goggles, terrain, sky, mountains, snow particles, all music and sound effects (synthesized live with the Web Audio API).
