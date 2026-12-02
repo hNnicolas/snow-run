@@ -24,6 +24,7 @@ const en = {
   'diff.1': 'Easy',
   'diff.2': 'Medium',
   'diff.3': 'Hard',
+  'diff.4': 'Expert',
   best: 'Best',
   'hud.score': 'Score',
   'hud.distance': 'Distance',

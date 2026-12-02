@@ -1,5 +1,9 @@
 import type { AmbianceId } from "../world/ambiances";
 
+/** Code couleur des pistes : verte, bleue, rouge, noire (expert, réservée au hors-piste). */
+export type Difficulty = 1 | 2 | 3 | 4;
+export const PISTE_COLOR: Record<Difficulty, number> = { 1: 0x1f9d55, 2: 0x1d5fd1, 3: 0xd8262f, 4: 0x16171b };
+
 export type CourseId = "village" | "forest" | "arctic" | "endless" | "japan";
 
 export type ObstacleKind =
@@ -19,7 +23,7 @@ export type ObstacleKind =
 
 export interface CourseDef {
   id: CourseId;
-  difficulty: 1 | 2 | 3;
+  difficulty: Difficulty;
   ambiance: AmbianceId;
   length: number;
   speed: [number, number];

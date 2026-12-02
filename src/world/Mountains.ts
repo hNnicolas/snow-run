@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector2, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import type { Ambiance } from './ambiances';
 import { createNoise2D, ridged } from '../util/noise';
 import { smoothstep } from '../util/math';
@@ -13,7 +13,15 @@ interface Ring {
 export class Mountains {
   readonly group = new Group();
   private rings: Ring[] = [];
-  private fuji: { holder: Group; tint: { value: Color }; top: { value: number }; bottom: { value: number }; rise: number } | null = null;
+  private fuji: {
+    holder: Group;
+    tint: { value: Color };
+    haze: { value: Color };
+    center: { value: Vector2 };
+    top: { value: number };
+    bottom: { value: number };
+    rise: number;
+  } | null = null;
 
   constructor(seed: number, scale = 1) {
     const noise = createNoise2D(seed);
@@ -91,6 +99,10 @@ export class Mountains {
     const kh = span / Math.max(size.x, size.z);
     const kv = height / (peak.y - box.min.y);
     const tint = { value: new Color(1, 1, 1) };
+    const haze = { value: new Color(1, 1, 1) };
+    const center = { value: new Vector2() };
+    // Le modèle repose sur une dalle de terrain carrée : pied arrondi et noyé dans la brume de l'horizon.
+    const radius = span * 0.42;
     const top = { value: peak.y };
     const bottom = { value: box.min.y };
     root.traverse((o) => {
@@ -103,18 +115,25 @@ export class Mountains {
         shader.uniforms.uTint = tint;
         shader.uniforms.uTop = top;
         shader.uniforms.uBottom = bottom;
+        shader.uniforms.uHaze = haze;
+        shader.uniforms.uCenter = center;
+        shader.uniforms.uRadius = { value: radius };
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying float vH;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = (modelMatrix * vec4(position, 1.0)).y;');
+          .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform float uTop;\nuniform float uBottom;\nvarying float vH;')
+          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform vec3 uHaze;\nuniform vec2 uCenter;\nuniform float uRadius;\nuniform float uTop;\nuniform float uBottom;\nvarying vec3 vWorld;')
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-            float h01 = clamp((vH - uBottom) / (uTop - uBottom), 0.0, 1.0);
+            float r01 = length(vWorld.xz - uCenter) / uRadius;
+            if (r01 > 1.0) discard;
+            float h01 = clamp((vWorld.y - uBottom) / (uTop - uBottom), 0.0, 1.0);
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
             float cover = 0.45 + 0.55 * smoothstep(0.32, 0.62, h01);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;`,
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;
+            float foot = max(1.0 - smoothstep(0.04, 0.3, h01), smoothstep(0.6, 1.0, r01));
+            diffuseColor.rgb = mix(diffuseColor.rgb, uHaze, foot);`,
           );
       };
       mat.customProgramCacheKey = () => 'fuji-snow';
@@ -131,12 +150,15 @@ export class Mountains {
     // Hauteur monde du pied et du sommet, recalées à chaque image (les crêtes suivent la caméra).
     top.value = (peak.y - box.min.y) * kv;
     this.group.add(holder);
-    this.fuji = { holder, tint, top, bottom, rise: top.value };
+    this.fuji = { holder, tint, haze, center, top, bottom, rise: top.value };
   }
 
   apply(a: Ambiance) {
     // Teinte du Fuji : lumière du soleil et brume de l'ambiance.
-    if (this.fuji) this.fuji.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
+    if (this.fuji) {
+      this.fuji.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
+      this.fuji.haze.value.copy(a.fog);
+    }
     const rock = new Color(0x4a5466);
     const snow = new Color(0xffffff);
     const lit = new Color();
@@ -186,6 +208,7 @@ export class Mountains {
     if (this.fuji) {
       this.fuji.bottom.value = this.group.position.y + this.fuji.holder.position.y;
       this.fuji.top.value = this.fuji.bottom.value + this.fuji.rise;
+      this.fuji.center.value.set(camPos.x + this.fuji.holder.position.x, camPos.z + this.fuji.holder.position.z);
     }
   }
 }

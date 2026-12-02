@@ -1,6 +1,6 @@
 import { CircleGeometry, Color, Matrix4, MeshStandardMaterial, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
-import type { CourseDef } from '../game/courses';
+import { PISTE_COLOR, type CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
 
@@ -217,7 +217,7 @@ export class Scenery {
     }
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new SphereGeometry(0.16, 8, 6), lampMaterial);
-    const poleColor = def.difficulty === 1 ? 0x1f9d55 : def.difficulty === 2 ? 0x1d5fd1 : 0xff7a1a;
+    const poleColor = PISTE_COLOR[def.difficulty];
     this.scatter.register('pole', pisteFlag(poleColor), true);
     this.scatter.registerGeometry('net', buildSafetyNet(12), propMaterial);
     // Panneau de bois sur rochers (ForevereQ) et lampadaire enneigé (stefanorivera), importés.

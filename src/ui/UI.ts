@@ -3,7 +3,7 @@ import { TryOn } from './TryOn';
 import type { Action } from '../core/Input';
 import type { Rig } from '../game/Rig';
 import { isIOS, isStandalone } from '../core/MobileLock';
-import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
+import { COURSES, COURSE_ORDER, PISTE_COLOR, type CourseId, type Difficulty } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
 import { applyI18n, fmt, getLang, t, type Key } from './i18n';
 import { booklet, LEVELS, WORD, type Level, type Mission } from '../game/Booklet';
@@ -43,10 +43,14 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** Vignette de piste : vraie capture du jeu (640 × 256, ~25 Ko). */
 const previewUrl = (id: CourseId) => `${import.meta.env.BASE_URL}assets/previews/${id}.jpg`;
 
-function difficultySvg(level: 1 | 2 | 3) {
-  if (level === 1) return '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#1f9d55" stroke="#fff" stroke-width="2"/></svg>';
-  if (level === 2) return '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" fill="#1d5fd1" stroke="#fff" stroke-width="2"/></svg>';
-  return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 19 10 10 19 1 10z" fill="#111" stroke="#fff" stroke-width="2"/></svg>';
+function difficultySvg(level: Difficulty) {
+  const fill = `#${PISTE_COLOR[level].toString(16).padStart(6, '0')}`;
+  const shape =
+    level === 1 ? '<circle cx="10" cy="10" r="8"/>'
+    : level === 2 ? '<rect x="3" y="3" width="14" height="14"/>'
+    : level === 3 ? '<path d="M10 1 19 10 10 19 1 10z"/>'
+    : '<path d="M6 3 11 10 6 17 1 10zM14 3 19 10 14 17 9 10z"/>';
+  return `<svg viewBox="0 0 20 20" aria-hidden="true"><g fill="${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${shape}</g></svg>`;
 }
 
 const MEDALS = {

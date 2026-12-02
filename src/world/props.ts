@@ -275,28 +275,6 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return t;
 }
 
-export function drawDifficulty(ctx: CanvasRenderingContext2D, level: 1 | 2 | 3, x: number, y: number, r: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = level === 1 ? '#1f9d55' : level === 2 ? '#1d5fd1' : '#111';
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = r * 0.14;
-  ctx.beginPath();
-  if (level === 1) ctx.arc(0, 0, r, 0, Math.PI * 2);
-  else if (level === 2) ctx.rect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7);
-  else {
-    ctx.moveTo(0, -r * 1.1);
-    ctx.lineTo(r * 1.1, 0);
-    ctx.lineTo(0, r * 1.1);
-    ctx.lineTo(-r * 1.1, 0);
-    ctx.closePath();
-  }
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
-
 /** Banderole de départ / d'arrivée en arche. */
 /** Arche de départ / d'arrivée : cadre importé (gonflable) si fourni, banderole de texte dessous. */
 export function buildArch(label: string, width: number, accent: string, frameParts?: ProtoPart[]) {
