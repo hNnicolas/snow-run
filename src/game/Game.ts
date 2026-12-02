@@ -1,6 +1,7 @@
 import { MobileLock } from '../core/MobileLock';
 import { biomeAt } from '../world/Scenery';
 import { Color, Group, Mesh, Vector3 } from 'three';
+import { gearItem, type GearItem, type Slot } from './Gear';
 import { assets, type ProtoName } from '../core/Assets';
 import { store } from '../core/Store';
 import { curveTree } from '../world/CurvedWorld';
@@ -26,7 +27,7 @@ import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
 import { COURSES, courseProgress, type CourseId } from './courses';
 import { FLY_HEIGHT, Player } from './Player';
-import type { Discipline } from './Rig';
+import { Rig, type Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
 
 type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 'crashed' | 'finished';
@@ -42,6 +43,17 @@ const WORD_GEMS = 3;
 const RESCUE_TIME = 3;
 const SAVE_COSTS = [1, 2];
 const PLAYER_HALF_L = 0.55;
+
+const TUTORIAL_KEY = 'snow-run:tutorial:v1';
+
+/** Vrai si les pictogrammes de prise en main ont déjà été montrés ; les marque comme vus. */
+function tutorialSeen() {
+  try {
+    if (localStorage.getItem(TUTORIAL_KEY)) return true;
+    localStorage.setItem(TUTORIAL_KEY, '1');
+  } catch {}
+  return false;
+}
 
 export class Game {
   private world: World;
@@ -144,6 +156,13 @@ export class Game {
       },
       settingsChange: (k, v) => settings.set(k, v),
       headstart: () => this.useHeadstart(),
+      action: (a) => this.input.enabled && this.input.emit(a),
+      claimStreak: () => {
+        const r = profile.claimStreak();
+        if (r) audio.star();
+        return r;
+      },
+      dress: (id) => this.dressRig(id),
       buy: (id) => {
         const ok = profile.buyGear(id);
         if (ok) {
@@ -293,24 +312,37 @@ export class Game {
     this.updateBloom();
   }
 
-  private spawnPlayer() {
-    const prev = this.player;
+  /** Rider choisi et équipement porté ; `tried` remplace l'article de son emplacement. */
+  private outfit(discipline: Discipline, tried?: GearItem) {
     const def = riderDef(profile.rider);
     const loaded = def.kenney ? null : assets.rider(def.id);
     const model = def.kenney ?? (loaded ? { asset: loaded, profile: GOBKIT } : 'character-male-g');
+    const worn = (slot: Slot) => (tried?.slot === slot ? tried : profile.equipped(slot));
+    const suit = worn('suit');
+    const hat = worn('beanie');
+    return {
+      model,
+      beanie: hat.color ?? def.beanie,
+      gear: worn(discipline === 'ski' ? 'skis' : 'board').color,
+      outfit: { board: worn('board'), goggles: worn('goggles'), suit: suit.price > 0 ? suit : null, hat, skis: worn('skis') },
+    };
+  }
+
+  private dressRig(id: string) {
+    const item = gearItem(id);
+    const discipline: Discipline = item?.slot === 'skis' ? 'ski' : item?.slot === 'board' ? 'board' : this.discipline;
+    const o = this.outfit(discipline, item);
+    return new Rig(o.model, discipline, o.beanie, true, o.gear, o.outfit);
+  }
+
+  private spawnPlayer() {
+    const prev = this.player;
     if (prev) {
       prev.rig.dispose();
       this.trail.mesh.removeFromParent();
     }
-    const suit = profile.equipped('suit');
-    const gear = profile.equipped(this.discipline === 'ski' ? 'skis' : 'board');
-    this.player = new Player(this.world.track, model, this.discipline, profile.equipped('beanie').color ?? def.beanie, gear.color, {
-      board: profile.equipped('board'),
-      goggles: profile.equipped('goggles'),
-      suit: suit.price > 0 ? suit : null,
-      hat: profile.equipped('beanie'),
-      skis: profile.equipped('skis'),
-    });
+    const o = this.outfit(this.discipline);
+    this.player = new Player(this.world.track, o.model, this.discipline, o.beanie, o.gear, o.outfit);
     this.bonus = profile.bonus(this.discipline);
     this.player.agility = 1 + this.bonus.agility;
     this.world.clarity = this.bonus.clarity;
@@ -438,6 +470,7 @@ export class Game {
     this.fw.clear();
     this.camera.mode = 'countdown';
     this.camera.snap();
+    if (!tutorialSeen()) this.ui.tutorial(7000);
     this.input.enabled = false;
     this.world.randomizeWeather();
     this.world.applyWeather(0);

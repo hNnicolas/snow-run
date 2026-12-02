@@ -23,7 +23,6 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Pagoda | Poly by Google | https://poly.pizza/m/1zS7ucaAd4J | CC-BY 3.0 | Japan Powder map |
 | Pagoda | Poly by Google | https://poly.pizza/m/d1M5ncMBUDi | CC-BY 3.0 | Japan Powder map |
 | Bamboo | Poly by Google | https://poly.pizza/m/auVD_m-ugF0 | CC-BY 3.0 | Japan Powder map |
-| Bamboo | Zsky | https://poly.pizza/m/mKh1dBFt9p | CC-BY 3.0 | Japan Powder map |
 | Vending Machine | Don Carson | https://poly.pizza/m/0CX6wj64Swu | CC-BY 3.0 | Japan Powder map |
 | JapaneseWhiteFox | Aimi Sekiguchi | https://poly.pizza/m/6GBcyh7RSuB | CC-BY 3.0 | Japan Powder map |
 | Music tracks (Ski Show, Snowboard Show, Speed Racing, Motivation by alexzavesa, Kawaii Japan) | supplied by the project owner | — | per source | One track per map, re-encoded at 96 kbps |
@@ -58,6 +57,7 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Cartoon Boots | vesty | https://sketchfab.com/3d-models/cartoon-boots-8bad3901edc7486b90f36bb185d1b830 | CC-BY 4.0 | Spring boots power-up |
 | Skate Kicker | bralunit | https://sketchfab.com/3d-models/skate-kicker-game-ready-4k-53914bea4d7e4798a4535d3e445274a5 | CC-BY 4.0 | Kickers (bent to the jump curve) |
 | Low Poly Red Flag - Wooden Pole Banner | marishka1611 | https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be | CC-BY 4.0 | Piste marker flags (tinted by difficulty) |
+| Road Safety Pole – Low Poly Traffic Delineator | KenVeel | https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454 | CC-BY 4.0 | Hazard markers before low obstacles at high speed |
 | Low-Poly Gold Coin | BillieBones | https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9 | CC-BY 4.0 | Double-points coin (engraving texture removed) |
 | Arch Sports Arco | One Up Game Assets | https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917 | CC-BY 4.0 | Start, finish and zone arches (advertising texture removed, recoloured) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |

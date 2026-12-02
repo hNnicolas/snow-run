@@ -16,6 +16,8 @@ export interface GearItem {
   accent?: number;
   /** Exclusivité du calendrier de l'Avent : ne s'achète pas. */
   advent?: boolean;
+  /** Exclusivité de décembre : en vente seulement du 1er au 31 décembre. */
+  december?: boolean;
   /** Modèle glTF de pack-gear.glb (sinon le modèle par défaut de l'emplacement). */
   model?: string;
   /** Recoloration par nom de matériau du modèle. */
@@ -69,10 +71,12 @@ export const GEAR: GearItem[] = [
   { id: 'goggles-retro', slot: 'goggles', rarity: 'epic', price: 3200, currency: 'flakes', color: 0xcc2008, model: 'glasses-round', bonus: { clarity: 0.45, score: 0.03 } },
   { id: 'goggles-pixel', slot: 'goggles', rarity: 'legendary', price: 35, currency: 'gems', color: 0x111111, model: 'glasses-pixel', bonus: { clarity: 0.6, score: 0.06 } },
 
-  { id: 'beanie-santa', slot: 'beanie', rarity: 'rare', price: 800, currency: 'flakes', color: 0xc62828, model: 'hat-santa', bonus: { score: 0.03 } },
+  { id: 'beanie-santa', slot: 'beanie', rarity: 'rare', price: 800, currency: 'flakes', color: 0xc62828, model: 'hat-santa', bonus: { score: 0.03 }, december: true },
   { id: 'beanie-frog', slot: 'beanie', rarity: 'epic', price: 1800, currency: 'flakes', color: 0x78cc36, model: 'hat-frog', bonus: { score: 0.05 } },
   { id: 'beanie-cat', slot: 'beanie', rarity: 'epic', price: 1800, currency: 'flakes', color: 0x9a9a9a, model: 'hat-cat', bonus: { score: 0.05 } },
   { id: 'beanie-tiger', slot: 'beanie', rarity: 'legendary', price: 30, currency: 'gems', color: 0xff8a1a, model: 'hat-cat', tint: { Beanie_White: 0xff8a1a, Pink: 0x111111 }, bonus: { score: 0.08 } },
+
+  { id: 'suit-sweater', slot: 'suit', rarity: 'epic', price: 2500, currency: 'flakes', color: 0xb3202a, accent: 0x1f7a3a, bonus: { flakes: 0.15, score: 0.03 }, december: true },
 
   { id: 'skis-candy', slot: 'skis', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xf4f6fa, accent: 0xd8282f, bonus: { agility: 0.25, score: 0.1 }, advent: true },
   { id: 'board-gingerbread', slot: 'board', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xa0612e, accent: 0xf4f6fa, bonus: { tricks: 0.5, score: 0.1 }, advent: true },
@@ -83,4 +87,8 @@ export const SLOTS: Slot[] = ['skis', 'board', 'suit', 'goggles', 'beanie'];
 export const RARITY_COLOR: Record<Rarity, string> = { common: '#9fb3cc', rare: '#4ab6ff', epic: '#c27dff', legendary: '#ffcf4d' };
 
 export const gearItem = (id: string) => GEAR.find((g) => g.id === id);
+/** Mois de décembre : exclusivités en vente. */
+export const isDecember = () => new Date().getMonth() === 11;
+export const onSale = (g: GearItem) => !g.advent && (!g.december || isDecember());
+
 export const defaultGear = (slot: Slot) => GEAR.find((g) => g.slot === slot && g.price === 0 && !g.advent)!;

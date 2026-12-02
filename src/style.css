@@ -983,3 +983,144 @@ dialog.advent { width: min(96vw, 620px); }
 .install__steps svg { width: 32px; height: 32px; color: var(--gold); flex: none; }
 
 body.is-busy, body.is-busy * { cursor: progress !important; }
+
+/* Badge boutique */
+#btn-shop { position: relative; }
+.shop__icon--flakes { background: #4a7dff; }
+.shop__icon--flakes::after { content: '✻'; }
+
+/* Récompense de connexion */
+.streak__grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.streak__cell {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  align-content: start;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: #1d3466;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.streak__cell.is-big { grid-column: span 2; }
+.streak__cell.is-today { border-color: var(--gold); background: #2a4a8a; box-shadow: 0 0 0 3px rgba(255, 207, 77, 0.3); }
+.streak__cell.is-claimed { background: #1f7a45; }
+.streak__cell.is-locked { opacity: 0.7; }
+.streak__day { font-weight: 900; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.streak__reward { font-weight: 800; }
+.streak__check { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.streak__status { min-height: 1.4em; margin: 10px 0 0; text-align: center; color: var(--muted); }
+@media (min-width: 520px) {
+  .streak__grid { grid-template-columns: repeat(7, 1fr); }
+  .streak__cell.is-big { grid-column: auto; }
+}
+
+/* Essayage */
+.gear-card { position: relative; }
+.gear-card__try {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(11, 21, 48, 0.75);
+  color: #fff;
+  cursor: pointer;
+}
+.gear-card__try svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gear-card__try:hover { border-color: #fff; }
+.gear-card__try:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gear-card__season { font-size: 0.68rem; font-weight: 900; padding: 1px 8px; border-radius: 999px; background: #c8202f; color: #fff; }
+dialog.tryon { width: min(94vw, 420px); }
+.tryon__stage { position: relative; height: min(52vh, 360px); border-radius: 16px; background: radial-gradient(circle at 50% 35%, #2a4a8a, #0e1a38 70%); }
+.tryon__stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tryon__canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.tryon__canvas:active { cursor: grabbing; }
+.tryon__hint { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+/* Boutons tactiles (option d'accessibilité) */
+.touchpad {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: calc(14px + var(--safe-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.touchpad[hidden] { display: none; }
+.touchpad__mid { display: grid; gap: 10px; }
+.touchpad__btn {
+  pointer-events: auto;
+  width: 68px; height: 68px;
+  display: grid; place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  background: rgba(11, 21, 48, 0.55);
+  color: #fff;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.touchpad__btn:active { background: rgba(255, 207, 77, 0.55); }
+.touchpad__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.touchpad__btn svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Prise en main : pictogrammes sans texte */
+.tutorial {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.tutorial[hidden] { display: none; }
+.tut {
+  position: relative;
+  width: 104px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  border-radius: 20px;
+  background: rgba(11, 21, 48, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  animation: tut-focus 4.5s ease-in-out infinite;
+}
+.tut--jump { animation-delay: 1.5s; }
+.tut--duck { animation-delay: 3s; }
+@keyframes tut-focus { 0%, 30% { border-color: var(--gold); transform: scale(1.06); } 36%, 100% { border-color: rgba(255, 255, 255, 0.35); transform: none; } }
+.tut__scene { width: 88px; height: 52px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.tut__log { fill: #8a5a2b; stroke: #fff; stroke-width: 2.5; }
+.tut__banner { fill: #c8202f; stroke: #fff; stroke-width: 2.5; }
+.tut__post { stroke: #c4cde6; stroke-width: 3; }
+.tut__touch, .tut__keys { height: 38px; display: flex; align-items: center; gap: 4px; }
+.tut__hand { width: 38px; height: 38px; fill: #fff; stroke: #0b1530; stroke-width: 1.2; }
+.tut--lanes .tut__hand { animation: tut-x 1.5s ease-in-out infinite; }
+.tut--jump .tut__hand { animation: tut-up 1.5s ease-in-out infinite; }
+.tut--duck .tut__hand { animation: tut-down 1.5s ease-in-out infinite; }
+@keyframes tut-x { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
+@keyframes tut-up { 0% { transform: translateY(14px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(-14px); opacity: 1; } 100% { opacity: 0; } }
+@keyframes tut-down { 0% { transform: translateY(-10px); opacity: 0; } 20% { opacity: 1; } 80% { transform: translateY(16px); opacity: 1; } 100% { opacity: 0; } }
+.tut kbd {
+  min-width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 7px;
+  border: 2px solid #fff;
+  border-bottom-width: 4px;
+  background: #13244a;
+  color: #fff;
+  font: 900 1rem var(--font);
+}
+.tut__keys { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tut__touch { display: none; }
+  .tut__keys { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { .tut, .tut__hand { animation: none !important; } }

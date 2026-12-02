@@ -1,4 +1,7 @@
 import { GiftViewer } from './GiftViewer';
+import { TryOn } from './TryOn';
+import type { Action } from '../core/Input';
+import type { Rig } from '../game/Rig';
 import { isIOS, isStandalone } from '../core/MobileLock';
 import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
@@ -15,6 +18,7 @@ import {
   POWER_STEP,
   profile,
   RESCUE_PRICE,
+  STREAK,
   SWAP_FLAKES,
   SWAP_GEMS,
   UPGRADE_COSTS,
@@ -22,7 +26,7 @@ import {
   type Reward,
 } from '../game/Profile';
 import { RIDERS } from '../game/Riders';
-import { GEAR, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
+import { GEAR, gearItem, onSale, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
 import { GEM_PACKS, store } from '../core/Store';
 import { gearPreview } from './GearPreview';
 
@@ -73,6 +77,11 @@ export interface UIHandlers {
   swapGems: () => boolean;
   buyPack: (id: string) => Promise<boolean>;
   headstart: () => void;
+  /** Bouton tactile à l'écran, même effet qu'un balayage. */
+  action: (a: Action) => void;
+  claimStreak: () => AdventReward | null;
+  /** Rider habillé de l'équipement porté, l'article essayé à la place du sien. */
+  dress: (id: string) => Rig;
 }
 
 export interface Results {
@@ -101,6 +110,10 @@ export class UI {
   private shopTab: ShopTab = 'riders';
   private lettersCache = -1;
   private multCache = -1;
+  private tryOn: TryOn | null = null;
+  private tryOnId = '';
+  private streakAsked = '';
+  private tutorialTimer = 0;
 
   constructor(private h: UIHandlers) {
     applyI18n();
@@ -131,6 +144,38 @@ export class UI {
     for (const id of ['btn-booklet', 'btn-pause-booklet', 'btn-results-booklet']) $(id).addEventListener('click', () => this.openBooklet());
     $('btn-booklet-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-booklet').close());
     $('btn-shop').addEventListener('click', () => this.openShop());
+    $('btn-streak').addEventListener('click', () => {
+      if (profile.streakClaimed) {
+        $<HTMLDialogElement>('dlg-streak').close();
+        return;
+      }
+      const r = h.claimStreak();
+      if (r) $('streak-status').textContent = fmt('streak.got', { n: profile.streakDay, reward: rewardLabel(r) });
+      this.renderStreak();
+      this.refreshHome();
+    });
+    $('btn-tryon-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-tryon').close());
+    $<HTMLDialogElement>('dlg-tryon').addEventListener('close', () => {
+      this.tryOn?.stop();
+      if ($<HTMLDialogElement>('dlg-shop').open) $('shop-list').querySelector<HTMLButtonElement>(`[data-tryon="${this.tryOnId}"]`)?.focus();
+    });
+    $('btn-tryon-buy').addEventListener('click', () => {
+      const id = this.tryOnId;
+      const ok = h.buy(id);
+      const name = t(`gear.${id}` as Key);
+      $('tryon-status').textContent = ok ? fmt('shop.done', { item: name }) : fmt('shop.poor', { item: name });
+      this.renderShop();
+      if (ok) $<HTMLDialogElement>('dlg-tryon').close();
+    });
+    // Boutons tactiles : au contact pour la réactivité, au clic pour le clavier.
+    $('touchpad').querySelectorAll<HTMLButtonElement>('[data-action]').forEach((b) => {
+      const a = b.dataset.action as Action;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        h.action(a);
+      });
+      b.addEventListener('click', (e) => e.detail === 0 && h.action(a));
+    });
     // iPhone : Safari refuse le plein écran d'une page, l'écran d'accueil le permet.
     $('btn-install').hidden = !isIOS || isStandalone;
     $('btn-install').addEventListener('click', () => this.openDialog('dlg-install'));
@@ -149,7 +194,7 @@ export class UI {
     });
     $('btn-headstart').addEventListener('click', () => h.headstart());
     $('btn-shop-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-shop').close());
-    for (const id of ['dlg-booklet', 'dlg-shop', 'dlg-advent', 'dlg-install']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
+    for (const id of ['dlg-booklet', 'dlg-shop', 'dlg-advent', 'dlg-install', 'dlg-streak']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
     $('shop-list').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b || b.disabled) return;
@@ -157,6 +202,10 @@ export class UI {
       let ok = false;
       let name = '';
       let selector = '';
+      if (d.tryon) {
+        this.openTryOn(d.tryon);
+        return;
+      }
       if (d.item) {
         name = t(`gear.${d.item}` as Key);
         ok = h.buy(d.item);
@@ -244,6 +293,20 @@ export class UI {
     const sound = $('btn-sound');
     sound.setAttribute('aria-pressed', String(s.music || s.sfx));
     document.body.classList.toggle('reduced', s.reducedMotion);
+    this.touchpad();
+  }
+
+  private touchpad() {
+    $('touchpad').hidden = !(settings.get().touchButtons && this.screen === 'hud');
+  }
+
+  /** Pictogrammes des gestes à la première descente, sans texte ; la consigne va aux lecteurs d'écran. */
+  tutorial(ms: number) {
+    const el = $('tutorial');
+    el.hidden = false;
+    this.announceText(t('tutorial.sr'));
+    clearTimeout(this.tutorialTimer);
+    this.tutorialTimer = window.setTimeout(() => (el.hidden = true), ms);
   }
 
   buildCourseCards() {
@@ -294,7 +357,12 @@ export class UI {
     for (const [k, id] of Object.entries(map)) $(id).classList.toggle('is-active', k === screen);
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
-    if (screen === 'home') this.refreshHome();
+    this.touchpad();
+    if (screen !== 'hud') $('tutorial').hidden = true;
+    if (screen === 'home') {
+      this.refreshHome();
+      this.maybeStreak();
+    }
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -555,6 +623,56 @@ export class UI {
     const waiting = day !== null && !profile.adventOpened.includes(day);
     $('advent-badge').hidden = !waiting;
     $('btn-advent').setAttribute('aria-label', waiting ? `${t('advent.title')}, ${t('advent.badge')}` : t('advent.title'));
+    const shop = profile.canBuySomething;
+    $('shop-badge').hidden = !shop;
+    $('btn-shop').setAttribute('aria-label', shop ? `${t('shop.open')}, ${t('shop.badge')}` : t('shop.open'));
+  }
+
+  /** Récompense de connexion : proposée une fois par jour, au premier passage sur l'accueil. */
+  private maybeStreak() {
+    const day = new Date().toDateString();
+    if (profile.streakClaimed || this.streakAsked === day || document.querySelector('dialog[open]')) return;
+    this.streakAsked = day;
+    $('streak-status').textContent = '';
+    this.renderStreak();
+    this.openDialog('dlg-streak');
+  }
+
+  private renderStreak() {
+    const today = profile.streakDay;
+    const claimed = profile.streakClaimed;
+    $('streak-grid').innerHTML = STREAK.map((r, i) => {
+      const n = i + 1;
+      const state = n < today || (n === today && claimed) ? 'claimed' : n === today ? 'today' : 'locked';
+      const status = state === 'claimed' ? t('streak.claimed') : state === 'today' ? t('streak.today') : '';
+      return `<li class="streak__cell is-${state}${n === STREAK.length ? ' is-big' : ''}">
+        <span class="streak__day">${fmt('streak.day', { n })}</span>
+        <span class="shop__icon shop__icon--${rewardIcon(r)}" aria-hidden="true"></span>
+        <span class="streak__reward">${rewardLabel(r)}</span>
+        ${status ? `<span class="sr-only">, ${status}</span>` : ''}
+        ${state === 'claimed' ? '<svg class="streak__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" /></svg>' : ''}
+      </li>`;
+    }).join('');
+    $('btn-streak').textContent = t(claimed ? 'close' : 'streak.claim');
+    if (claimed && today < STREAK.length && !$('streak-status').textContent) $('streak-status').textContent = fmt('streak.next', { n: today + 1 });
+  }
+
+  private openTryOn(id: string) {
+    const g = gearItem(id);
+    if (!g) return;
+    this.tryOnId = id;
+    const name = t(`gear.${id}` as Key);
+    $('tryon-title').textContent = name;
+    $('tryon-status').textContent = '';
+    $('tryon-stage').setAttribute('aria-label', name);
+    const buy = $<HTMLButtonElement>('btn-tryon-buy');
+    const label = this.buyLabel(g);
+    buy.textContent = label;
+    buy.disabled = !onSale(g) && !profile.owns(id);
+    this.dialogReturn = document.activeElement as HTMLElement;
+    $<HTMLDialogElement>('dlg-tryon').showModal();
+    this.tryOn ??= new TryOn($('tryon-stage'), () => document.body.classList.contains('reduced'));
+    this.tryOn.start(this.h.dress(id));
   }
 
   openAdvent() {
@@ -693,22 +811,32 @@ export class UI {
     const name = t(`gear.${g.id}` as Key);
     const owned = profile.owns(g.id);
     const worn = profile.equipped(g.slot).id === g.id;
-    const wallet = g.currency === 'gems' ? profile.gems : profile.bank;
-    const cost = g.currency === 'gems' ? fmt('shop.gemsPrice', { n: g.price }) : g.price.toLocaleString('en');
-    const label = worn ? t('shop.worn') : owned ? t('shop.wear') : g.advent ? t('advent.exclusive') : wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
+    const label = this.buyLabel(g);
     const bonus = BONUS_STATS.filter((k) => g.bonus[k]).map((k) => `<li>${fmt(`bonus.${k}` as Key, { n: Math.round((g.bonus[k] ?? 0) * 100) })}</li>`).join('');
     const preview = gearPreview.url(g.id);
     const swatch = `#${g.color.toString(16).padStart(6, '0')}`;
     const accent = g.accent ? `#${g.accent.toString(16).padStart(6, '0')}` : swatch;
     return `<li class="gear-card${worn ? ' is-worn' : ''}" style="--rarity:${RARITY_COLOR[g.rarity]}">
       ${preview ? `<img class="gear-card__img" src="${preview}" alt="" width="96" height="96" />` : `<span class="gear-card__art gear-card__art--${g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>`}
+      ${owned ? '' : `<button type="button" class="gear-card__try" data-tryon="${g.id}" aria-label="${t('shop.tryOn')}: ${name}" title="${t('shop.tryOn')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .8-2 2v1M12 11 3 17.5c-.9.7-.4 2 .7 2h16.6c1.1 0 1.6-1.3.7-2z" /></svg></button>`}
       <span class="gear-card__rarity">${t(`rarity.${g.rarity}` as Key)}</span>
+      ${g.december ? `<span class="gear-card__season">${t('shop.december')}</span>` : ''}
       <span class="gear-card__name">${name}</span>
       <ul class="gear-card__bonus">${bonus}</ul>
-      <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" ${g.advent && !owned ? 'disabled' : ''} aria-label="${name}: ${label}">${label}</button>
+      <button type="button" class="btn shop__btn" data-item="${g.id}" aria-pressed="${worn}" ${!owned && !onSale(g) ? 'disabled' : ''} aria-label="${name}: ${label}">${label}</button>
     </li>`;
   }
 
+
+  private buyLabel(g: GearItem) {
+    if (profile.equipped(g.slot).id === g.id) return t('shop.worn');
+    if (profile.owns(g.id)) return t('shop.wear');
+    if (g.advent) return t('advent.exclusive');
+    if (!onSale(g)) return t('shop.december');
+    const wallet = g.currency === 'gems' ? profile.gems : profile.bank;
+    const cost = g.currency === 'gems' ? fmt('shop.gemsPrice', { n: g.price }) : g.price.toLocaleString('en');
+    return wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
+  }
 
   /** Pictogramme d'avalanche du côté d'où vient la coulée. */
   avalancheWarning(side: number) {
@@ -838,6 +966,10 @@ export class UI {
     const d = $<HTMLDialogElement>('dlg-results');
     if (d.open) d.close();
   }
+}
+
+function rewardIcon(r: AdventReward) {
+  return r.kind === 'flakes' ? 'flakes' : r.kind === 'gems' ? 'gems' : r.kind === 'item' ? 'gift' : r.kind;
 }
 
 function rewardLabel(r: AdventReward) {

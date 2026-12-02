@@ -145,6 +145,9 @@ function groomerParts() {
   return groomerCache;
 }
 
+const HAZARD_HEIGHT = 2.2;
+const HAZARD_SPEED = 32;
+
 /** Bonus bottes : bottes cartoon importées (vesty), 0,7 m de haut. */
 function bootsIcon() {
   const size = assets.proto("boots").size;
@@ -378,6 +381,17 @@ export class Spawner {
     this.scatter.register("groomer", groomerParts(), true);
     this.scatter.registerGeometry("groomerRamp", buildRamp(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF), propMaterial, true);
     this.scatter.register("kicker", kickerParts(LANE_WIDTH - 0.3, 7, 1.7), true);
+    const hazard = assets.proto("hazard-pole").size;
+    const hk = HAZARD_HEIGHT / hazard.y;
+    // Réfléchissant comme un vrai délinéateur : visible de loin, de nuit comme par brouillard.
+    const hazardParts = assets.fitted("hazard-pole", hk, hk, hk).map((p) => {
+      const mat = (p.material as MeshStandardMaterial).clone();
+      mat.emissiveMap = mat.map;
+      mat.emissive.set(0xffffff);
+      mat.emissiveIntensity = 0.55;
+      return { ...p, material: mat };
+    });
+    this.scatter.register("hazard", hazardParts, true);
 
     const v = (x: number, y = x, z = x) => new Vector3(x, y, z);
     this.specs = {
@@ -636,6 +650,7 @@ export class Spawner {
     }
     const spec = this.specs[kind]?.[0];
     if (kind === "banner" || (spec && spec.type === "low")) {
+      this.addHazardPoles(chunk, s);
       if (r.chance(0.4 + p * 0.2)) {
         if (kind === "banner") this.addBanner(chunk, s, null);
         else for (const l of [-1, 0, 1]) this.addStatic(chunk, s, l, kind);
@@ -899,6 +914,15 @@ export class Spawner {
       hit: false,
       passed: false,
     });
+  }
+
+  /** Délinéateurs en bord de piste avant un obstacle bas ou une banderole, quand la vitesse ne laisse plus le temps de le voir. */
+  private addHazardPoles(chunk: number, s: number) {
+    const v = this.expectedSpeed(s);
+    if (v < HAZARD_SPEED) return;
+    const edge = (LANE_WIDTH * 1.5 + this.def.pisteHalf) / 2;
+    for (const lead of [1.8, 1])
+      for (const side of [-1, 1]) this.place("hazard", s - v * lead, side * edge, this.yawAt(s), new Vector3(1, 1, 1), chunk);
   }
 
   private addBanner(chunk: number, s: number, lane: number | null) {

@@ -1,6 +1,6 @@
 import type { Mission, Stat } from './Booklet';
 
-import { defaultGear, GEAR, gearItem, SLOTS, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
+import { defaultGear, GEAR, gearItem, onSale, SLOTS, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
 
 export const RESCUE_PRICE = 250;
 /** Échange de gemmes contre des flocons, pour qui en a trop. */
@@ -47,6 +47,12 @@ export const ADVENT: AdventReward[] = [
   { kind: 'gems', n: 25 },
 ];
 
+/** Série de connexion : une récompense par jour consécutif, le 7e jour est le plus gros. */
+export const STREAK: AdventReward[] = [
+  { kind: 'flakes', n: 100 }, { kind: 'flakes', n: 150 }, { kind: 'rescue', n: 1 }, { kind: 'flakes', n: 250 },
+  { kind: 'gems', n: 3 }, { kind: 'headstart', n: 1 }, { kind: 'gems', n: 10 },
+];
+
 export type Reward = { kind: 'flakes'; n: number } | { kind: 'gems'; n: number } | { kind: 'rescue' } | { kind: 'item'; id: string };
 
 interface ProfileData {
@@ -62,13 +68,18 @@ interface ProfileData {
   headstarts: number;
   /** Jours du calendrier de l'Avent déjà ouverts (1..25), par année. */
   advent: { year: number; opened: number[] };
+  /** Dernier jour réclamé et sa place dans la série (1..7). */
+  streak: { day: string; n: number };
 }
 
 const KEY = 'snow-run:profile:v1';
 
-export const today = () => {
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export const today = () => dayKey(new Date());
+const yesterday = () => {
   const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  d.setDate(d.getDate() - 1);
+  return dayKey(d);
 };
 
 const fresh = (): ProfileData => ({
@@ -83,6 +94,7 @@ const fresh = (): ProfileData => ({
   upgrades: { magnet: 0, sleigh: 0, boots: 0, double: 0 },
   headstarts: 0,
   advent: { year: new Date().getFullYear(), opened: [] },
+  streak: { day: '', n: 0 },
 });
 
 function load(): ProfileData {
@@ -140,7 +152,7 @@ export class Profile {
     const item = gearItem(id);
     if (!item) return false;
     if (!this.owns(id)) {
-      if (item.advent) return false;
+      if (!onSale(item)) return false;
       const wallet = item.currency === 'gems' ? this.data.gems : this.data.bank;
       if (wallet < item.price) return false;
       if (item.currency === 'gems') this.data.gems -= item.price;
@@ -257,20 +269,52 @@ export class Profile {
     const day = this.adventDay;
     if (day === null || this.adventOpened.includes(day)) return null;
     const reward = ADVENT[day - 1];
-    if (reward.kind === 'flakes') this.data.bank += reward.n;
-    if (reward.kind === 'gems') this.data.gems += reward.n;
-    if (reward.kind === 'rescue') this.data.rescues += reward.n;
-    if (reward.kind === 'headstart') this.data.headstarts += reward.n;
-    if (reward.kind === 'item' && !this.owns(reward.id)) this.data.owned.push(reward.id);
+    this.credit(reward);
     this.data.advent.opened.push(day);
     this.save();
     return reward;
   }
 
+  /** Place du jour dans la série (1..7) ; la série repart à 1 après un jour manqué ou le 7e jour. */
+  get streakDay() {
+    const { day, n } = this.data.streak;
+    if (day === today()) return n;
+    return day === yesterday() && n < STREAK.length ? n + 1 : 1;
+  }
+
+  get streakClaimed() {
+    return this.data.streak.day === today();
+  }
+
+  claimStreak(): AdventReward | null {
+    if (this.streakClaimed) return null;
+    const n = this.streakDay;
+    const reward = STREAK[n - 1];
+    this.credit(reward);
+    this.data.streak = { day: today(), n };
+    this.save();
+    return reward;
+  }
+
+  private credit(r: AdventReward) {
+    if (r.kind === 'flakes') this.data.bank += r.n;
+    if (r.kind === 'gems') this.data.gems += r.n;
+    if (r.kind === 'rescue') this.data.rescues += r.n;
+    if (r.kind === 'headstart') this.data.headstarts += r.n;
+    if (r.kind === 'item' && !this.owns(r.id)) this.data.owned.push(r.id);
+  }
+
+  /** Un achat est-il possible avec les flocons et gemmes en poche ? */
+  get canBuySomething() {
+    const gear = GEAR.some((g) => onSale(g) && g.price > 0 && !this.owns(g.id) && g.price <= (g.currency === 'gems' ? this.data.gems : this.data.bank));
+    const upgrade = (Object.keys(this.data.upgrades) as Power[]).some((p) => (UPGRADE_COSTS[this.level(p)] ?? Infinity) <= this.data.bank);
+    return gear || upgrade;
+  }
+
   /** Tire et crédite le contenu d'un cadeau mystère, selon GIFT_ODDS. */
   openGift(): Reward {
     const r = Math.random();
-    const locked = GEAR.filter((g) => g.currency === 'flakes' && g.price > 0 && !this.owns(g.id));
+    const locked = GEAR.filter((g) => onSale(g) && g.currency === 'flakes' && g.price > 0 && !this.owns(g.id));
     let reward: Reward;
     if (r < GIFT_ODDS.item && locked.length) {
       const item = locked[Math.floor(Math.random() * locked.length)];

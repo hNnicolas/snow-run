@@ -61,7 +61,7 @@
             <div class="home__row">
               <button type="button" class="btn btn--booklet" id="btn-booklet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 14a1 1 0 0 0 0 2h9v-2zm2-10v2h6V7z" /></svg><span data-i18n="booklet.open">Ski booklet</span></button>
               <button type="button" class="btn btn--advent" id="btn-advent" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h18v12H3zM2 6h20v3H2zM11 6h2v15h-2zM12 6c-2-4-6-4-6-1 0 1 1 1 6 1zm0 0c2-4 6-4 6-1 0 1-1 1-6 1z" /></svg><span data-i18n="advent.open">Advent</span><span class="badge" id="advent-badge" hidden></span></button>
-              <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span></button>
+              <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span><span class="badge" id="shop-badge" hidden></span></button>
             </div>
           </div>
         </section>
@@ -127,10 +127,35 @@
             <div class="progress__fill"></div>
           </div>
           <ol class="hud-letters" id="hud-letters"></ol>
+          <div class="touchpad" id="touchpad" hidden>
+            <button type="button" class="touchpad__btn touchpad__btn--left" data-action="left" data-i18n-label="touch.left"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
+            <div class="touchpad__mid">
+              <button type="button" class="touchpad__btn" data-action="jump" data-i18n-label="touch.jump"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" /></svg></button>
+              <button type="button" class="touchpad__btn" data-action="crouch" data-i18n-label="touch.crouch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" /></svg></button>
+            </div>
+            <button type="button" class="touchpad__btn touchpad__btn--right" data-action="right" data-i18n-label="touch.right"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+          </div>
           <button type="button" class="headstart" id="btn-headstart" hidden><span data-i18n="headstart.use">Head start</span> <b id="headstart-count"></b></button>
         </section>
 
         <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
+        <div id="tutorial" class="tutorial" aria-hidden="true" hidden>
+          <div class="tut tut--lanes">
+            <svg class="tut__scene" viewBox="0 0 96 56"><path class="tut__post" d="M36 6v44M60 6v44" /><path d="M28 28H8m0 0 7-7m-7 7 7 7M68 28h20m0 0-7-7m7 7-7 7" /></svg>
+            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <span class="tut__keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd></span>
+          </div>
+          <div class="tut tut--jump">
+            <svg class="tut__scene" viewBox="0 0 96 56"><rect class="tut__log" x="22" y="42" width="52" height="11" rx="5.5" /><path d="M48 34V5m0 0-8 8m8-8 8 8" /></svg>
+            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <span class="tut__keys"><kbd>&uarr;</kbd></span>
+          </div>
+          <div class="tut tut--duck">
+            <svg class="tut__scene" viewBox="0 0 96 56"><path class="tut__post" d="M18 4v50M78 4v50" /><path class="tut__banner" d="M18 4h60v11H18z" /><path d="M48 22v29m0 0-8-8m8 8 8-8" /></svg>
+            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <span class="tut__keys"><kbd>&darr;</kbd></span>
+          </div>
+        </div>
         <div id="toasts" class="toasts" aria-hidden="true"></div>
         <div id="hud-avalanche" class="avalanche-sign" aria-hidden="true" hidden><svg viewBox="0 0 64 56" width="64" height="56"><path d="M32 3 61 53H3Z" fill="#ffcf4d" stroke="#1b1b1f" stroke-width="4" stroke-linejoin="round"/><path d="M14 47 26 31l6 7 8-12 12 21Z" fill="#fff" stroke="#1b1b1f" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
       </main>
@@ -202,6 +227,24 @@
           <button type="button" class="btn btn--primary" id="btn-advent-close" data-i18n="close" autofocus>Close</button>
         </div>
       </dialog>
+      <dialog id="dlg-streak" class="dialog--wide streak" aria-labelledby="streak-title">
+        <h2 id="streak-title" data-i18n="streak.title">Daily reward</h2>
+        <ol class="streak__grid" id="streak-grid"></ol>
+        <p class="streak__status" id="streak-status" role="status"></p>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btn-streak" autofocus></button>
+        </div>
+      </dialog>
+      <dialog id="dlg-tryon" class="tryon" aria-labelledby="tryon-title">
+        <h2 id="tryon-title"></h2>
+        <div class="tryon__stage" id="tryon-stage" tabindex="0" role="img" aria-describedby="tryon-hint"></div>
+        <p class="tryon__hint" id="tryon-hint" data-i18n="tryon.rotate"></p>
+        <p class="sr-only" id="tryon-status" role="status"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-tryon-close" data-i18n="close">Close</button>
+          <button type="button" class="btn btn--primary" id="btn-tryon-buy"></button>
+        </div>
+      </dialog>
       <dialog id="dlg-install" class="install" aria-labelledby="install-title">
         <h2 id="install-title" data-i18n="install.title">Play full screen</h2>
         <ol class="install__steps">
@@ -260,6 +303,7 @@
             <label class="switch"><input type="checkbox" name="reducedMotion" /><span data-i18n="settings.reducedMotion"></span></label>
             <label class="switch"><input type="checkbox" name="softLights" /><span data-i18n="settings.softLights"></span></label>
             <label class="switch"><input type="checkbox" name="relaxed" /><span data-i18n="settings.relaxed"></span></label>
+            <label class="switch"><input type="checkbox" name="touchButtons" /><span data-i18n="settings.touchButtons"></span></label>
           </fieldset>
           <div class="actions">
             <button type="button" class="btn" id="btn-credits" data-i18n="credits">Credits</button>
@@ -285,7 +329,6 @@
           <li><a href="https://poly.pizza/m/1zS7ucaAd4J" target="_blank" rel="noopener">Pagoda</a> — Poly by Google — CC-BY 3.0</li>
           <li><a href="https://poly.pizza/m/d1M5ncMBUDi" target="_blank" rel="noopener">Pagoda</a> — Poly by Google — CC-BY 3.0</li>
           <li><a href="https://poly.pizza/m/auVD_m-ugF0" target="_blank" rel="noopener">Bamboo</a> — Poly by Google — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/mKh1dBFt9p" target="_blank" rel="noopener">Bamboo</a> — Zsky — CC-BY 3.0</li>
           <li><a href="https://poly.pizza/m/0CX6wj64Swu" target="_blank" rel="noopener">Vending Machine</a> — Don Carson — CC-BY 3.0</li>
           <li><a href="https://poly.pizza/m/6GBcyh7RSuB" target="_blank" rel="noopener">JapaneseWhiteFox</a> — Aimi Sekiguchi — CC-BY 3.0</li>
           <li>Music: “Ski Show”, “Snowboard Show”, “Speed Racing”, “Motivation” (alexzavesa), “Kawaii Japan”, supplied by the project owner</li>
@@ -319,6 +362,7 @@
           <li><a href="https://sketchfab.com/3d-models/cartoon-boots-8bad3901edc7486b90f36bb185d1b830" target="_blank" rel="noopener">Cartoon Boots</a> — vesty — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/skate-kicker-game-ready-4k-53914bea4d7e4798a4535d3e445274a5" target="_blank" rel="noopener">Skate Kicker</a> — bralunit — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be" target="_blank" rel="noopener">Low Poly Red Flag - Wooden Pole Banner</a> — marishka1611 — CC-BY 4.0</li>
+          <li><a href="https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454" target="_blank" rel="noopener">Road Safety Pole – Low Poly Traffic Delineator</a> — KenVeel — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9" target="_blank" rel="noopener">Low-Poly Gold Coin</a> — BillieBones — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917" target="_blank" rel="noopener">Arch Sports Arco</a> — One Up Game Assets — CC-BY 4.0</li>
           <li><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> — MIT</li>

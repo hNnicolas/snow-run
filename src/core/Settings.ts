@@ -9,6 +9,7 @@ export interface Settings {
   reducedMotion: boolean;
   softLights: boolean;
   relaxed: boolean;
+  touchButtons: boolean;
 }
 
 const KEY = "snow-run:settings:v1";
@@ -21,6 +22,7 @@ const defaults = (): Settings => ({
   reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
   softLights: false,
   relaxed: false,
+  touchButtons: false,
 });
 
 function load(): Settings {
