@@ -1,0 +1,4 @@
+macaque.glb — "PS1 Japanese Macaque (Snow Monkey)" by uosew
+https://sketchfab.com/3d-models/ps1-japanese-macaque-snow-monkey-ab43f905bcc545808ff8b797ff92eda8
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: compressed (meshopt, quantization, resampled animations).

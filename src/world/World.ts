@@ -20,6 +20,7 @@ import { AMBIANCES, type Ambiance, type AmbianceId } from './ambiances';
 import { ChairLift } from './ChairLift';
 import { curveMaterial, curveTree } from './CurvedWorld';
 import { createGroundMaterial, sharedUniforms } from './materials';
+import { MonkeyTroop } from './Monkeys';
 import { Mountains } from './Mountains';
 import { glowMaterials } from './props';
 import { Scenery } from './Scenery';
@@ -49,6 +50,7 @@ export class World {
   scenery!: Scenery;
   spawner!: Spawner;
   lift: ChairLift | null = null;
+  private troop: MonkeyTroop | null = null;
   readonly sky = new Sky();
   mountains!: Mountains;
   snow: Snowfall;
@@ -137,6 +139,10 @@ export class World {
     this.spawner = new Spawner(this.track, def);
     this.spawner.relaxed = this.relaxed;
     this.root.add(this.terrain.group, this.scenery.group, this.spawner.group);
+    if (def.id === 'japan') {
+      this.troop = new MonkeyTroop(this.scenery.monkeys);
+      this.root.add(this.troop.group);
+    }
     if (def.scenery.lift) {
       this.lift = new ChairLift(this.track, def.id === 'forest' ? -1 : 1);
       this.root.add(this.lift.group);
@@ -272,6 +278,7 @@ export class World {
     this.mountains.update(camPos);
     this.snow.update(time, camPos);
     this.lift?.update(s, time);
+    this.troop?.update(dt, s);
     this.spawner.update(dt, time, s, speed, ahead, false);
     sharedUniforms.uTime.value = time;
     sharedUniforms.uCamPos.value.copy(camPos);
@@ -284,6 +291,8 @@ export class World {
     this.spawner.dispose();
     this.lift?.dispose();
     this.lift = null;
+    this.troop?.dispose();
+    this.troop = null;
     this.ground.dispose();
     this.root.clear();
   }

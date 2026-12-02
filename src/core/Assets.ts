@@ -59,7 +59,7 @@ const MODELS = {
   ],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'fuji', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'bamboo-b', 'vending', 'monkey', 'fox-shrine',
+    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
@@ -124,7 +124,7 @@ class AssetStore {
   }
 
   /** Créatures animées hors Kenney (squelette et clips propres). */
-  creature(name: 'yeti'): CharacterAsset {
+  creature(name: 'yeti' | 'macaque'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
@@ -246,7 +246,10 @@ class AssetStore {
 
   /** Paquet japonais à la demande (740 Ko) : pas au démarrage. */
   loadJapan() {
-    this.japanJob ??= this.loadPack('japan', MODELS.japan, false);
+    this.japanJob ??= Promise.all([
+      this.loadPack('japan', MODELS.japan, false),
+      this.loadCharacter('macaque', 'creatures', 'creature:macaque'),
+    ]).then(() => undefined);
     return this.japanJob;
   }
 

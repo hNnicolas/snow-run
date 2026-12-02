@@ -5,6 +5,7 @@ import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH } from './Terrain';
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
+import type { MonkeySlot } from './Monkeys';
 import {
   buildArch,
   buildBridge,
@@ -78,7 +79,7 @@ const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
 const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-  'bamboo-a', 'bamboo-b', 'vending', 'monkey', 'fox-shrine',
+  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine',
 ];
 
 export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
@@ -128,6 +129,7 @@ export class Scenery {
   private furnished: boolean;
   private minkas: { key: string; size: Vector3 }[] = [];
   readonly onsens: Onsen[] = [];
+  readonly monkeys: MonkeySlot[] = [];
   private built = new Set<number>();
   private bridgeBulbs: Vector3[] = [];
   private tmp = new Matrix4();
@@ -617,13 +619,12 @@ export class Scenery {
       const name: ProtoName = r.chance(0.5) ? 'rocks-medium' : 'rocks-small';
       this.scatter.add(chunk, name, new Matrix4().compose(p, this.q.setFromEuler(this.e.set(0, r.range(0, 6.28), 0)), this.sc.setScalar(r.range(0.9, 1.3))));
     }
-    // Deux singes dans l'eau, un sur le bord.
-    for (const [ds, dd, sink] of [[-0.8, 0.6, 0.5], [1.1, -0.9, 0.5], [R + 0.1, -side * 0.8, 0]] as const) {
-      const yaw = Math.atan2(-ds, -dd) + r.range(-0.4, 0.4);
-      const p = this.track.toWorld(s + ds, d + dd, new Vector3());
-      p.y = c.y - sink + (sink ? 0 : 0.2);
-      const k = 0.95 / assets.proto('monkey').size.y;
-      this.scatter.add(chunk, 'monkey', new Matrix4().compose(p, this.q.setFromEuler(this.e.set(0, yaw, 0)), this.sc.set(k, k, k)));
+    // Macaques animés : deux qui se prélassent dans l'eau, un qui grelotte sur la margelle.
+    for (const [ds, dd, inWater] of [[-0.8, 0.6, true], [1.1, -0.9, true], [R + 0.35, -side * 0.8, false]] as const) {
+      const pos = this.track.toWorld(s + ds, d + dd, new Vector3());
+      pos.y = inWater ? c.y - 0.22 : c.y - 0.05;
+      const toCenter = this.track.toWorld(s, d, new Vector3()).sub(pos);
+      this.monkeys.push({ s: s + ds, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
     }
     this.onsens.push({ s, d });
   }
