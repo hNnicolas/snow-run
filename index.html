@@ -42,6 +42,9 @@
         <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" data-i18n-label="settings.music">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
         </button>
+        <button type="button" class="icon-btn" id="btn-install" data-i18n-label="install.title" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
         <button type="button" class="icon-btn" id="btn-settings" data-i18n-label="settings">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-.1-1.4 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.4-1.4L15.3 3h-3.9l-.4 2.5a8 8 0 0 0-2.4 1.4l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.8l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.4 1.4l.4 2.5h3.9l.4-2.5a8 8 0 0 0 2.4-1.4l2.4.9 2-3.4z" /></svg>
         </button>
@@ -197,6 +200,16 @@
         <ol class="advent__grid" id="advent-grid"></ol>
         <div class="actions">
           <button type="button" class="btn btn--primary" id="btn-advent-close" data-i18n="close" autofocus>Close</button>
+        </div>
+      </dialog>
+      <dialog id="dlg-install" class="install" aria-labelledby="install-title">
+        <h2 id="install-title" data-i18n="install.title">Play full screen</h2>
+        <ol class="install__steps">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H4v10h16V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span data-i18n="install.share">Tap Share</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><span data-i18n="install.add">Add to Home Screen</span></li>
+        </ol>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btn-install-close" data-i18n="close" autofocus>Close</button>
         </div>
       </dialog>
       <dialog id="dlg-saveme" aria-labelledby="saveme-title" aria-describedby="saveme-text">

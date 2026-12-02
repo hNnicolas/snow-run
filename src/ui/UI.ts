@@ -1,3 +1,4 @@
+import { isIOS, isStandalone } from '../core/MobileLock';
 import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
 import { applyI18n, fmt, getLang, t, type Key } from './i18n';
@@ -128,6 +129,10 @@ export class UI {
     for (const id of ['btn-booklet', 'btn-pause-booklet', 'btn-results-booklet']) $(id).addEventListener('click', () => this.openBooklet());
     $('btn-booklet-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-booklet').close());
     $('btn-shop').addEventListener('click', () => this.openShop());
+    // iPhone : Safari refuse le plein écran d'une page, l'écran d'accueil le permet.
+    $('btn-install').hidden = !isIOS || isStandalone;
+    $('btn-install').addEventListener('click', () => this.openDialog('dlg-install'));
+    $('btn-install-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-install').close());
     $('btn-advent').addEventListener('click', () => this.openAdvent());
     $('btn-advent-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-advent').close());
     $('advent-grid').addEventListener('click', (e) => {
@@ -142,7 +147,7 @@ export class UI {
     });
     $('btn-headstart').addEventListener('click', () => h.headstart());
     $('btn-shop-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-shop').close());
-    for (const id of ['dlg-booklet', 'dlg-shop', 'dlg-advent']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
+    for (const id of ['dlg-booklet', 'dlg-shop', 'dlg-advent', 'dlg-install']) $<HTMLDialogElement>(id).addEventListener('close', () => this.dialogReturn?.focus());
     $('shop-list').addEventListener('click', async (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b || b.disabled) return;

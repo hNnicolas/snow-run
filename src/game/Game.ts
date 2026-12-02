@@ -103,6 +103,13 @@ export class Game {
     this.camera.ground = (s, d) => this.world.track.height(s, d);
     this.input = new Input(engine.canvas);
     this.input.on((a) => this.onAction(a));
+    // Balayage « retour » : pause ou retour au menu, jamais de sortie du jeu.
+    this.lock.onBack = () => {
+      if (this.state === 'playing' || this.state === 'countdown') this.pause();
+      else if (this.state === 'paused') return;
+      else if (document.querySelector('dialog[open]')) this.ui.closeAllDialogs();
+      else if (this.state === 'rider' || this.state === 'course') this.goto('menu');
+    };
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
     this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
     engine.scene.add(this.spray.points, this.sparks.points);
@@ -383,6 +390,7 @@ export class Game {
     this.stateTime = 0;
     this.countdownStep = 0;
     this.ui.show('hud');
+    this.lock.enter();
     this.ui.resetHud();
     this.score = this.flakes = this.presents = this.tricks = this.close = 0;
     booklet.save();

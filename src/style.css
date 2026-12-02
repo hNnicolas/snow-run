@@ -972,3 +972,8 @@ dialog.advent { width: min(96vw, 620px); }
 .avalanche-sign.is-on { animation: avalanche-sign 0.5s ease-in-out 4 alternate; }
 @keyframes avalanche-sign { from { transform: scale(0.9); opacity: 0.75; } to { transform: scale(1.12); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .avalanche-sign.is-on { animation: none; } }
+
+.install__steps { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 12px; counter-reset: step; }
+.install__steps li { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.05rem; }
+.install__steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 900; flex: none; }
+.install__steps svg { width: 32px; height: 32px; color: var(--gold); flex: none; }
