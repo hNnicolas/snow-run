@@ -472,21 +472,4 @@ export function buildBeanie(color: number) {
 export const bulbGeometry = new SphereGeometry(0.09, 6, 4);
 
 /** Rampe de neige droite qui mène sur le toit d'une dameuse. */
-export function buildRamp(width: number, length: number, height: number) {
-  const s = new Shape();
-  s.moveTo(0, -0.3);
-  s.lineTo(0, 0);
-  s.lineTo(length, height);
-  s.lineTo(length, -0.3);
-  s.closePath();
-  const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.15, bevelSegments: 1 });
-  g.translate(0, 0, -width / 2);
-  g.rotateY(Math.PI / 2);
-  return merge([part(g, 0xf7fbff)]);
-}
-
-
-
-
-
 

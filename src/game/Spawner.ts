@@ -28,7 +28,6 @@ import {
   buildBanner,
   buildBoostPad,
   buildIceBlock,
-  buildRamp,
   buildStar,
   bulbGeometry,
   bulbMaterials,
@@ -155,22 +154,23 @@ function bootsIcon() {
   return assets.fitted("boots", k, k, k);
 }
 
-/** Tremplin en bois importé (bralunit), courbé sur le profil h = H·u² de la physique. */
-function kickerParts(width: number, length: number, height: number) {
+/** Tremplin en bois importé (bralunit) : droit pour la rampe de la dameuse, courbé sur h = H·u² pour les kickers. */
+function kickerParts(width: number, length: number, height: number, curved = true) {
   const size = assets.proto("kicker").size;
   const parts = assets.fitted("kicker", width / size.x, height / size.y, length / size.z);
   for (const p of parts) {
-    p.geometry = splitAlongZ(p.geometry.toNonIndexed(), length / 16);
     p.geometry.translate(0, 0, -length / 2);
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.color.setScalar(1.7);
+    p.material = mat;
+    if (!curved) continue;
+    p.geometry = splitAlongZ(p.geometry.toNonIndexed(), length / 16);
     const pos = p.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const u = Math.min(1, Math.max(0, -pos.getZ(i) / length));
       pos.setY(i, pos.getY(i) * u);
     }
     p.geometry.computeVertexNormals();
-    const mat = (p.material as MeshStandardMaterial).clone();
-    mat.color.setScalar(1.7);
-    p.material = mat;
   }
   return parts;
 }
@@ -379,7 +379,7 @@ export class Spawner {
       this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m),
     );
     this.scatter.register("groomer", groomerParts(), true);
-    this.scatter.registerGeometry("groomerRamp", buildRamp(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF), propMaterial, true);
+    this.scatter.register("groomerRamp", kickerParts(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF, false), true);
     this.scatter.register("kicker", kickerParts(LANE_WIDTH - 0.3, 7, 1.7), true);
     const hazard = assets.proto("hazard-pole").size;
     const hk = HAZARD_HEIGHT / hazard.y;

@@ -1,6 +1,8 @@
-import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TorusGeometry, type Vector3 } from 'three';
+import { CanvasTexture, CircleGeometry, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, type Vector3 } from 'three';
+import { assets } from '../core/Assets';
 import { curveTree } from '../world/CurvedWorld';
-import { goldMaterial } from '../world/props';
+
+const DIAMETER = 2.3;
 
 const textures = new Map<string, CanvasTexture>();
 
@@ -24,7 +26,7 @@ function letterTexture(ch: string) {
   return tex;
 }
 
-/** Jeton de lettre du mot du jour : disque rouge, lettre blanche, anneau doré. */
+/** Jeton de lettre du mot du jour : pièce d'or importée (BillieBones), lettre blanche sur fond rouge des deux côtés. */
 export class LetterToken {
   readonly group = new Group();
   private face: MeshStandardMaterial;
@@ -33,14 +35,23 @@ export class LetterToken {
     for (const ch of new Set(word)) letterTexture(ch);
     const first = letterTexture(word[0]);
     this.face = new MeshStandardMaterial({ map: first, emissive: 0xffffff, emissiveMap: first, emissiveIntensity: 0.3, roughness: 0.45 });
-    const side = new MeshStandardMaterial({ color: 0x9e1622, roughness: 0.5 });
-    const disc = new CylinderGeometry(0.72, 0.72, 0.16, 36);
-    disc.rotateX(Math.PI / 2);
-    const mesh = new Mesh(disc, [side, this.face, this.face]);
-    mesh.castShadow = true;
-    const ring = new Mesh(new TorusGeometry(0.78, 0.08, 10, 40), goldMaterial);
-    this.group.add(mesh, ring);
-    this.group.scale.setScalar(1.6);
+    const gold = new MeshStandardMaterial({ color: 0xffc43a, metalness: 0.85, roughness: 0.3, emissive: 0xb8770a, emissiveIntensity: 0.35 });
+    const size = assets.proto('gold-coin').size;
+    const k = DIAMETER / Math.max(size.x, size.y);
+    for (const p of assets.fitted('gold-coin', k, k, k)) {
+      p.geometry.computeBoundingBox();
+      const bb = p.geometry.boundingBox!;
+      p.geometry.translate(0, -(bb.max.y + bb.min.y) / 2, 0);
+      const coin = new Mesh(p.geometry, gold);
+      coin.castShadow = true;
+      const face = new CircleGeometry(DIAMETER * 0.36, 32);
+      const front = new Mesh(face, this.face);
+      front.position.z = bb.max.z + 0.01;
+      const back = new Mesh(face, this.face);
+      back.rotation.y = Math.PI;
+      back.position.z = bb.min.z - 0.01;
+      this.group.add(coin, front, back);
+    }
     this.group.visible = false;
     this.group.name = 'letter';
     curveTree(this.group);
