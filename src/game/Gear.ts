@@ -45,16 +45,16 @@ export const GEAR: GearItem[] = [
 
   { id: 'goggles-classic', slot: 'goggles', rarity: 'common', price: 0, currency: 'flakes', color: 0xffa21a, bonus: {} },
   { id: 'goggles-amber', slot: 'goggles', rarity: 'rare', price: 1000, currency: 'flakes', color: 0xff7a1a, bonus: { clarity: 0.25 } },
-  { id: 'goggles-mirror', slot: 'goggles', rarity: 'epic', price: 3000, currency: 'flakes', color: 0x6fd3ff, bonus: { clarity: 0.4, score: 0.03 } },
+  { id: 'goggles-mirror', slot: 'goggles', model: 'ski-goggles', rarity: 'epic', price: 3000, currency: 'flakes', color: 0x6fd3ff, bonus: { clarity: 0.4, score: 0.03 } },
   { id: 'goggles-aurora', slot: 'goggles', rarity: 'legendary', price: 30, currency: 'gems', color: 0x36f0a0, bonus: { clarity: 0.6, score: 0.05 } },
 
   { id: 'beanie-red', slot: 'beanie', rarity: 'common', price: 0, currency: 'flakes', color: 0xc62828, bonus: {} },
   { id: 'beanie-green', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x2e7d32, bonus: {} },
   { id: 'beanie-blue', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x1d5fd1, bonus: {} },
   { id: 'beanie-gold', slot: 'beanie', rarity: 'rare', price: 600, currency: 'flakes', color: 0xe0a800, bonus: { score: 0.02 } },
-  { id: 'skis-powder', slot: 'skis', rarity: 'rare', price: 1800, currency: 'flakes', color: 0xf4f6fa, accent: 0x36a3ff, bonus: { agility: 0.18 } },
-  { id: 'skis-sunset', slot: 'skis', rarity: 'epic', price: 4200, currency: 'flakes', color: 0xff7a1a, accent: 0x3b1d5e, bonus: { agility: 0.22, score: 0.06 } },
-  { id: 'skis-sakura', slot: 'skis', rarity: 'legendary', price: 45, currency: 'gems', color: 0xff9ec7, accent: 0xffffff, bonus: { agility: 0.3, score: 0.12 } },
+  { id: 'skis-powder', slot: 'skis', model: 'freeride-skis', rarity: 'rare', price: 1800, currency: 'flakes', color: 0xf4f6fa, accent: 0x36a3ff, bonus: { agility: 0.18 } },
+  { id: 'skis-sunset', slot: 'skis', model: 'freeride-skis', rarity: 'epic', price: 4200, currency: 'flakes', color: 0xff7a1a, accent: 0x3b1d5e, bonus: { agility: 0.22, score: 0.06 } },
+  { id: 'skis-sakura', slot: 'skis', model: 'freeride-skis', rarity: 'legendary', price: 45, currency: 'gems', color: 0xff9ec7, accent: 0xffffff, bonus: { agility: 0.3, score: 0.12 } },
 
   { id: 'board-neon', slot: 'board', rarity: 'rare', price: 1600, currency: 'flakes', color: 0x39ff88, accent: 0x111418, bonus: { tricks: 0.3 } },
   { id: 'board-surf', slot: 'board', rarity: 'epic', price: 4200, currency: 'flakes', color: 0x7fe0c9, accent: 0x0b5f6a, model: 'board-surf', bonus: { tricks: 0.45, score: 0.05 } },

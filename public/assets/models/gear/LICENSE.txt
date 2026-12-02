@@ -13,3 +13,5 @@ hat-santa       : "Santa Hat" by J-Toastie — https://poly.pizza/m/84MpXMAPNQ �
 hat-cat         : "Cat Beanie" by J-Toastie — https://poly.pizza/m/draiTvOLMQ — CC-BY 3.0
 hat-frog        : "Frog Hat" by J-Toastie — https://poly.pizza/m/IBL2UX2eOZ — CC-BY 3.0
 board-surf      : "Surfboard" by Poly by Google — https://poly.pizza/m/dkwqsVsI2R0 — CC-BY 3.0
+Ski Goggles by Sylvain Delandre (lemanitek) — https://sketchfab.com/3d-models/335c9fd251a84b9b87a091b7ed7571a7 — CC-BY 4.0
+Low-Poly Freeride Skis by Romainhj — https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5 — CC-BY 4.0

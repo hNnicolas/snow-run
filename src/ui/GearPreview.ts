@@ -13,7 +13,7 @@ import {
   type Object3D,
 } from 'three';
 import type { GearItem } from '../game/Gear';
-import { boardModel, gogglesModel, hatModel, vestModel } from '../game/GearModels';
+import { boardModel, gogglesModel, hatModel, skiModel, vestModel } from '../game/GearModels';
 import { buildBeanie, buildSki, propMaterialNoSnow } from '../world/props';
 
 const SIZE = 192;
@@ -72,7 +72,7 @@ class GearPreview {
     if (g.slot === 'skis') {
       // Paire debout, semelles vers l'arrière : on voit le dessus coloré.
       for (const x of [-0.16, 0.16]) {
-        const ski = new Mesh(buildSki(g.color), propMaterialNoSnow);
+        const ski = g.model ? skiModel(g, 1.9) : new Mesh(buildSki(g.color), propMaterialNoSnow);
         ski.position.x = x;
         ski.scale.set(1.6, 1.6, 1);
         root.add(ski);

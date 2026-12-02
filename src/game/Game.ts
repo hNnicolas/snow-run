@@ -309,6 +309,7 @@ export class Game {
       goggles: profile.equipped('goggles'),
       suit: suit.price > 0 ? suit : null,
       hat: profile.equipped('beanie'),
+      skis: profile.equipped('skis'),
     });
     this.bonus = profile.bonus(this.discipline);
     this.player.agility = 1 + this.bonus.agility;

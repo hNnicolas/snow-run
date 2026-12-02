@@ -59,7 +59,7 @@ const MODELS = {
   ],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'fuji', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine',
+    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;

@@ -29,7 +29,7 @@ import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import type { GearItem } from "./Gear";
-import { boardModel, boneBox, gogglesModel, hatModel, vestModel } from "./GearModels";
+import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 /** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
 /** Équipement visible acheté en boutique. */
@@ -37,6 +37,7 @@ export interface Outfit {
   board?: GearItem;
   goggles?: GearItem;
   hat?: GearItem;
+  skis?: GearItem;
   suit?: GearItem | null;
 }
 
@@ -195,7 +196,7 @@ export class Rig {
     if (discipline === "ski") {
       facing.rotation.y = Math.PI;
       for (const sx of [-1, 1]) {
-        const ski = new Mesh(buildSki(gearColor ?? undefined), propMaterialNoSnow);
+        const ski = outfit.skis?.model ? skiModel(outfit.skis, 1.9) : new Mesh(buildSki(gearColor ?? undefined), propMaterialNoSnow);
         ski.castShadow = true;
         ski.position.set(sx * 0.27, 0.03, 0.05);
         this.skis.push(ski);

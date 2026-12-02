@@ -18,14 +18,14 @@ import type { GearItem } from './Gear';
 const BOARD_DECK = 'Material.002';
 const GOGGLES_LENS = 'Material.016';
 
-function recolor(root: Object3D, pick: (name: string, current: number) => { color: number; roughness: number }) {
+function recolor(root: Object3D, pick: (name: string, current: number) => { color: number; roughness: number }, keepMap = false) {
   root.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
     const src = mesh.material as MeshStandardMaterial;
     const mat = src.clone();
     const { color, roughness } = pick(src.name, src.color.getHex());
-    mat.map = null;
+    if (!keepMap) mat.map = null;
     mat.metalness = 0.05;
     mat.roughness = roughness;
     mat.color.setHex(color);
@@ -67,15 +67,56 @@ export function boardModel(item: GearItem, length: number) {
 export function gogglesModel(item: GearItem, width: number) {
   const { group, size } = centered(assets.gear(item.model ?? 'goggles'));
   // Lunettes importées : couleurs d'origine ; masque de base : verre teinté selon l'objet.
-  if (item.model) recolor(group, (_n, c) => ({ color: c, roughness: 0.3 }));
+  if (item.model) recolor(group, (_n, c) => ({ color: c, roughness: 0.3 }), true);
   else recolor(group, (n) => (n === GOGGLES_LENS ? { color: item.color, roughness: 0.12 } : { color: 0x1b1b1f, roughness: 0.7 }));
   group.scale.setScalar(width / size.x);
   return group;
 }
 
+/**
+ * Ski importé (freeride, CC-BY) : un seul ski du modèle, couché le long de z, semelle à y = 0.
+ * Blanc et orange d'origine remplacés par les couleurs de l'objet.
+ */
+export function skiModel(item: GearItem, length: number) {
+  const src = assets.gear(item.model!).clone(true);
+  const right: Object3D[] = [];
+  src.traverse((o) => {
+    if ((o as Mesh).isMesh && /Ski_R/.test(`${o.name} ${o.parent?.name ?? ''}`)) right.push(o);
+  });
+  for (const o of right) o.removeFromParent();
+  const pivot = new Group();
+  pivot.add(src);
+  pivot.rotation.x = -Math.PI / 2;
+  const { group, size } = centered(pivot);
+  group.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const mat = (mesh.material as MeshStandardMaterial).clone();
+    const n = mat.name;
+    if (n === 'White') mat.color.setHex(item.color);
+    else if (n === 'Orange') mat.color.setHex(item.accent ?? item.color);
+    mat.map = null;
+    mesh.material = mat;
+    mesh.castShadow = true;
+  });
+  const k = length / size.z;
+  group.scale.setScalar(k);
+  group.position.y = (size.y * k) / 2;
+  const wrap = new Group();
+  wrap.add(group);
+  return wrap;
+}
+
 /** Bonnet ou chapeau importé : largeur `width`, base à y = 0 (posée sur le crâne). */
+/** Orientation des chapeaux importés : leur face regarde +x dans le modèle d'origine. */
+const HAT_YAW: Record<string, number> = { 'hat-cat': -Math.PI / 2, 'hat-frog': -Math.PI / 2 };
+
 export function hatModel(item: GearItem, width: number) {
-  const { group, size } = centered(assets.gear(item.model!));
+  const src = assets.gear(item.model!).clone(true);
+  src.rotation.y += HAT_YAW[item.model!] ?? 0;
+  const pivot = new Group();
+  pivot.add(src);
+  const { group, size } = centered(pivot);
   recolor(group, (n, c) => ({ color: item.tint?.[n] ?? c, roughness: 0.75 }));
   const k = width / Math.max(size.x, size.z);
   group.scale.setScalar(k);

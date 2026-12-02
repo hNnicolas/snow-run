@@ -10,9 +10,7 @@ import {
   buildArch,
   buildBridge,
   buildChalet,
-  buildMinka,
   buildOnsenWall,
-  shojiMaterial,
   onsenMaterial,
   buildMarkerPole,
   buildSafetyNet,
@@ -76,10 +74,17 @@ const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
   pines: ['PINE VALLEY', '#1f7a3a'],
   glacier: ['ICE RIDGE', '#2a7bd6'],
 };
+/** Maisons importées : [modèle, hauteur réelle en m, distance au bord de piste]. */
+const HOUSES: [ProtoName, number, number][] = [
+  ['gassho', 10, 14],
+  ['machiya', 7.5, 16],
+  ['ryokan-room', 6.4, 5],
+];
+
 const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine',
+  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya',
 ];
 
 export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
@@ -127,7 +132,6 @@ export class Scenery {
   readonly group = new Group();
   private chalets: { key: string; bulbs: Vector3[]; size: Vector3; rooms: ChaletModel['rooms'] }[] = [];
   private furnished: boolean;
-  private minkas: { key: string; size: Vector3 }[] = [];
   readonly onsens: Onsen[] = [];
   readonly monkeys: MonkeySlot[] = [];
   private built = new Set<number>();
@@ -175,12 +179,6 @@ export class Scenery {
       if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1]), true);
     }
     if (def.id === 'japan') {
-      for (let v = 0; v < 3; v++) {
-        const h = buildMinka(8 + v * 1.5, 6 + (v % 2), v);
-        this.scatter.registerGeometry(`minka${v}`, h.body, propMaterial, true);
-        this.scatter.registerGeometry(`minka${v}-shoji`, h.shoji, shojiMaterial);
-        this.minkas.push({ key: `minka${v}`, size: h.size });
-      }
       this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);
       this.scatter.registerGeometry('onsen-wall', buildOnsenWall(), propMaterial, true);
     }
@@ -524,28 +522,32 @@ export class Scenery {
         }
       }
     } else if (biome === 'onsen') {
-      // Village thermal : maisons, distributeurs, bassins fumants avec macaques des neiges.
-      for (let s = Math.ceil(s0 / 70) * 70 + 20; s < s1; s += 70) {
+      // Village thermal : fermes gassho au toit de chaume, rangées de machiya, ryokan ouvert sur sa pièce à tatamis.
+      for (let s = Math.ceil(s0 / 90) * 90 + 25; s < s1; s += 90) {
         for (const side of [-1, 1]) {
-          if (this.inTunnel(s) || !r.chance(0.8)) continue;
-          const h = this.minkas[r.int(0, this.minkas.length - 1)];
-          const d = side * (ph + 12 + r.range(0, 10) + h.size.x / 2);
-          const ss = s + r.range(-8, 8);
-          if (!free(ss, d, h.size.x * 0.7)) continue;
+          if (this.inTunnel(s) || !r.chance(0.85)) continue;
+          const [name, height, gap] = r.pick(HOUSES);
+          const size = assets.proto(name).size;
+          const k = height / size.y;
+          const half = (Math.max(size.x, size.z) * k) / 2;
+          const d = side * (ph + gap + (size.x * k) / 2);
+          const ss = s + r.range(-10, 10);
+          if (!free(ss, d, half * 0.6)) continue;
           let low = Infinity;
-          const hx = h.size.x / 2;
-          for (const [ds, dd] of [[-hx, -hx], [hx, -hx], [-hx, hx], [hx, hx], [0, 0]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
+          const hx = (size.x * k) / 2;
+          const hz = (size.z * k) / 2;
+          for (const [ds, dd] of [[-hz, -hx], [hz, -hx], [-hz, hx], [hz, hx], [0, 0]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
           const p = this.track.toWorld(ss, d, new Vector3());
-          p.y = low - 0.1;
-          this.q.setFromEuler(this.e.set(0, face(side) + r.range(-0.15, 0.15), 0));
-          const m = new Matrix4().compose(p, this.q, this.sc.set(1, 1, 1));
-          this.scatter.add(chunk, h.key, m);
-          this.scatter.add(chunk, `${h.key}-shoji`, m);
-          zones.push({ s: ss, d, r: h.size.x * 0.75 });
-          const vd = d - side * (h.size.z / 2 + 1.5);
-          if (free(ss + 4, vd, 1) && r.chance(0.7)) {
-            this.putModel(chunk, 'vending', ss + 4, vd, face(side), 1.9, 0.05);
-            zones.push({ s: ss + 4, d: vd, r: 1 });
+          p.y = low - 0.15;
+          // Long côté le long de la piste ; le ryokan ouvre sa pièce vers les skieurs.
+          const yaw = this.yawAlong(ss) + (name === 'ryokan-room' ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
+          this.q.setFromEuler(this.e.set(0, yaw, 0));
+          this.scatter.add(chunk, name, new Matrix4().compose(p, this.q, this.sc.setScalar(k)));
+          zones.push({ s: ss, d, r: half });
+          const vd = side * (ph + gap - 1.5);
+          if (free(ss + 6, vd, 1) && r.chance(0.6)) {
+            this.putModel(chunk, 'vending', ss + 6, vd, face(side), 1.9, 0.05);
+            zones.push({ s: ss + 6, d: vd, r: 1 });
           }
         }
       }

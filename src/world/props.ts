@@ -32,7 +32,6 @@ export const bulbMaterials = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xffffff].
 export const lampMaterial = createGlowMaterial(0xffc46b, 2.4);
 /** Pièces éclairées derrière les vitres : non éclairées par la scène, toujours chaudes. */
 export const interiorMaterial = new MeshBasicMaterial({ vertexColors: true });
-export const shojiMaterial = createGlowMaterial(0xffe2b0, 0.9);
 export const onsenMaterial = new MeshStandardMaterial({ color: 0x7fd3cf, roughness: 0.1, metalness: 0.1, emissive: 0x1f6f73, emissiveIntensity: 0.35 });
 export const glassMaterial = new MeshStandardMaterial({ color: 0xfff0d8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.18, depthWrite: false });
 export const iceMaterial = new MeshStandardMaterial({
@@ -237,55 +236,6 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
     bulbs,
     size: new Vector3(w + 2, wallH + rise + 1, depth + 3),
   };
-}
-
-/**
- * Maison japonaise (minka / ryokan) : poteaux sombres, soubassement de pierre, murs blancs,
- * panneaux shoji éclairés et toit de tuiles à quatre pans aux rives relevées, couvert de neige.
- */
-export function buildMinka(w: number, d: number, variant: number) {
-  const parts: BufferGeometry[] = [];
-  const shoji: BufferGeometry[] = [];
-  const WALL_H = 3.1;
-  const DARK = [0x3a2418, 0x2b1d14, 0x4a2e1c][variant % 3];
-  const TILE = [0x3d4450, 0x4b3a33, 0x333a44][variant % 3];
-  parts.push(part(new BoxGeometry(w + 0.6, 0.7, d + 0.6), 0x8b8680, [0, 0.0, 0]));
-  parts.push(part(new BoxGeometry(w, WALL_H, d), 0xf1ece2, [0, 0.35 + WALL_H / 2, 0]));
-  // Engawa : coursive de bois devant la façade.
-  parts.push(part(new BoxGeometry(w + 0.4, 0.14, 1.2), 0x7a5232, [0, 0.62, d / 2 + 0.6]));
-  const posts = Math.max(3, Math.round(w / 1.8));
-  for (let i = 0; i <= posts; i++) {
-    const x = -w / 2 + (i * w) / posts;
-    for (const z of [-d / 2, d / 2]) parts.push(part(new BoxGeometry(0.22, WALL_H, 0.22), DARK, [x, 0.35 + WALL_H / 2, z]));
-    if (i < posts) {
-      const cx = x + w / posts / 2;
-      const pw = w / posts - 0.3;
-      // Shoji : papier éclairé de l'intérieur, croisillons sombres.
-      shoji.push(part(new BoxGeometry(pw, 2.1, 0.05), 0xffffff, [cx, 1.55, d / 2 + 0.02]));
-      for (let k = 1; k < 4; k++) parts.push(part(new BoxGeometry(0.04, 2.1, 0.07), DARK, [cx - pw / 2 + (k * pw) / 4, 1.55, d / 2 + 0.04]));
-      for (let k = 1; k < 4; k++) parts.push(part(new BoxGeometry(pw, 0.04, 0.07), DARK, [cx, 0.5 + (k * 2.1) / 4, d / 2 + 0.04]));
-    }
-  }
-  for (const z of [-d / 2, d / 2]) parts.push(part(new BoxGeometry(w + 0.2, 0.22, 0.24), DARK, [0, 0.35 + WALL_H, z]));
-  for (const x of [-w / 2, w / 2]) parts.push(part(new BoxGeometry(0.24, 0.22, d + 0.2), DARK, [x, 0.35 + WALL_H, 0]));
-  // Toit à quatre pans : quatre couches qui rétrécissent, rives relevées aux angles.
-  const base = 0.35 + WALL_H + 0.1;
-  const layers = 4;
-  for (let i = 0; i < layers; i++) {
-    const t = i / layers;
-    const lw = (w + 2.4) * (1 - t * 0.78);
-    const ld = (d + 2.4) * (1 - t * 0.78);
-    const y = base + i * 0.55;
-    parts.push(part(new BoxGeometry(lw, 0.32, ld), TILE, [0, y, 0]));
-    parts.push(part(new BoxGeometry(lw - 0.3, 0.2, ld - 0.3), SNOW, [0, y + 0.24, 0]));
-  }
-  parts.push(part(new BoxGeometry((w + 2.4) * 0.3, 0.35, 0.4), TILE, [0, base + layers * 0.55, 0]));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    parts.push(part(new BoxGeometry(0.5, 0.18, 0.5), TILE, [sx * (w / 2 + 1.25), base + 0.22, sz * (d / 2 + 1.25)], [sz * 0.35, 0, -sx * 0.35]));
-  }
-  // Noren rouge à l'entrée.
-  parts.push(part(new BoxGeometry(1.4, 0.7, 0.03), 0xb3262e, [0, 2.75, d / 2 + 0.25]));
-  return { body: merge(parts), shoji: merge(shoji), size: new Vector3(w + 2.4, base + 2.6, d + 2.4) };
 }
 
 /** Bassin d'onsen : cylindre de pierre unitaire, son sommet forme la margelle sous l'eau. */
