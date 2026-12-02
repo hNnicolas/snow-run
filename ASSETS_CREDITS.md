@@ -28,6 +28,11 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | monkey (recoloured as a snow macaque) | Poly by Google | https://poly.pizza/m/0yRz2AkLuuo | CC-BY 3.0 | Japan Powder map |
 | JapaneseWhiteFox | Aimi Sekiguchi | https://poly.pizza/m/6GBcyh7RSuB | CC-BY 3.0 | Japan Powder map |
 | Music tracks (Ski Show, Snowboard Show, Speed Racing, Motivation by alexzavesa, Kawaii Japan) | supplied by the project owner | — | per source | One track per map, re-encoded at 96 kbps |
+| Santa Hat | J-Toastie | https://poly.pizza/m/84MpXMAPNQ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
+| Cat Beanie | J-Toastie | https://poly.pizza/m/draiTvOLMQ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
+| Frog Hat | J-Toastie | https://poly.pizza/m/IBL2UX2eOZ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
+| Surfboard | Poly by Google | https://poly.pizza/m/dkwqsVsI2R0 | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
+| Glasses / Pixel Glasses | iPoly3D | https://poly.pizza/m/Zh87A7UV3V | CC0 | Shop gear (hats, glasses, powder surf board) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.

@@ -18,13 +18,13 @@ import type { GearItem } from './Gear';
 const BOARD_DECK = 'Material.002';
 const GOGGLES_LENS = 'Material.016';
 
-function recolor(root: Object3D, pick: (name: string) => { color: number; roughness: number }) {
+function recolor(root: Object3D, pick: (name: string, current: number) => { color: number; roughness: number }) {
   root.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;
     const src = mesh.material as MeshStandardMaterial;
     const mat = src.clone();
-    const { color, roughness } = pick(src.name);
+    const { color, roughness } = pick(src.name, src.color.getHex());
     mat.map = null;
     mat.metalness = 0.05;
     mat.roughness = roughness;
@@ -34,9 +34,14 @@ function recolor(root: Object3D, pick: (name: string) => { color: number; roughn
   });
 }
 
-/** Recentre un modèle sur l'origine et l'enveloppe dans un groupe. */
-function centered(src: Object3D) {
+/** Recentre un modèle sur l'origine et l'enveloppe dans un groupe (axe long ramené sur z si besoin). */
+function centered(src: Object3D, longZ = false) {
   const obj = src.clone(true);
+  if (longZ) {
+    const b0 = new Box3().setFromObject(obj).getSize(new Vector3());
+    if (b0.x > b0.z) obj.rotation.y += Math.PI / 2;
+    obj.updateMatrixWorld(true);
+  }
   const box = new Box3().setFromObject(obj);
   obj.position.sub(box.getCenter(new Vector3()));
   const g = new Group();
@@ -46,9 +51,10 @@ function centered(src: Object3D) {
 
 /** Snowboard : planche le long de z, longueur `length`, dessous à y = 0. */
 export function boardModel(item: GearItem, length: number) {
-  const { group, size } = centered(assets.gear('snowboard'));
+  const { group, size } = centered(assets.gear(item.model ?? 'snowboard'), true);
   const accent = item.accent && item.accent !== item.color ? item.accent : 0x1b1b1f;
-  recolor(group, (n) => (n === BOARD_DECK ? { color: item.color, roughness: 0.45 } : { color: accent, roughness: 0.7 }));
+  const deck = item.model === 'board-surf' ? 'Mat' : BOARD_DECK;
+  recolor(group, (n) => (n === deck ? { color: item.color, roughness: 0.45 } : { color: accent, roughness: 0.7 }));
   const k = length / size.z;
   group.scale.setScalar(k);
   group.position.y = (size.y * k) / 2;
@@ -59,10 +65,24 @@ export function boardModel(item: GearItem, length: number) {
 
 /** Masque : verre face à +z, largeur `width`. */
 export function gogglesModel(item: GearItem, width: number) {
-  const { group, size } = centered(assets.gear('goggles'));
-  recolor(group, (n) => (n === GOGGLES_LENS ? { color: item.color, roughness: 0.12 } : { color: 0x1b1b1f, roughness: 0.7 }));
+  const { group, size } = centered(assets.gear(item.model ?? 'goggles'));
+  // Lunettes importées : couleurs d'origine ; masque de base : verre teinté selon l'objet.
+  if (item.model) recolor(group, (_n, c) => ({ color: c, roughness: 0.3 }));
+  else recolor(group, (n) => (n === GOGGLES_LENS ? { color: item.color, roughness: 0.12 } : { color: 0x1b1b1f, roughness: 0.7 }));
   group.scale.setScalar(width / size.x);
   return group;
+}
+
+/** Bonnet ou chapeau importé : largeur `width`, base à y = 0 (posée sur le crâne). */
+export function hatModel(item: GearItem, width: number) {
+  const { group, size } = centered(assets.gear(item.model!));
+  recolor(group, (n, c) => ({ color: item.tint?.[n] ?? c, roughness: 0.75 }));
+  const k = width / Math.max(size.x, size.z);
+  group.scale.setScalar(k);
+  group.position.y = (size.y * k) / 2;
+  const wrap = new Group();
+  wrap.add(group);
+  return wrap;
 }
 
 let vestGeometry: { geo: BufferGeometry; size: Vector3 } | null = null;

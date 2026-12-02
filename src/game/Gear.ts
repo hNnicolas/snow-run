@@ -16,6 +16,10 @@ export interface GearItem {
   accent?: number;
   /** Exclusivité du calendrier de l'Avent : ne s'achète pas. */
   advent?: boolean;
+  /** Modèle glTF de pack-gear.glb (sinon le modèle par défaut de l'emplacement). */
+  model?: string;
+  /** Recoloration par nom de matériau du modèle. */
+  tint?: Record<string, number>;
   bonus: Bonus;
 }
 
@@ -48,6 +52,28 @@ export const GEAR: GearItem[] = [
   { id: 'beanie-green', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x2e7d32, bonus: {} },
   { id: 'beanie-blue', slot: 'beanie', rarity: 'common', price: 150, currency: 'flakes', color: 0x1d5fd1, bonus: {} },
   { id: 'beanie-gold', slot: 'beanie', rarity: 'rare', price: 600, currency: 'flakes', color: 0xe0a800, bonus: { score: 0.02 } },
+  { id: 'skis-powder', slot: 'skis', rarity: 'rare', price: 1800, currency: 'flakes', color: 0xf4f6fa, accent: 0x36a3ff, bonus: { agility: 0.18 } },
+  { id: 'skis-sunset', slot: 'skis', rarity: 'epic', price: 4200, currency: 'flakes', color: 0xff7a1a, accent: 0x3b1d5e, bonus: { agility: 0.22, score: 0.06 } },
+  { id: 'skis-sakura', slot: 'skis', rarity: 'legendary', price: 45, currency: 'gems', color: 0xff9ec7, accent: 0xffffff, bonus: { agility: 0.3, score: 0.12 } },
+
+  { id: 'board-neon', slot: 'board', rarity: 'rare', price: 1600, currency: 'flakes', color: 0x39ff88, accent: 0x111418, bonus: { tricks: 0.3 } },
+  { id: 'board-surf', slot: 'board', rarity: 'epic', price: 4200, currency: 'flakes', color: 0x7fe0c9, accent: 0x0b5f6a, model: 'board-surf', bonus: { tricks: 0.45, score: 0.05 } },
+  { id: 'board-koi', slot: 'board', rarity: 'legendary', price: 50, currency: 'gems', color: 0xff5a3c, accent: 0xfff4e0, model: 'board-surf', bonus: { tricks: 0.6, score: 0.12 } },
+
+  { id: 'suit-alpine', slot: 'suit', rarity: 'rare', price: 1500, currency: 'flakes', color: 0xd8282f, accent: 0xffffff, bonus: { flakes: 0.1 } },
+  { id: 'suit-camo', slot: 'suit', rarity: 'rare', price: 1800, currency: 'flakes', color: 0xe9edf3, accent: 0x8a96a8, bonus: { flakes: 0.12 } },
+  { id: 'suit-sakura', slot: 'suit', rarity: 'epic', price: 4500, currency: 'flakes', color: 0xff9ec7, accent: 0xffffff, bonus: { flakes: 0.17, score: 0.05 } },
+  { id: 'suit-midnight', slot: 'suit', rarity: 'legendary', price: 60, currency: 'gems', color: 0x1b2340, accent: 0x36f0a0, bonus: { flakes: 0.25, score: 0.1 } },
+
+  { id: 'goggles-aviator', slot: 'goggles', rarity: 'rare', price: 1400, currency: 'flakes', color: 0xcc11ad, model: 'glasses-aviator', bonus: { clarity: 0.3 } },
+  { id: 'goggles-retro', slot: 'goggles', rarity: 'epic', price: 3200, currency: 'flakes', color: 0xcc2008, model: 'glasses-round', bonus: { clarity: 0.45, score: 0.03 } },
+  { id: 'goggles-pixel', slot: 'goggles', rarity: 'legendary', price: 35, currency: 'gems', color: 0x111111, model: 'glasses-pixel', bonus: { clarity: 0.6, score: 0.06 } },
+
+  { id: 'beanie-santa', slot: 'beanie', rarity: 'rare', price: 800, currency: 'flakes', color: 0xc62828, model: 'hat-santa', bonus: { score: 0.03 } },
+  { id: 'beanie-frog', slot: 'beanie', rarity: 'epic', price: 1800, currency: 'flakes', color: 0x78cc36, model: 'hat-frog', bonus: { score: 0.05 } },
+  { id: 'beanie-cat', slot: 'beanie', rarity: 'epic', price: 1800, currency: 'flakes', color: 0x9a9a9a, model: 'hat-cat', bonus: { score: 0.05 } },
+  { id: 'beanie-tiger', slot: 'beanie', rarity: 'legendary', price: 30, currency: 'gems', color: 0xff8a1a, model: 'hat-cat', tint: { Beanie_White: 0xff8a1a, Pink: 0x111111 }, bonus: { score: 0.08 } },
+
   { id: 'skis-candy', slot: 'skis', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xf4f6fa, accent: 0xd8282f, bonus: { agility: 0.25, score: 0.1 }, advent: true },
   { id: 'board-gingerbread', slot: 'board', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xa0612e, accent: 0xf4f6fa, bonus: { tricks: 0.5, score: 0.1 }, advent: true },
   { id: 'goggles-star', slot: 'goggles', rarity: 'epic', price: 0, currency: 'flakes', color: 0xffcf4d, bonus: { clarity: 0.4, score: 0.05 }, advent: true },

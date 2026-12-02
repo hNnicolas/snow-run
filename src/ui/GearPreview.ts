@@ -1,12 +1,10 @@
 import {
   ACESFilmicToneMapping,
   Box3,
-  Color,
   DirectionalLight,
   Group,
   HemisphereLight,
   Mesh,
-  MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -14,12 +12,10 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { GearItem } from '../game/Gear';
+import { boardModel, gogglesModel, hatModel, vestModel } from '../game/GearModels';
 import { buildBeanie, buildSki, propMaterialNoSnow } from '../world/props';
 
-const BASE = `${import.meta.env.BASE_URL}assets/models/gear/`;
 const SIZE = 192;
 
 /**
@@ -28,31 +24,22 @@ const SIZE = 192;
  */
 class GearPreview {
   private cache = new Map<string, string>();
-  private models: Record<'board' | 'goggles' | 'suit', Object3D> | null = null;
-  private loading: Promise<void> | null = null;
 
   get ready() {
-    return this.models !== null;
+    return true;
   }
 
   url(id: string) {
     return this.cache.get(id) ?? null;
   }
 
+  /** Modèles déjà chargés au démarrage (pack-gear.glb). */
   load() {
-    this.loading ??= (async () => {
-      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const [board, goggles, suit] = await Promise.all(
-        ['snowboard', 'goggles', 'jacket'].map((n) => loader.loadAsync(`${BASE}${n}.glb`).then((g) => g.scene)),
-      );
-      this.models = { board, goggles, suit };
-    })();
-    return this.loading;
+    return Promise.resolve();
   }
 
   /** Rend toutes les vignettes manquantes ; renvoie true si de nouvelles images sont prêtes. */
   renderAll(items: GearItem[]) {
-    if (!this.models) return false;
     const todo = items.filter((g) => !this.cache.has(g.id));
     if (!todo.length) return false;
     const canvas = document.createElement('canvas');
@@ -79,10 +66,9 @@ class GearPreview {
     return true;
   }
 
+  /** Mêmes modèles que ceux portés en jeu. */
   private build(g: GearItem): Object3D {
-    const m = this.models!;
     const root = new Group();
-    const accent = g.accent ?? g.color;
     if (g.slot === 'skis') {
       // Paire debout, semelles vers l'arrière : on voit le dessus coloré.
       for (const x of [-0.16, 0.16]) {
@@ -93,28 +79,17 @@ class GearPreview {
       }
       root.rotation.set(-1.25, 0.35, -0.35);
     } else if (g.slot === 'beanie') {
-      root.add(new Mesh(buildBeanie(g.color), propMaterialNoSnow));
+      root.add(g.model ? hatModel(g, 0.4) : new Mesh(buildBeanie(g.color), propMaterialNoSnow));
       root.rotation.set(0.25, 0.5, 0);
+    } else if (g.slot === 'board') {
+      root.add(boardModel(g, 1.5));
+      root.rotation.set(0.9, 0.6, 0.5);
+    } else if (g.slot === 'goggles') {
+      root.add(gogglesModel(g, 0.3));
+      root.rotation.set(0.15, 0.5, 0);
     } else {
-      const src = m[g.slot === 'suit' ? 'suit' : g.slot === 'goggles' ? 'goggles' : 'board'];
-      const copy = src.clone(true);
-      copy.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        const mat = (mesh.material as MeshStandardMaterial).clone();
-        mat.metalness = 0.1;
-        mat.map = null;
-        // Matériaux des modèles d'origine : couleur principale et accent selon l'objet.
-        if (g.slot === 'board') mat.color.setHex(mat.name === 'Material.002' ? g.color : accent === g.color ? 0x1b1b1f : accent);
-        if (g.slot === 'goggles') mat.color.setHex(mat.name === 'Material.016' ? g.color : 0x1b1b1f);
-        if (g.slot === 'suit') mat.color.set(new Color(g.price === 0 ? 0x5b6b88 : g.color));
-        mat.roughness = g.slot === 'goggles' && mat.name === 'Material.016' ? 0.15 : 0.6;
-        mesh.material = mat;
-      });
-      root.add(copy);
-      if (g.slot === 'board') root.rotation.set(0.9, 0.6, 0.5);
-      if (g.slot === 'goggles') root.rotation.set(0.15, 0.5, 0);
-      if (g.slot === 'suit') root.rotation.set(0, 0.45, 0);
+      root.add(vestModel(g.price === 0 ? { ...g, color: 0x5b6b88, accent: undefined } : g, new Vector3(0.5, 0.6, 0.32)));
+      root.rotation.set(0, 0.45, 0);
     }
     return root;
   }

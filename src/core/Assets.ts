@@ -144,7 +144,8 @@ class AssetStore {
   }
 
   /** Équipement glTF de la boutique (snowboard, masque, veste). */
-  gear(name: 'snowboard' | 'goggles' | 'jacket'): Group {
+  /** Équipement glTF de la boutique, depuis pack-gear.glb (snowboard, goggles, jacket, glasses-*, hat-*, board-surf). */
+  gear(name: string): Group {
     const g = this.gearScenes.get(name);
     if (!g) throw new Error(`Équipement non chargé : ${name}`);
     return g;
@@ -176,11 +177,15 @@ class AssetStore {
     jobs.push(() => this.loadPack('furniture', MODELS.furniture, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
-    for (const n of ['snowboard', 'goggles', 'jacket'] as const)
-      jobs.push(async () => {
-        const g = await this.loader.loadAsync(`${BASE}models/gear/${n}.glb`);
-        this.gearScenes.set(n, g.scene);
-      });
+    jobs.push(async () => {
+      const g = await this.loader.loadAsync(`${BASE}models/pack-gear.glb`);
+      for (const c of [...g.scene.children]) {
+        c.position.set(0, 0, 0);
+        const wrap = new Group();
+        wrap.add(c);
+        this.gearScenes.set(c.name.replace(/^P_/, ''), wrap);
+      }
+    });
     let done = 0;
     const total = jobs.length;
     onProgress(0);

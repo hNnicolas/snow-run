@@ -29,13 +29,14 @@ import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import type { GearItem } from "./Gear";
-import { boardModel, boneBox, gogglesModel, vestModel } from "./GearModels";
+import { boardModel, boneBox, gogglesModel, hatModel, vestModel } from "./GearModels";
 
 /** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
 /** Équipement visible acheté en boutique. */
 export interface Outfit {
   board?: GearItem;
   goggles?: GearItem;
+  hat?: GearItem;
   suit?: GearItem | null;
 }
 
@@ -228,7 +229,15 @@ export class Rig {
       this.board.position.y = 0.03;
       this.body.add(this.board);
     }
-    if (profile.hats && beanieColor !== null) {
+    const hatHead = outfit.hat?.model ? boneBox(this.model, this.bones.head, 0.1, 0.95) : null;
+    if (hatHead && outfit.hat) {
+      // Chapeau importé posé sur le haut du crâne, légèrement plus large que la tête.
+      const size = hatHead.getSize(new Vector3());
+      const hat = hatModel(outfit.hat, Math.max(size.x, size.z) * 1.15);
+      hat.position.set((hatHead.min.x + hatHead.max.x) / 2, hatHead.max.y - size.y * 0.3, (hatHead.min.z + hatHead.max.z) / 2);
+      this.model.add(hat);
+      this.bones.head.attach(hat);
+    } else if (profile.hats && beanieColor !== null) {
       const beanie = new Mesh(buildBeanie(beanieColor), propMaterialNoSnow);
       beanie.position.set(0, 0.25, 0.0);
       this.bones.head.add(beanie);

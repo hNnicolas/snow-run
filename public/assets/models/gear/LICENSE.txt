@@ -4,3 +4,12 @@ jacket.glb    : "Jacket" by Polygonal Mind — https://poly.pizza/m/eeKk3ObCbf (
 
 License: CC0 1.0 Universal (public domain)
 https://creativecommons.org/publicdomain/zero/1.0/
+
+All gear now ships in ../pack-gear.glb. Added models:
+glasses-aviator : "Glasses" by iPoly3D — https://poly.pizza/m/Zh87A7UV3V — CC0
+glasses-round   : "Glasses" by iPoly3D — https://poly.pizza/m/kAxq5NzcFZ — CC0
+glasses-pixel   : "Pixel Glasses" by iPoly3D — https://poly.pizza/m/VQuqLwtyTa — CC0
+hat-santa       : "Santa Hat" by J-Toastie — https://poly.pizza/m/84MpXMAPNQ — CC-BY 3.0
+hat-cat         : "Cat Beanie" by J-Toastie — https://poly.pizza/m/draiTvOLMQ — CC-BY 3.0
+hat-frog        : "Frog Hat" by J-Toastie — https://poly.pizza/m/IBL2UX2eOZ — CC-BY 3.0
+board-surf      : "Surfboard" by Poly by Google — https://poly.pizza/m/dkwqsVsI2R0 — CC-BY 3.0
