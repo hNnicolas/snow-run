@@ -25,3 +25,4 @@ dist-ssr
 .vercel
 .vercel
 assets-src/models/japan/incoming/
+assets-src/incoming/
