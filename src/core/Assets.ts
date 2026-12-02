@@ -166,9 +166,10 @@ class AssetStore {
     const jobs: Array<() => Promise<void>> = [];
     for (const n of MODELS.characters) jobs.push(() => this.loadCharacter(n));
     jobs.push(() => this.loadCharacter('yeti', 'creatures', 'creature:yeti'));
-    for (const n of MODELS.holiday) jobs.push(() => this.loadProto(`models/holiday/${n}.glb`, n, true));
-    for (const n of MODELS.nature) jobs.push(() => this.loadProto(`models/nature/${n}.glb`, n, false));
-    for (const n of MODELS.furniture) jobs.push(() => this.loadProto(`models/furniture/${n}.glb`, n, false));
+    // Un paquet glTF par famille : 3 requêtes au lieu d'une soixantaine.
+    jobs.push(() => this.loadPack('holiday', MODELS.holiday, true));
+    jobs.push(() => this.loadPack('nature', MODELS.nature, false));
+    jobs.push(() => this.loadPack('furniture', MODELS.furniture, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
     for (const n of ['snowboard', 'goggles', 'jacket'] as const)
@@ -232,13 +233,21 @@ class AssetStore {
     this.characters.set(key, { scene: gltf.scene, clips: gltf.animations });
   }
 
-  private async loadProto(path: string, name: string, textured: boolean) {
-    const gltf = await this.loader.loadAsync(BASE + path);
-    const group = path.split('/')[1];
+  private async loadPack(group: keyof typeof MODELS, names: readonly string[], textured: boolean) {
+    const gltf = await this.loader.loadAsync(`${BASE}models/pack-${group}.glb`);
+    for (const n of names) {
+      const root = gltf.scene.children.find((c) => c.name === `P_${n}`);
+      if (!root) throw new Error(`Modèle absent du paquet ${group} : ${n}`);
+      root.position.set(0, 0, 0);
+      this.buildProto(root, n, textured, group);
+    }
+  }
+
+  private buildProto(root: Object3D, name: string, textured: boolean, group: string) {
     const parts: ProtoPart[] = [];
-    gltf.scene.updateMatrixWorld(true);
+    root.updateMatrixWorld(true);
     const box = new Box3();
-    gltf.scene.traverse((o: Object3D) => {
+    root.traverse((o: Object3D) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
       const geometry = toFloat(mesh.geometry.clone()).applyMatrix4(new Matrix4().copy(mesh.matrixWorld));
