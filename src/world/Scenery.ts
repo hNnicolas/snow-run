@@ -54,7 +54,7 @@ const BIOME_TREES: Record<Biome, ProtoName[]> = {
   glacier: ['tree-snow-c', 'tree_pineGroundA', 'tree-snow-a'],
   shrine: ['tree_pineRoundA', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
   onsen: ['tree_pineRoundA', 'tree-snow-a', 'tree_pineDefaultB'],
-  bamboo: ['bamboo-a', 'bamboo-b', 'bamboo-a', 'tree_pineRoundD'],
+  bamboo: ['bamboo-a', 'bamboo-a', 'bamboo-a', 'tree_pineRoundD'],
 };
 const BIOME_DECOR: Record<Biome, ProtoName[]> = {
   candy: ['candy-cane-red', 'nutcracker', 'present-a-cube', 'present-b-round', 'present-a-round', 'snowman-hat', 'wreath-decorated', 'reindeer', 'sled'],
@@ -88,7 +88,7 @@ const HOUSES: [ProtoName, number, number][] = [
 const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
+  'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
 ];
 
 export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
@@ -337,7 +337,7 @@ export class Scenery {
         for (const side of [-1, 1]) {
           const ss = s + (side > 0 ? 11 : 0);
           const d = side * (ph + 2.1);
-          this.put(chunk, 'street-lamp', ss, d, this.r0(ss), 1, 0.14);
+          this.put(chunk, 'street-lamp', ss, d, this.r0(ss), 1, 0.1);
           this.put(chunk, 'lampGlow', ss, d, 0, 1.5, -LAMP_HEIGHT * 0.86);
           zones.push({ s: ss, d, r: 1.2 });
         }
@@ -646,10 +646,10 @@ export class Scenery {
           const d = side * (ph + 6 + r.range(0, 10));
           if (!free(s, d, 0.6)) continue;
           // Bambous moso : 14 à 20 m comme à Arashiyama, tiges fines.
-          const name: ProtoName = r.chance(0.9) ? 'bamboo-a' : 'bamboo-b';
+          const name: ProtoName = 'bamboo-a';
           const size = assets.proto(name).size;
-          const k = (name === 'bamboo-a' ? r.range(14, 20) : r.range(9, 13)) / size.y;
-          const thin = name === 'bamboo-a' ? 0.16 : 0.3;
+          const k = r.range(14, 20) / size.y;
+          const thin = 0.16;
           this.put(chunk, name, s + r.range(-0.7, 0.7), d, r.range(0, 6.28), new Vector3(k * thin, k, k * thin), 0.2);
         }
       }

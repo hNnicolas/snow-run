@@ -62,7 +62,7 @@ const MODELS = {
   resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
+    'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
@@ -375,7 +375,8 @@ class AssetStore {
         opacity: m.opacity,
       });
       // Modèles du domaine (dameuse, télésiège, chalet texturé…) : couleurs d'origine, sans voile de neige.
-      if (group !== 'resort') snowCover(mat, textured ? 0.25 : 1);
+      // Japon : neige légère, sinon les feuilles de bambou deviennent des plaques blanches.
+      if (group !== 'resort') snowCover(mat, textured ? 0.25 : group === 'japan' ? 0.35 : 1);
       shared = mat;
       this.materials.set(key, shared);
     }

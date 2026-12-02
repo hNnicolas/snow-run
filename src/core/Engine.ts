@@ -68,7 +68,8 @@ export class Engine {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const size = this.renderer.getSize(new Vector2());
-      this.bloomPass = new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), strength, 0.5, 0.82);
+      // Seuil haut : seules les vraies lumières (lampes, guirlandes, étincelles) rayonnent, pas la neige au soleil.
+      this.bloomPass = new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), strength, 0.45, 0.97);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
       this.resize();
