@@ -78,7 +78,7 @@ export function gogglesModel(item: GearItem, width: number) {
  * Blanc et orange d'origine remplacés par les couleurs de l'objet.
  */
 export function skiModel(item: GearItem, length: number) {
-  const src = assets.gear(item.model!).clone(true);
+  const src = assets.gear(item.model ?? 'freeride-skis').clone(true);
   const right: Object3D[] = [];
   src.traverse((o) => {
     if ((o as Mesh).isMesh && /Ski_R/.test(`${o.name} ${o.parent?.name ?? ''}`)) right.push(o);

@@ -104,7 +104,7 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **Three.js only**, no game framework: ~230 kB of JavaScript gzipped.
 - **Curved world**: a vertex shader bend chained onto the existing material patches gives the rolling horizon. Tune it live with `?curve=0.0012` (or `?curve=0` to turn it off).
 - **Fixed-step physics** (1/120 s sub-steps) for the same trajectories at any frame rate, with jump buffering and coyote time.
-- **Compressed models**: every glTF is quantized and meshopt-encoded, decoded in the browser by `MeshoptDecoder`. The 59 scenery models ship as 3 packs (holiday, nature, furniture) with their shared texture stored once; sources live in `assets-src/`.
+- **Compressed models**: every glTF is quantized and meshopt-encoded, decoded in the browser by `MeshoptDecoder`. The scenery models ship as packs (holiday, nature, resort, gear, plus Japan on demand) with their shared texture stored once; sources live in `assets-src/`.
 - **No allocation per frame**: instanced meshes for scenery and pickups, pools for moving objects and terrain chunks.
 - **Audio**: one music track per map, streamed (only the current one is downloaded). Sound effects are synthesized live with the Web Audio API, kept soft: sine and triangle tones only, high frequencies filtered out.
 - **Procedural sky and weather**: gradient sky with sun, moon, clouds, stars and aurora, plus fog, wind and snowfall that follow the weather.

@@ -4,7 +4,6 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
-  Mesh,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -14,7 +13,6 @@ import {
 } from 'three';
 import type { GearItem } from '../game/Gear';
 import { boardModel, gogglesModel, hatModel, skiModel, vestModel } from '../game/GearModels';
-import { buildBeanie, buildSki, propMaterialNoSnow } from '../world/props';
 
 const SIZE = 192;
 
@@ -72,14 +70,14 @@ class GearPreview {
     if (g.slot === 'skis') {
       // Paire debout, semelles vers l'arrière : on voit le dessus coloré.
       for (const x of [-0.16, 0.16]) {
-        const ski = g.model ? skiModel(g, 1.9) : new Mesh(buildSki(g.color), propMaterialNoSnow);
+        const ski = skiModel(g, 1.9);
         ski.position.x = x;
         ski.scale.set(1.6, 1.6, 1);
         root.add(ski);
       }
       root.rotation.set(-1.25, 0.35, -0.35);
     } else if (g.slot === 'beanie') {
-      root.add(g.model ? hatModel(g, 0.4) : new Mesh(buildBeanie(g.color), propMaterialNoSnow));
+      root.add(hatModel(g, 0.4));
       root.rotation.set(0.25, 0.5, 0);
     } else if (g.slot === 'board') {
       root.add(boardModel(g, 1.5));

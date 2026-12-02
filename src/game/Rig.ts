@@ -17,18 +17,12 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { assets, type CharacterName } from "../core/Assets";
-import {
-  buildBeanie,
-  buildSki,
-  buildSkiPole,
-  buildSnowboard,
-  propMaterialNoSnow,
-} from "../world/props";
+import { buildSkiPole, propMaterialNoSnow } from "../world/props";
 import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
-import type { GearItem } from "./Gear";
+import { defaultGear, type GearItem } from "./Gear";
 import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 /** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
@@ -124,6 +118,12 @@ function heroMaterial(src: MeshStandardMaterial) {
   return mat;
 }
 
+/** Article par défaut recoloré (skis, planche ou bonnet des figurants). */
+function withColor(item: GearItem, color: number | null, tint = false): GearItem {
+  if (color === null) return item;
+  return { ...item, color, ...(tint ? { tint: { material: color } } : {}) };
+}
+
 export class Rig {
   readonly root = new Group();
   readonly body = new Group();
@@ -196,7 +196,7 @@ export class Rig {
     if (discipline === "ski") {
       facing.rotation.y = Math.PI;
       for (const sx of [-1, 1]) {
-        const ski = outfit.skis?.model ? skiModel(outfit.skis, 1.9) : new Mesh(buildSki(gearColor ?? undefined), propMaterialNoSnow);
+        const ski = skiModel(outfit.skis ?? withColor(defaultGear('skis'), gearColor), 1.9);
         ski.castShadow = true;
         ski.position.set(sx * 0.27, 0.03, 0.05);
         this.skis.push(ski);
@@ -225,23 +225,21 @@ export class Rig {
       }
     } else {
       facing.rotation.y = Math.PI / 2;
-      this.board = outfit.board ? boardModel(outfit.board, 1.5) : new Mesh(buildSnowboard(gearColor ?? undefined), propMaterialNoSnow);
+      this.board = boardModel(outfit.board ?? withColor(defaultGear('board'), gearColor), 1.5);
       this.board.castShadow = true;
       this.board.position.y = 0.03;
       this.body.add(this.board);
     }
-    const hatHead = outfit.hat?.model ? boneBox(this.model, this.bones.head, 0.1, 0.95) : null;
-    if (hatHead && outfit.hat) {
+    // Figurants sans tenue : bonnet importé à leur couleur.
+    const hatItem = outfit.hat?.model ? outfit.hat : profile.hats && beanieColor !== null ? withColor(defaultGear('beanie'), beanieColor, true) : null;
+    const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95) : null;
+    if (hatHead && hatItem) {
       // Chapeau importé posé sur le haut du crâne, légèrement plus large que la tête.
       const size = hatHead.getSize(new Vector3());
-      const hat = hatModel(outfit.hat, Math.max(size.x, size.z) * 1.15);
+      const hat = hatModel(hatItem, Math.max(size.x, size.z) * 1.15);
       hat.position.set((hatHead.min.x + hatHead.max.x) / 2, hatHead.max.y - size.y * 0.3, (hatHead.min.z + hatHead.max.z) / 2);
       this.model.add(hat);
       this.bones.head.attach(hat);
-    } else if (profile.hats && beanieColor !== null) {
-      const beanie = new Mesh(buildBeanie(beanieColor), propMaterialNoSnow);
-      beanie.position.set(0, 0.25, 0.0);
-      this.bones.head.add(beanie);
     }
     // Masque et veste ajustés à la tête et au buste mesurés, puis accrochés aux os.
     if (outfit.goggles) {

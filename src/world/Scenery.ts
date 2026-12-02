@@ -1,8 +1,39 @@
-import { CircleGeometry, Color, Matrix4, MeshStandardMaterial, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
+import { CircleGeometry, Color, Matrix4, MeshStandardMaterial, type Material, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PISTE_COLOR, type CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
+
+/** Filet de sécurité : tronçons de barrière importée (okystik) bout à bout le long de z, orange signalisation. */
+function safetyNet(length: number, sections: number) {
+  const size = assets.proto('net-fence').size;
+  const step = length / sections;
+  const parts = assets.fitted('net-fence', step / size.x, 1.8 / size.y, 1, true);
+  return parts.map((p) => {
+    const tiles = Array.from({ length: sections }, (_, i) => p.geometry.clone().translate(0, 0, -length / 2 + step * (i + 0.5)));
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.map = null;
+    mat.color.set(0xff6a1a);
+    return { geometry: mergeGeometries(tiles, false)!, material: mat as Material };
+  });
+}
+
+function bridgePiers(span: number, height: number) {
+  const size = assets.proto('rock_tallE').size;
+  return assets.fitted('rock_tallE', 2.6 / size.x, (height + 4) / size.y, 4.4 / size.z).map((p) => {
+    const piers = [-1, 1].map((sx) => p.geometry.clone().rotateY(sx > 0 ? Math.PI : 0).translate((sx * span) / 2, -4, 0));
+    return { geometry: mergeGeometries(piers, false)!, material: p.material };
+  });
+}
+
+/** Guirlande sous le tablier de la passerelle. */
+function bridgeBulbs(span: number, height: number) {
+  return Array.from({ length: 15 }, (_, i) => {
+    const t = i / 14;
+    return new Vector3(-span / 2 + t * span, height - 0.7 - Math.sin(t * Math.PI) * 0.6, 1.6);
+  });
+}
 
 /** Fanion de piste importé (marishka1611), mât à l'origine, tissu teinté à la couleur de difficulté. */
 function pisteFlag(color: number) {
@@ -49,18 +80,12 @@ import { Scatter } from './Scatter';
 import type { MonkeySlot } from './Monkeys';
 import {
   buildArch,
-  buildBridge,
-  buildChalet,
   buildOnsenWall,
   onsenMaterial,
-  buildSafetyNet,
   buildTunnelSegment,
   bulbGeometry,
   bulbMaterials,
-  glassMaterial,
-  interiorMaterial,
   lampMaterial,
-  type ChaletModel,
   propMaterial,
   windowMaterial,
 } from './props';
@@ -113,7 +138,7 @@ const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
   pines: ['PINE VALLEY', '#1f7a3a'],
   glacier: ['ICE RIDGE', '#2a7bd6'],
 };
-/** Maisons importées : [modèle, hauteur réelle en m, distance au bord de piste]. */
+/** Maisons japonaises importées : [modèle, hauteur réelle en m, distance au bord de piste]. */
 const HOUSES: [ProtoName, number, number][] = [
   ['gassho', 10, 14],
   ['machiya', 7.5, 16],
@@ -137,17 +162,11 @@ export interface Onsen {
   d: number;
 }
 
-const FURNITURE: ProtoName[] = [
-  'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
-  'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
-];
-/** [modèle, x et z relatifs dans la pièce (-1..1, z+ vers la vitre), rotation, taille max en m]. */
-type Piece = [ProtoName, number, number, number, number];
-const ROOMS: Piece[][] = [
-  [['rugRound', 0, -0.1, 0, 1.3], ['loungeSofa', 0, -0.55, 0, 1.5], ['lampRoundFloor', 0.75, -0.6, 0, 1.4], ['bear', -0.2, 0.3, 0.4, 0.45]],
-  [['tree-decorated', -0.15, -0.3, 0, 1.6], ['present-a-round', 0.45, 0.1, 0.5, 0.35], ['present-b-cube', 0.2, 0.35, 0.2, 0.3], ['lampRoundTable', 0.7, -0.5, 0, 0.6]],
-  [['bookcaseOpen', 0, -0.75, 0, 1.4], ['loungeChair', 0.35, 0, Math.PI * 0.85, 0.9], ['pottedPlant', -0.7, -0.3, 0, 0.8], ['sideTable', -0.2, 0.1, 0, 0.5]],
-  [['tableCloth', 0, -0.2, 0, 1.1], ['chairCushion', -0.55, -0.2, Math.PI / 2, 0.85], ['chairCushion', 0.55, -0.2, -Math.PI / 2, 0.85], ['lampRoundFloor', -0.75, -0.65, 0, 1.4]],
+/** Chalets importés et leur largeur en mètres : chalet alpin (Gerhald), cottage (rkmorello), cabane (artel_3D). */
+const CHALETS: [ProtoName, number][] = [
+  ['chalet-alpine', 12],
+  ['cottage', 8],
+  ['chalet-cabin', 9],
 ];
 
 const ROCKS: ProtoName[] = ['rocks-large', 'rocks-medium', 'rock_tallH', 'rock_tallJ', 'rock_largeA', 'rock_tallE'];
@@ -169,8 +188,6 @@ export class Scenery {
   readonly scatter = new Scatter();
   readonly landmarks: Landmark[] = [];
   readonly group = new Group();
-  private chalets: { key: string; bulbs: Vector3[]; size: Vector3; rooms: ChaletModel['rooms'] }[] = [];
-  private furnished: boolean;
   readonly onsens: Onsen[] = [];
   readonly monkeys: MonkeySlot[] = [];
   private built = new Set<number>();
@@ -204,22 +221,17 @@ export class Scenery {
       bulbGeometry.userData.imported = true;
     }
     // Meubles glTF dans les pièces visibles derrière les vitres (pas en qualité basse).
-    this.furnished = density >= 0.6;
-    if (this.furnished) for (const n of FURNITURE) reg(n);
-    for (let v = 0; v < 3; v++) {
-      const c = buildChalet(7 + v * 1.6, 7 + (v % 2) * 1.5, v === 2 ? 2 : 1 + (v % 2), v);
-      const key = `chalet${v}`;
-      this.scatter.registerGeometry(key, c.body, propMaterial, true);
-      this.scatter.registerGeometry(`${key}-win`, c.windows, windowMaterial);
-      this.scatter.registerGeometry(`${key}-in`, c.interior, interiorMaterial);
-      this.scatter.registerGeometry(`${key}-glass`, c.glass, glassMaterial);
-      this.chalets.push({ key, bulbs: c.bulbs, size: c.size, rooms: c.rooms });
-    }
+    reg('chalet-alpine', true);
+    // Vitres du cottage : même verre que les fenêtres éclairées la nuit.
+    this.scatter.register('cottage', assets.proto('cottage').parts.map((p) => ({
+      geometry: p.geometry,
+      material: (p.material as MeshStandardMaterial).color.b > 0.7 ? windowMaterial : p.material,
+    })), true);
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new SphereGeometry(0.16, 8, 6), lampMaterial);
     const poleColor = PISTE_COLOR[def.difficulty];
     this.scatter.register('pole', pisteFlag(poleColor), true);
-    this.scatter.registerGeometry('net', buildSafetyNet(12), propMaterial);
+    this.scatter.register('net', safetyNet(12, 7), true);
     // Panneau de bois sur rochers (ForevereQ) et lampadaire enneigé (stefanorivera), importés.
     const signSize = assets.proto('sign').size;
     this.scatter.register('sign', assets.fitted('sign', 1.9 / signSize.y, 1.9 / signSize.y, 1.9 / signSize.y), true);
@@ -238,11 +250,10 @@ export class Scenery {
       this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);
       this.scatter.registerGeometry('onsen-wall', buildOnsenWall(), propMaterial, true);
     }
-    // Passerelle de cordes importée (Arigura) posée sur deux piles de pierre.
+    // Passerelle de cordes importée (Arigura) posée sur deux grands rochers (Kenney) de part et d'autre de la piste.
     const span = def.pisteHalf * 2 + 9;
-    const bridge = buildBridge(span, 6.8);
-    this.bridgeBulbs = bridge.bulbs;
-    this.scatter.registerGeometry('bridge', bridge.body, propMaterial, true);
+    this.bridgeBulbs = bridgeBulbs(span, 6.8);
+    this.scatter.register('bridge', bridgePiers(span, 6.8), true);
     const rope = assets.proto('bridge-rope').size;
     const kl = (span + 3) / rope.z;
     const deck = assets.fitted('bridge-rope', kl, 0.75, kl * 0.8, true);
@@ -383,48 +394,20 @@ export class Scenery {
       if (s < 30 || this.inTunnel(s)) continue;
       for (const side of [-1, 1]) {
         if (!r.chance(Math.min(0.95, def.scenery.chalets * mix.chalets) * (0.55 + dens * 0.45))) continue;
-        // Loin de la piste, un tiers des chalets sont la cabane importée (artel_3D) ; les plus proches gardent leurs intérieurs visibles.
-        if (r.chance(0.35)) {
-          const size = assets.proto('chalet-cabin').size;
-          const k = 9 / Math.max(size.x, size.z);
-          const d = side * (ph + 22 + r.range(0, 14));
-          const ss = s + r.range(-5, 5);
-          if (free(ss, d, 6)) {
-            this.put(chunk, 'chalet-cabin', ss, d, side > 0 ? -Math.PI / 2 + 0.4 : Math.PI / 2 - 0.4, k, 0.25);
-            zones.push({ s: ss, d, r: 6 });
-          }
-          continue;
-        }
-        const v = r.int(0, 2);
-        const c = this.chalets[v];
-        const d = side * (ph + 9 + r.range(0, 12) + c.size.x / 2);
+        const [house, width] = CHALETS[r.int(0, CHALETS.length - 1)];
+        const size = assets.proto(house).size;
+        const k = width / Math.max(size.x, size.z);
+        const d = side * (ph + 10 + r.range(0, 14) + width / 2);
         const ss = s + r.range(-5, 5);
-        if (!free(ss, d, c.size.x * 0.7)) continue;
-        const yaw = side > 0 ? -Math.PI / 2 + 0.55 : Math.PI / 2 - 0.55;
-        let low = Infinity;
-        for (const [ds, dd] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) low = Math.min(low, groundHeight(this.track, ss + ds, d + dd));
-        const p = this.track.toWorld(ss, d, new Vector3());
-        p.y = low - 0.3;
-        this.q.setFromEuler(this.e.set(0, yaw + r.range(-0.12, 0.12), 0));
-        const m = new Matrix4().compose(p, this.q, this.sc.set(1, 1, 1));
-        this.scatter.add(chunk, c.key, m);
-        this.scatter.add(chunk, `${c.key}-win`, m);
-        this.scatter.add(chunk, `${c.key}-in`, m);
-        this.scatter.add(chunk, `${c.key}-glass`, m);
-        if (this.furnished) this.furnish(chunk, c.rooms, m, r);
-        if (def.id === 'village' || biome === 'candy' || r.chance(0.5)) {
-          c.bulbs.forEach((b, i) => {
-            const wp = b.clone().applyMatrix4(m);
-            this.scatter.add(chunk, `bulb${(i + v) % 5}`, new Matrix4().makeTranslation(wp.x, wp.y, wp.z));
-          });
-        }
-        zones.push({ s: ss, d, r: c.size.x * 0.75 });
+        if (!free(ss, d, width * 0.7)) continue;
+        this.put(chunk, house, ss, d, (side > 0 ? -Math.PI / 2 + 0.5 : Math.PI / 2 - 0.5) + r.range(-0.12, 0.12), k, 0.25);
+        zones.push({ s: ss, d, r: width * 0.75 });
         if (r.chance(Math.min(1, def.scenery.decor * mix.decor))) {
           const n = r.int(1, 3);
           for (let k = 0; k < n; k++) {
             const name = r.pick(decorSet);
             const ds = ss + r.range(-6, 6);
-            const dd = d - side * (c.size.x / 2 + r.range(1.5, 4));
+            const dd = d - side * (width / 2 + r.range(1.5, 4));
             if (!free(ds, dd, 1.2)) continue;
             this.put(chunk, name, ds, dd, r.range(0, Math.PI * 2), name.startsWith('present') ? 2 : 1.8);
             zones.push({ s: ds, d: dd, r: 1.2 });
@@ -548,22 +531,7 @@ export class Scenery {
     }
   }
 
-  /** Une composition de meubles par pièce : salon, sapin, bibliothèque ou salle à manger. */
-  private furnish(chunk: number, rooms: ChaletModel['rooms'], house: Matrix4, r: Rng) {
-    for (const room of rooms) {
-      const set = ROOMS[r.int(0, ROOMS.length - 1)];
-      for (const [name, fx, fz, yaw, size] of set) {
-        const proto = assets.proto(name);
-        const k = size / Math.max(proto.size.x, proto.size.z, proto.size.y * 0.8);
-        const local = this.tmp.compose(
-          this.v.set(room.x + fx * room.w * 0.5, room.y, room.z + fz * room.d * 0.5),
-          this.q.setFromEuler(this.e.set(0, yaw, 0)),
-          this.sc.set(k, k, k),
-        );
-        this.scatter.add(chunk, name, new Matrix4().multiplyMatrices(house, local));
-      }
-    }
-  }
+  
 
   /** Modèle posé à une hauteur donnée (échelle uniforme d'après sa taille réelle). */
   private putModel(chunk: number, name: ProtoName, s: number, d: number, yaw: number, height: number, sink = 0.1) {

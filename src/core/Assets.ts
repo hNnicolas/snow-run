@@ -55,11 +55,7 @@ const MODELS = {
     'rock_tallE', 'rock_tallH', 'rock_tallJ', 'log_large', 'log',
     'stump_old', 'fence_simple',
   ],
-  furniture: [
-    'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
-    'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
-  ],
-  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole'],
+  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
@@ -80,7 +76,7 @@ const NATURE_PALETTE: Record<string, number> = {
   stone: 0x8a8f96,
 };
 
-export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number];
+export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
 /**
@@ -183,7 +179,6 @@ class AssetStore {
     // Un paquet glTF par famille : 3 requêtes au lieu d'une soixantaine.
     jobs.push(() => this.loadPack('holiday', MODELS.holiday, true));
     jobs.push(() => this.loadPack('nature', MODELS.nature, false));
-    jobs.push(() => this.loadPack('furniture', MODELS.furniture, false));
     jobs.push(() => this.loadPack('resort', MODELS.resort, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
@@ -350,19 +345,6 @@ class AssetStore {
     const m = src as MeshStandardMaterial;
     const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}:${vc}`;
     let shared = this.materials.get(key);
-    if (!shared && group === 'furniture') {
-      // Intérieurs : pas de neige, teinte chaude comme sous une lampe, abat-jour lumineux.
-      const lamp = m.name === 'lamp';
-      shared = new MeshStandardMaterial({
-        color: m.color,
-        roughness: 0.8,
-        metalness: 0,
-        flatShading: true,
-        emissive: lamp ? 0xffd08a : new Color(m.color).multiply(new Color(0xffb46a)),
-        emissiveIntensity: lamp ? 2.2 : 0.45,
-      });
-      this.materials.set(key, shared);
-    }
     if (!shared) {
       const mat = new MeshStandardMaterial({
         map: m.map ?? null,

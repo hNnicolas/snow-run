@@ -7,7 +7,6 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Holiday Kit 2.0 | Kenney | https://kenney.nl/assets/holiday-kit | CC0 | Snowy trees, rocks, snowmen, presents, lanterns, sleds, reindeer, golden flakes |
 | Nature Kit | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Pine trees, rocks, logs, fences |
 | Mini Characters 1 | Kenney | https://kenney.nl/assets/mini-characters-1 | CC0 | Rigged + animated riders (glTF animations: idle, jump, die, emote…) |
-| Furniture Kit 2.0 | Kenney | https://kenney.nl/assets/furniture-kit | CC0 | Furniture seen through the chalet windows (sofa, lamps, bookcase, table, chairs, plant, teddy bear) |
 | Yeti (Ultimate Monsters) | Quaternius | https://poly.pizza/m/ceRHrn8HHE | CC0 | Animated yeti chasing you on Arctic Extreme (recoloured in code) |
 | Christmas market riders (RinkSkater, FirTreeSeller, CocoaStallGirl, GiftPileDad) | Gobkit | https://gobkit.com/freebies | CC0 | Unlockable riders Nina, Bjorn, Lily and Rudy |
 | Particle Pack | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Firework sparkles, glow and flash (star_07, circle_05, flare_01) |
@@ -58,6 +57,11 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Skate Kicker | bralunit | https://sketchfab.com/3d-models/skate-kicker-game-ready-4k-53914bea4d7e4798a4535d3e445274a5 | CC-BY 4.0 | Kickers (bent to the jump curve) |
 | Low Poly Red Flag - Wooden Pole Banner | marishka1611 | https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be | CC-BY 4.0 | Piste marker flags (tinted by difficulty) |
 | Road Safety Pole – Low Poly Traffic Delineator | KenVeel | https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454 | CC-BY 4.0 | Hazard markers before low obstacles at high speed |
+| Star Coin | Quaternius | https://poly.pizza/m/n5nJIQAozN | CC0 | Star pickup |
+| Ice Block | bilgehan.korkmaz | https://sketchfab.com/3d-models/ice-block-66efdeab7d214907b32bbcb47d9b55ad | CC-BY 4.0 | Ice block obstacles (with the ambientCG ice texture) |
+| Ski-Fi Fence | okystik | https://sketchfab.com/3d-models/ski-fi-fence-a07b5c0d2cd44e30a66c141d43dfedaa | CC-BY 4.0 | Orange safety barriers on bends |
+| Wood Cottage - Lowpoly | rkmorello | https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4 | CC-BY 4.0 | Chalets (windows lit at night) |
+| Alpine Chalet house | Gerhald | https://sketchfab.com/3d-models/alpine-chalet-house-2ac40506a2d74e60be6e9df6657a6367 | CC-BY 4.0 | Chalets |
 | Low-Poly Gold Coin | BillieBones | https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9 | CC-BY 4.0 | Double-points coin (engraving texture removed) |
 | Arch Sports Arco | One Up Game Assets | https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917 | CC-BY 4.0 | Start, finish and zone arches (advertising texture removed, recoloured) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |

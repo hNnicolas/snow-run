@@ -27,8 +27,6 @@ import { Scatter } from "../world/Scatter";
 import {
   buildBanner,
   buildBoostPad,
-  buildIceBlock,
-  buildStar,
   bulbGeometry,
   bulbMaterials,
   goldMaterial,
@@ -142,6 +140,36 @@ function groomerParts() {
   groomerCache = assets.fitted("snowcat", k, (GROOMER_ROOF + 0.1) / (size.y * 0.94), k);
   for (const p of groomerCache) p.geometry.translate(0, 0.4, 0);
   return groomerCache;
+}
+
+/** Blocs de glace (bilgehan.korkmaz) debout, sous la texture de glace ambientCG : largeur, hauteur, épaisseur, lacet. */
+const ICE_SHAPES: [number, number, number, number][] = [
+  [2.1, 2.2, 1.6, 0],
+  [1.8, 2.4, 1.4, 0.6],
+  [2.2, 2.0, 1.8, -0.4],
+];
+
+function iceParts([w, h, depth, yaw]: [number, number, number, number]) {
+  const size = assets.proto("ice-block").size;
+  return assets.fitted("ice-block", w / size.x, depth / size.y, h / size.z).map((p) => {
+    p.geometry.rotateX(-Math.PI / 2);
+    p.geometry.computeBoundingBox();
+    const bb = p.geometry.boundingBox!;
+    p.geometry.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2).rotateY(yaw);
+    return { geometry: p.geometry, material: iceMaterial as Material };
+  });
+}
+
+/** Bonus étoile : pièce étoilée de Quaternius (CC0), dorée et lumineuse comme les flocons. */
+function starParts() {
+  const size = assets.proto("star-coin").size;
+  const k = 1.1 / Math.max(size.x, size.y);
+  return assets.fitted("star-coin", k, k, k).map((p) => {
+    p.geometry.computeBoundingBox();
+    const bb = p.geometry.boundingBox!;
+    p.geometry.translate(0, -(bb.max.y + bb.min.y) / 2, 0);
+    return { geometry: p.geometry, material: goldMaterial as Material };
+  });
 }
 
 const HAZARD_HEIGHT = 2.2;
@@ -358,13 +386,7 @@ export class Spawner {
       iceMaterial.color.setHex(0xd8f0ff);
       iceMaterial.needsUpdate = true;
     }
-    for (let i = 0; i < 3; i++)
-      this.scatter.registerGeometry(
-        `ice${i}`,
-        buildIceBlock(i + def.seed),
-        iceMaterial,
-        true,
-      );
+    ICE_SHAPES.forEach((shape, i) => this.scatter.register(`ice${i}`, iceParts(shape), true));
     const banner = buildBanner(LANE_WIDTH * 3 + 1);
     this.bannerBulbs = banner.bulbs;
     this.scatter.registerGeometry("banner", banner.frame, propMaterial, true);
@@ -512,7 +534,7 @@ export class Spawner {
       .proto("snowflake-a")
       .parts.map((p) => ({ geometry: p.geometry, material: goldMaterial }));
     const present = assets.proto("present-a-cube").parts;
-    const star = [{ geometry: buildStar(), material: goldMaterial }];
+    const star = starParts();
     const boostMat = new MeshStandardMaterial({
       color: 0x0b2a3a,
       emissive: 0x33d6ff,
