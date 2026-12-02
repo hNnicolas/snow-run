@@ -110,6 +110,12 @@ export function skiModel(item: GearItem, length: number) {
 /** Bonnet ou chapeau importé : largeur `width`, base à y = 0 (posée sur le crâne). */
 /** Orientation des chapeaux importés : leur face regarde +x dans le modèle d'origine. */
 const HAT_YAW: Record<string, number> = { 'hat-cat': -Math.PI / 2, 'hat-frog': -Math.PI / 2 };
+/** Point du modèle posé sur le haut du crâne (le chapka enveloppe la tête, oreillettes et cordelettes dessous). */
+const HAT_RIM: Record<string, number> = { 'beanie-cap': 0.7 };
+/** Largeur relative : le chapka doit envelopper la tête, pas la coiffer. */
+const HAT_FIT: Record<string, number> = { 'beanie-cap': 1.2 };
+/** Écrasement vertical : calotte du chapka ramenée aux proportions des têtes rondes du jeu. */
+const HAT_SQUASH: Record<string, number> = { 'beanie-cap': 0.6 };
 
 export function hatModel(item: GearItem, width: number) {
   const src = assets.gear(item.model!).clone(true);
@@ -118,9 +124,10 @@ export function hatModel(item: GearItem, width: number) {
   pivot.add(src);
   const { group, size } = centered(pivot);
   recolor(group, (n, c) => ({ color: item.tint?.[n] ?? c, roughness: 0.75 }));
-  const k = width / Math.max(size.x, size.z);
-  group.scale.setScalar(k);
-  group.position.y = (size.y * k) / 2;
+  const k = (width * (HAT_FIT[item.model!] ?? 1)) / Math.max(size.x, size.z);
+  const ky = k * (HAT_SQUASH[item.model!] ?? 1);
+  group.scale.set(k, ky, k);
+  group.position.y = (size.y * ky) / 2 - (HAT_RIM[item.model!] ?? 0) * size.y * ky;
   const wrap = new Group();
   wrap.add(group);
   return wrap;

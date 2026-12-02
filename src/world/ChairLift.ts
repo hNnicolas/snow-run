@@ -11,7 +11,8 @@ import {
   Vector3,
 } from 'three';
 import type { Track } from './Track';
-import { buildChair, buildPylon, propMaterial } from './props';
+import { assets } from '../core/Assets';
+import { buildPylon, propMaterial } from './props';
 
 const SPACING = 48;
 const TOWER = 11;
@@ -41,7 +42,12 @@ export class ChairLift {
     this.side = side * (track.def.pisteHalf + 26);
     this.pylons = new InstancedMesh(buildPylon(TOWER), propMaterial, this.maxPylons);
     this.pylons.castShadow = true;
-    this.chairs = new InstancedMesh(buildChair(), propMaterial, this.maxChairs);
+    // Siège importé (jaimerog) : suspente comprise, 3 m de haut, accroché au câble par le haut.
+    const size = assets.proto('chair').size;
+    const k = 3 / size.y;
+    const chair = assets.fitted('chair', k, k, k)[0];
+    chair.geometry.translate(0, -3, 0);
+    this.chairs = new InstancedMesh(chair.geometry, chair.material, this.maxChairs);
     this.chairs.castShadow = true;
     this.pylons.instanceMatrix.setUsage(DynamicDrawUsage);
     this.chairs.instanceMatrix.setUsage(DynamicDrawUsage);

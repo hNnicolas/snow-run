@@ -25,7 +25,6 @@ import {
   buildBanner,
   buildBoostPad,
   buildBoots,
-  buildGroomer,
   buildIceBlock,
   buildKicker,
   buildMagnet,
@@ -57,8 +56,9 @@ type PoolKind = "sled" | "reindeer" | "skier" | "slide";
 const POOL_SIZE: Record<PoolKind, number> = { sled: 4, reindeer: 4, skier: 4, slide: 6 };
 
 /** Dameuse : rampe droite puis toit plat praticable. */
-export const GROOMER_LEN = 7;
-export const GROOMER_ROOF = 2.6;
+/** Dameuse importée (antonmoek) : 5,4 m de long, toit de cabine à 3 m. */
+export const GROOMER_LEN = 5.4;
+export const GROOMER_ROOF = 3;
 const GROOMER_RAMP = 6;
 
 let coinMaterial: MeshStandardMaterial | null = null;
@@ -124,6 +124,20 @@ function buildPowder(width: number, length: number) {
   }
   g.computeVertexNormals();
   return g;
+}
+
+let groomerCache: ReturnType<typeof assets.fitted> | null = null;
+
+/** Dameuse à l'échelle du jeu : longueur GROOMER_LEN, haut de cabine à GROOMER_ROOF. */
+function groomerParts() {
+  if (groomerCache) return groomerCache;
+  const size = assets.proto("snowcat").size;
+  const k = GROOMER_LEN / size.z;
+  // Haut de cabine (94 % de la hauteur, gyrophares au-dessus) calé sur le toit praticable,
+  // relevé de 40 cm pour que les chenilles ne s'enfoncent pas dans la neige.
+  groomerCache = assets.fitted("snowcat", k, (GROOMER_ROOF + 0.1) / (size.y * 0.94), k);
+  for (const p of groomerCache) p.geometry.translate(0, 0.4, 0);
+  return groomerCache;
 }
 
 function doubleCoin() {
@@ -207,7 +221,7 @@ export class Spawner {
   private generated = -1;
   private r: Rng;
   private pickupMeshes: Record<PickupKind, InstancedMesh[]>;
-  private groomerPool: InstancedMesh;
+  private groomerPool: InstancedMesh[];
   private pools: Record<PoolKind, Pooled[]> = { sled: [], reindeer: [], skier: [], slide: [] };
   private specs: Partial<Record<ObstacleKind, StaticSpec[]>> = {};
   private bannerBulbs: Vector3[] = [];
@@ -265,7 +279,7 @@ export class Spawner {
     bulbMaterials.forEach((m, i) =>
       this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m),
     );
-    this.scatter.registerGeometry("groomer", buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, true);
+    this.scatter.register("groomer", groomerParts(), true);
     this.scatter.registerGeometry("groomerRamp", buildRamp(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF), propMaterial, true);
     this.scatter.registerGeometry(
       "kicker",
@@ -436,12 +450,15 @@ export class Spawner {
       boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
       mystery: mk([...assets.mystery(), { geometry: mysteryMark(), material: mysteryMaterial() }], 4),
     };
-    this.groomerPool = new InstancedMesh(buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, 6);
-    this.groomerPool.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.groomerPool.frustumCulled = false;
-    this.groomerPool.castShadow = true;
-    this.groomerPool.count = 0;
-    this.group.add(this.groomerPool);
+    this.groomerPool = groomerParts().map((p) => {
+      const m = new InstancedMesh(p.geometry, p.material, 6);
+      m.instanceMatrix.setUsage(DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.castShadow = true;
+      m.count = 0;
+      this.group.add(m);
+      return m;
+    });
     this.buildPools();
   }
 
@@ -1058,14 +1075,17 @@ export class Spawner {
       const m = o.move;
       if (o.s - ps < Math.max(pSpeed, 15) * SKIER_START) m.started = true;
       if (m.started && !o.hit) o.s = Math.min(o.s + (m.downhill ?? 0) * dt, m.limit ?? Infinity);
-      if (g >= this.groomerPool.instanceMatrix.count || o.s > ps + view || o.s < ps - 20) continue;
+      if (g >= this.groomerPool[0].instanceMatrix.count || o.s > ps + view || o.s < ps - 20) continue;
       const pos = this.track.toWorld(o.s, o.d, tmpV);
       tmpQ.setFromEuler(tmpE.set(Math.atan((this.track.base(o.s + 1) - this.track.base(o.s - 1)) / 2), this.yawAt(o.s), 0, "YXZ"));
       tmpM.compose(pos, tmpQ, tmpS.setScalar(1));
-      this.groomerPool.setMatrixAt(g++, tmpM);
+      for (const mesh of this.groomerPool) mesh.setMatrixAt(g, tmpM);
+      g++;
     }
-    this.groomerPool.count = g;
-    this.groomerPool.instanceMatrix.needsUpdate = true;
+    for (const mesh of this.groomerPool) {
+      mesh.count = g;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
 
     for (const o of this.obstacles) {
       if (!o.move || !o.obj) continue;

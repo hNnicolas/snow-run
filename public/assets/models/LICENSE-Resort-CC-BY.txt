@@ -1,0 +1,8 @@
+pack-resort.glb — CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: simplified/compressed, textures resized.
+Cartoon Low Poly Snowcat Small by antonmoek - https://sketchfab.com/3d-models/2cbb90a5f22c4eeead51979b50f9d48c
+1379 Chairlift by jaimerog - https://sketchfab.com/3d-models/e64b45f5c11c4aeca70be9a485d66ee7
+Snowy North American Chalet Cabin by artel_3D - https://sketchfab.com/3d-models/44ed4093f2904361898b9cbc3dcc1aa9
+Bridge_wooden (low-poly) by Arigura - https://sketchfab.com/3d-models/d9bfef8e297146f5a428a45fb246077a
+Christmas Lights by BehleCaleb - https://sketchfab.com/3d-models/1bd8786947054ebe8dcde3dabf944879
+
+In pack-gear.glb: Low Poly Cartoon Beanie Cap by chroma3d - https://sketchfab.com/3d-models/b4e559480f364fdfb4915c046b0dc9a0 (CC-BY 4.0)

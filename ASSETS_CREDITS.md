@@ -44,10 +44,16 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Snow 02 (colour) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow grain on the ground |
 | Snowy Field, Winter Lake 01, Kloppenheim 02 (tonemapped panoramas) | Poly Haven | https://polyhaven.com/hdris | CC0 | Environment lighting for day, sunset and night |
 | Ice 002 | ambientCG | https://ambientcg.com/view?id=Ice002 | CC0 | Ice blocks on Arctic Extreme |
+| Cartoon Low Poly Snowcat Small | antonmoek | https://sketchfab.com/3d-models/2cbb90a5f22c4eeead51979b50f9d48c | CC-BY 4.0 | Snow groomers (diorama base removed) |
+| 1379 Chairlift | jaimerog | https://sketchfab.com/3d-models/e64b45f5c11c4aeca70be9a485d66ee7 | CC-BY 4.0 | Chairlift chairs |
+| Snowy North American Chalet Cabin | artel_3D | https://sketchfab.com/3d-models/44ed4093f2904361898b9cbc3dcc1aa9 | CC-BY 4.0 | Cabins away from the piste |
+| Bridge_wooden (low-poly) | Arigura | https://sketchfab.com/3d-models/d9bfef8e297146f5a428a45fb246077a | CC-BY 4.0 | Rope footbridge over the piste |
+| Low Poly Cartoon Beanie Cap | chroma3d | https://sketchfab.com/3d-models/b4e559480f364fdfb4915c046b0dc9a0 | CC-BY 4.0 | Classic beanies (trapper cap) |
+| Christmas Lights | BehleCaleb | https://sketchfab.com/3d-models/1bd8786947054ebe8dcde3dabf944879 | CC-BY 4.0 | C9 bulbs on chalets, bridges and banners |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.
 
 ## Original work (this project)
 
-Snow groomer (tracks, glass cab, blade, tiller), chalets, chairlift, bridges, tunnels, kickers, banners, ice blocks, skis, snowboard, poles, beanie, goggles, terrain, sky, mountains, snow particles, Japanese houses (minka) and onsen basins, sound effects (synthesized live with the Web Audio API).
+Chalets with furnished rooms, chairlift pylons, bridge piers, tunnels, kickers, banners, ice blocks, skis, snowboard, poles, beanie, goggles, terrain, sky, mountains, snow particles, Japanese houses (minka) and onsen basins, sound effects (synthesized live with the Web Audio API).

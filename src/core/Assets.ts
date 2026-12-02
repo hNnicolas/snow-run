@@ -59,6 +59,7 @@ const MODELS = {
     'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
     'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
   ],
+  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
@@ -79,7 +80,7 @@ const NATURE_PALETTE: Record<string, number> = {
   stone: 0x8a8f96,
 };
 
-export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number] | (typeof MODELS.japan)[number];
+export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
 /**
@@ -183,6 +184,7 @@ class AssetStore {
     jobs.push(() => this.loadPack('holiday', MODELS.holiday, true));
     jobs.push(() => this.loadPack('nature', MODELS.nature, false));
     jobs.push(() => this.loadPack('furniture', MODELS.furniture, false));
+    jobs.push(() => this.loadPack('resort', MODELS.resort, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
     jobs.push(async () => {
@@ -275,6 +277,23 @@ class AssetStore {
   private japanJob: Promise<void> | null = null;
   private fuji: Group | null = null;
 
+  /**
+   * Parties d'un modèle recentrées (x, z), base à y = 0, mises à l'échelle (sx, sy, sz) et
+   * éventuellement tournées d'un quart de tour : prêtes pour des InstancedMesh.
+   */
+  fitted(name: ProtoName, sx: number, sy: number, sz: number, quarter = false): ProtoPart[] {
+    const proto = this.proto(name);
+    const box = new Box3();
+    for (const p of proto.parts) {
+      p.geometry.computeBoundingBox();
+      box.union(p.geometry.boundingBox!);
+    }
+    const c = box.getCenter(new Vector3());
+    const m = new Matrix4().makeScale(sx, sy, sz).multiply(new Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+    if (quarter) m.premultiply(new Matrix4().makeRotationY(Math.PI / 2));
+    return proto.parts.map((p) => ({ geometry: p.geometry.clone().applyMatrix4(m), material: p.material }));
+  }
+
   /** Mont Fuji importé (Sketchfab, relief et photo satellite). */
   fujiModel() {
     return this.fuji;
@@ -355,7 +374,8 @@ class AssetStore {
         transparent: m.transparent,
         opacity: m.opacity,
       });
-      snowCover(mat, textured ? 0.25 : 1);
+      // Modèles du domaine (dameuse, télésiège, chalet texturé…) : couleurs d'origine, sans voile de neige.
+      if (group !== 'resort') snowCover(mat, textured ? 0.25 : 1);
       shared = mat;
       this.materials.set(key, shared);
     }

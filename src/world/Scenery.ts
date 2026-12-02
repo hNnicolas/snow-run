@@ -156,6 +156,16 @@ export class Scenery {
     for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, ...extra, 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
+    reg('chalet-cabin', true);
+    // Ampoules de guirlande : vraie ampoule C9 importée (BehleCaleb) à la place des sphères.
+    if (!bulbGeometry.userData.imported) {
+      const bulb = assets.proto('xmas-bulb');
+      const kb = 0.22 / bulb.size.y;
+      const g = assets.fitted('xmas-bulb', kb, kb, kb)[0].geometry;
+      g.translate(0, -0.11, 0);
+      bulbGeometry.copy(g);
+      bulbGeometry.userData.imported = true;
+    }
     // Meubles glTF dans les pièces visibles derrière les vitres (pas en qualité basse).
     this.furnished = density >= 0.6;
     if (this.furnished) for (const n of FURNITURE) reg(n);
@@ -184,9 +194,16 @@ export class Scenery {
       this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);
       this.scatter.registerGeometry('onsen-wall', buildOnsenWall(), propMaterial, true);
     }
-    const bridge = buildBridge(def.pisteHalf * 2 + 9, 6.8);
+    // Passerelle de cordes importée (Arigura) posée sur deux piles de pierre.
+    const span = def.pisteHalf * 2 + 9;
+    const bridge = buildBridge(span, 6.8);
     this.bridgeBulbs = bridge.bulbs;
     this.scatter.registerGeometry('bridge', bridge.body, propMaterial, true);
+    const rope = assets.proto('bridge-rope').size;
+    const kl = (span + 3) / rope.z;
+    const deck = assets.fitted('bridge-rope', kl, 0.75, kl * 0.8, true);
+    for (const p of deck) p.geometry.translate(0, 6.6, 0);
+    this.scatter.register('bridge-deck', deck, true);
     const tunnel = buildTunnelSegment(def.pisteHalf * 2 + 2, 10.4, def.seed);
     this.scatter.registerGeometry('tunnel', tunnel.body, propMaterial, true);
     this.scatter.registerGeometry('tunnel-light', tunnel.lights, lampMaterial);
@@ -267,6 +284,7 @@ export class Scenery {
         this.q.setFromEuler(this.e.set(0, yaw, 0));
         this.tmp.compose(p, this.q, this.sc.set(1, 1, 1));
         this.scatter.add(chunk, 'bridge', this.tmp);
+        this.scatter.add(chunk, 'bridge-deck', this.tmp);
         this.bridgeBulbs.forEach((b, i) => {
           const wp = b.clone().applyMatrix4(this.tmp);
           this.scatter.add(chunk, `bulb${i % 5}`, new Matrix4().makeTranslation(wp.x, wp.y, wp.z));
@@ -316,6 +334,18 @@ export class Scenery {
       if (s < 30 || this.inTunnel(s)) continue;
       for (const side of [-1, 1]) {
         if (!r.chance(Math.min(0.95, def.scenery.chalets * mix.chalets) * (0.55 + dens * 0.45))) continue;
+        // Loin de la piste, un tiers des chalets sont la cabane importée (artel_3D) ; les plus proches gardent leurs intérieurs visibles.
+        if (r.chance(0.35)) {
+          const size = assets.proto('chalet-cabin').size;
+          const k = 9 / Math.max(size.x, size.z);
+          const d = side * (ph + 22 + r.range(0, 14));
+          const ss = s + r.range(-5, 5);
+          if (free(ss, d, 6)) {
+            this.put(chunk, 'chalet-cabin', ss, d, side > 0 ? -Math.PI / 2 + 0.4 : Math.PI / 2 - 0.4, k, 0.25);
+            zones.push({ s: ss, d, r: 6 });
+          }
+          continue;
+        }
         const v = r.int(0, 2);
         const c = this.chalets[v];
         const d = side * (ph + 9 + r.range(0, 12) + c.size.x / 2);
