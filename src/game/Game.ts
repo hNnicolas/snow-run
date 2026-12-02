@@ -1,3 +1,4 @@
+import { MobileLock } from '../core/MobileLock';
 import { biomeAt } from '../world/Scenery';
 import { Color, Group, Mesh, Vector3 } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
@@ -82,6 +83,7 @@ export class Game {
   private letterRetry = 0;
   private chaser: Chaser;
   private sleigh: { group: Group; deer: Group };
+  private lock = new MobileLock();
   private powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
   /** Relances « Save me » utilisées dans la descente (coût 1 puis 2 luges). */
   private saves = 0;
@@ -98,6 +100,7 @@ export class Game {
   constructor(private engine: Engine) {
     this.world = new World(engine.scene, engine.quality);
     this.camera = new CameraRig(engine.camera);
+    this.camera.ground = (s, d) => this.world.track.height(s, d);
     this.input = new Input(engine.canvas);
     this.input.on((a) => this.onAction(a));
     this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
@@ -339,6 +342,8 @@ export class Game {
     this.input.enabled = false;
     const screens: Partial<Record<State, Screen>> = { menu: 'home', rider: 'rider', course: 'course' };
     this.ui.show(screens[s] ?? 'hud');
+    if (screens[s]) this.lock.exit();
+    else this.lock.enter();
     if (s === 'menu') {
       this.camera.mode = 'menu';
       if (prev !== 'menu') {
@@ -442,9 +447,9 @@ export class Game {
       const s = p.s + lead + extra;
       if (!this.world.spawner.addLandslide(s, side, free)) continue;
       this.avalancheShake = 2.6;
-      this.avalancheCloud = { s, side, t: 2.4 };
+      this.avalancheCloud = { s, side, t: 3.2 };
       audio.avalanche();
-      this.ui.toast('toast.avalanche');
+      this.ui.avalancheWarning(side);
       this.ui.announce('sr.avalanche', true);
       return;
     }
@@ -455,13 +460,24 @@ export class Game {
     c.t -= dt;
     const track = this.world.track;
     const ph = COURSES[this.course].pisteHalf;
-    const n = Math.round(40 * dt * 60 * this.engine.quality.density) / 10;
+    const density = this.engine.quality.density;
+    // Nuage de poudreuse sur tout le versant, plus dense autour de chaque coulée.
+    const n = Math.round(60 * dt * 60 * density) / 10;
     for (let i = 0; i < n; i++) {
-      const d = c.side * (ph + 4 + Math.random() * 22);
-      const at = track.toWorld(c.s + (Math.random() - 0.5) * 16, d, this.tmpAt);
-      at.y += Math.random() * 2;
-      const v = this.tmpV.set(-c.side * (4 + Math.random() * 6), 1 + Math.random() * 3, (Math.random() - 0.5) * 3);
-      this.spray.emit(at, v, 0.9 + Math.random() * 0.9, 1.4 + Math.random(), this.snowColor, 2.5);
+      const d = c.side * (ph + 4 + Math.random() * 34);
+      const at = track.toWorld(c.s + (Math.random() - 0.5) * 22, d, this.tmpAt);
+      at.y += Math.random() * 3;
+      const v = this.tmpV.set(-c.side * (5 + Math.random() * 8), 1.5 + Math.random() * 4, (Math.random() - 0.5) * 3);
+      this.spray.emit(at, v, 1.4 + Math.random() * 1.6, 1.6 + Math.random(), this.snowColor, 2.5);
+    }
+    for (const o of this.world.spawner.obstacles) {
+      if (o.kind !== 'slide' || !o.move || Math.abs(o.s - c.s) > 6 || Math.abs(o.d - o.move.to) < 0.3) continue;
+      for (let i = 0; i < 3 * density; i++) {
+        const at = track.toWorld(o.s + (Math.random() - 0.5) * 3, o.d + c.side * Math.random() * 2, this.tmpAt);
+        at.y += 0.4 + Math.random() * 1.5;
+        const v = this.tmpV.set(-c.side * (8 + Math.random() * 8), 2 + Math.random() * 4, (Math.random() - 0.5) * 4);
+        this.spray.emit(at, v, 1.2 + Math.random() * 1.4, 1.1 + Math.random() * 0.6, this.snowColor, 2.5);
+      }
     }
   }
 
@@ -875,7 +891,9 @@ export class Game {
   private checkPickups() {
     const p = this.player;
     const alt = p.heightAboveSnow;
-    if (this.powers.magnet > 0) this.pullFlakes(alt);
+    // Le traîneau aspire les flocons comme un aimant, au sol comme en l'air.
+    if (this.powers.sleigh > 0) this.pullFlakes(alt, 32, 14);
+    else if (this.powers.magnet > 0) this.pullFlakes(alt, 18, 10);
     for (const k of this.world.spawner.pickups) {
       if (k.taken) continue;
       const ds = Math.abs(k.s - p.s);
@@ -1010,13 +1028,13 @@ export class Game {
   }
 
   /** Aimant : les flocons proches glissent vers le joueur, tous couloirs confondus. */
-  private pullFlakes(alt: number) {
+  private pullFlakes(alt: number, range: number, rate: number) {
     const p = this.player;
-    const k = 1 - Math.exp(-10 * this.lastDt);
+    const k = 1 - Math.exp(-rate * this.lastDt);
     for (const f of this.world.spawner.pickups) {
       if (f.taken || f.kind !== 'flake') continue;
       const ahead = f.s - p.s;
-      if (ahead < -1 || ahead > 18) continue;
+      if (ahead < -1 || ahead > range) continue;
       f.d += (p.d - f.d) * k;
       f.alt += (alt + 0.9 - f.alt) * k;
     }

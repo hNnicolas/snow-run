@@ -16,8 +16,11 @@ export class CameraRig {
   private shakeAmp = 0;
   private t = 0;
   private yLag = 0;
+  private yRate = 8;
   private fovKick = 0;
   reducedMotion = false;
+  /** Altitude de la neige en coordonnées piste (s, d). */
+  ground: ((s: number, d: number) => number) | null = null;
   private initialized = false;
 
   constructor(private camera: PerspectiveCamera) {}
@@ -49,7 +52,9 @@ export class CameraRig {
     let fov = this.baseFov();
     let k = 6;
 
-    this.yLag = this.initialized ? damp(this.yLag, p.y, player.grounded ? 9 : 2.6, dt) : p.y;
+    // Suivi vertical plus souple en l'air, sans à-coup à la réception.
+    this.yRate = damp(this.yRate, player.grounded ? 8 : 3, player.grounded ? 4 : 10, dt);
+    this.yLag = this.initialized ? damp(this.yLag, p.y, this.yRate, dt) : p.y;
 
     switch (this.mode) {
       case 'ride':
@@ -61,6 +66,7 @@ export class CameraRig {
         targetLook.copy(p).addScaledVector(fwd, portrait ? 9 : 7);
         targetLook.y = this.yLag + (portrait ? 0.4 : 0.9);
         targetPos.x += -player.lateralVelocity * 0.04;
+        targetPos.y = Math.max(targetPos.y, this.clearance(player, dist, targetPos.y));
         fov += speedRatio * (this.reducedMotion ? 3 : 10) + this.fovKick;
         k = 9;
         break;
@@ -137,6 +143,21 @@ export class CameraRig {
       this.camera.fov = nf;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  /**
+   * Hauteur minimale de la caméra pour rester au-dessus de la neige et garder le joueur
+   * en vue quand la pente remonte derrière lui (creux, bosses, sortie de tremplin).
+   */
+  private clearance(player: Player, dist: number, y: number) {
+    if (!this.ground) return y;
+    const head = player.position.y + 1;
+    let need = this.ground(player.s - dist, player.d) + 1.5;
+    for (const f of [0.35, 0.6, 0.85]) {
+      const g = this.ground(player.s - dist * f, player.d) + 0.7;
+      need = Math.max(need, head + (g - head) / f);
+    }
+    return need;
   }
 
   kick(amount: number) {

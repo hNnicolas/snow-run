@@ -28,6 +28,10 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+body { position: fixed; inset: 0; }
+body.is-locked { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.is-locked #ui { touch-action: none; }
+body.is-locked dialog { touch-action: pan-y; }
 
 #scene {
   position: fixed;
@@ -377,7 +381,7 @@ html, body {
 .toast {
   font-weight: 900;
   font-size: clamp(1.1rem, 4.5vw, 1.6rem);
-  color: #fff;
+  color: var(--gold);
   background: rgba(9, 18, 44, 0.7);
   padding: 6px 14px;
   border-radius: 999px;
@@ -505,6 +509,8 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
   background: var(--panel);
   border: 2px solid var(--gold);
 }
+.power { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; }
+.power .shop__icon { width: 24px; height: 24px; font-size: 0.75rem; }
 .power b { font-variant-numeric: tabular-nums; color: var(--gold); }
 .power--magnet { border-color: #ff6b6b; }
 .power--double { border-color: #3dff8b; }
@@ -954,3 +960,15 @@ dialog.advent { width: min(96vw, 620px); }
 .goal span { font-size: 0.8rem; font-weight: 800; color: var(--text); }
 .goal--gems { background: rgba(159, 224, 255, 0.18); color: #9fe0ff; }
 .results__goal { margin: 0; text-align: center; font-weight: 800; font-size: 0.92rem; }
+
+.avalanche-sign {
+  position: absolute;
+  top: 28%;
+  left: 6%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+.avalanche-sign[data-side='right'] { left: auto; right: 6%; }
+.avalanche-sign.is-on { animation: avalanche-sign 0.5s ease-in-out 4 alternate; }
+@keyframes avalanche-sign { from { transform: scale(0.9); opacity: 0.75; } to { transform: scale(1.12); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .avalanche-sign.is-on { animation: none; } }

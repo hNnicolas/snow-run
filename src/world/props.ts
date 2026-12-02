@@ -505,18 +505,83 @@ export function buildRamp(width: number, length: number, height: number) {
   return merge([part(g, 0xf7fbff)]);
 }
 
-/** Dameuse : le toit plat (hauteur `roof`) se parcourt à ski, l'avant pointe vers l'aval (-z). */
+/** Chenille : bande arrondie, galets, barbotin et crampons. */
+function groomerTrack(x: number, L: number) {
+  const h = 0.95;
+  const r = h / 2;
+  const shape = new Shape();
+  shape.absarc(-(L / 2 - r), r, r, Math.PI / 2, (Math.PI * 3) / 2, false);
+  shape.absarc(L / 2 - r, r, r, -Math.PI / 2, Math.PI / 2, false);
+  const belt = new ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false, curveSegments: 8 });
+  belt.translate(0, 0, -0.3);
+  belt.rotateY(Math.PI / 2);
+  const parts = [part(belt, 0x1d1f24, [x, 0, 0])];
+  const side = Math.sign(x);
+  for (let i = 0; i < 5; i++) {
+    const z = -L / 2 + r + (i * (L - 2 * r)) / 4;
+    parts.push(part(new CylinderGeometry(0.3, 0.3, 0.08, 12), 0x8e959e, [x + side * 0.31, r, z], [0, 0, Math.PI / 2]));
+    parts.push(part(new CylinderGeometry(0.1, 0.1, 0.1, 8), 0xd6342c, [x + side * 0.35, r, z], [0, 0, Math.PI / 2]));
+  }
+  for (let z = -L / 2 + r; z <= L / 2 - r + 0.01; z += 0.38) {
+    parts.push(part(new BoxGeometry(0.66, 0.06, 0.1), 0x3a3d44, [x, 0.02, z]));
+    parts.push(part(new BoxGeometry(0.66, 0.06, 0.1), 0x3a3d44, [x, h - 0.02, z]));
+  }
+  return parts;
+}
+
+/**
+ * Dameuse (modèle maison) : chenilles, cabine vitrée, lame à l'avant, fraise et peigne à l'arrière.
+ * Le toit plat (hauteur `roof`) se parcourt à ski, l'avant pointe vers l'aval (-z).
+ */
 export function buildGroomer(length: number, roof: number) {
   const L = length;
+  const RED = 0xd6342c;
+  const GLASS = 0x1b2a3a;
+  const deck = roof - 0.16;
+  const hullTop = 1.35;
+  const cabL = L * 0.42;
+  const cabZ = -L / 2 + 0.35 + cabL / 2;
+  const blade = new Shape();
+  blade.moveTo(0, 0);
+  blade.quadraticCurveTo(0.45, 0.55, 0.12, 1.25);
+  blade.lineTo(0.02, 1.25);
+  blade.quadraticCurveTo(0.3, 0.6, -0.1, 0.05);
+  blade.closePath();
+  const bladeGeo = new ExtrudeGeometry(blade, { depth: 3.3, bevelEnabled: false, curveSegments: 6 });
+  bladeGeo.translate(0, 0, -1.65);
+  bladeGeo.rotateY(Math.PI / 2);
+  bladeGeo.rotateY(Math.PI);
   return merge([
-    part(new BoxGeometry(0.55, 0.75, L), 0x26282e, [-0.95, 0.37, 0]),
-    part(new BoxGeometry(0.55, 0.75, L), 0x26282e, [0.95, 0.37, 0]),
-    part(new BoxGeometry(2.3, roof - 0.85, L - 0.4), 0xd6342c, [0, 0.7 + (roof - 0.85) / 2, 0]),
-    part(new BoxGeometry(2.34, 0.6, L * 0.45), 0x1c2733, [0, roof - 0.62, -L * 0.22]),
+    ...groomerTrack(-0.95, L - 0.6),
+    ...groomerTrack(0.95, L - 0.6),
+    // Caisse et capot.
+    part(new BoxGeometry(2.0, hullTop - 0.75, L - 0.5), RED, [0, 0.75 + (hullTop - 0.75) / 2, 0]),
+    part(new BoxGeometry(2.36, 0.12, L - 0.3), 0x2b2e35, [0, hullTop, 0]),
+    // Cabine vitrée à l'avant, caisson moteur à l'arrière.
+    part(new BoxGeometry(2.2, deck - hullTop, cabL), GLASS, [0, (deck + hullTop) / 2, cabZ]),
+    ...[-1.08, 1.08].flatMap((x) => [
+      part(new BoxGeometry(0.08, deck - hullTop, 0.12), 0xf1f3f6, [x, (deck + hullTop) / 2, cabZ - cabL / 2]),
+      part(new BoxGeometry(0.08, deck - hullTop, 0.12), 0xf1f3f6, [x, (deck + hullTop) / 2, cabZ]),
+      part(new BoxGeometry(0.08, deck - hullTop, 0.12), 0xf1f3f6, [x, (deck + hullTop) / 2, cabZ + cabL / 2]),
+    ]),
+    part(new BoxGeometry(2.22, 0.1, cabL + 0.05), 0xf1f3f6, [0, hullTop + 0.08, cabZ]),
+    part(new BoxGeometry(2.2, deck - hullTop, L - cabL - 0.9), RED, [0, (deck + hullTop) / 2, cabZ + cabL / 2 + (L - cabL - 0.9) / 2]),
+    ...[0, 1, 2, 3].map((i) => part(new BoxGeometry(2.22, 0.05, 0.5), 0x9a2520, [0, hullTop + 0.3 + i * 0.22, L / 2 - 1.1])),
+    part(new BoxGeometry(2.24, 0.1, L - 0.6), 0xf1f3f6, [0, hullTop + 0.55, cabZ + cabL / 2 + (L - cabL - 0.9) / 2 - 0.2], [0, 0, 0], [1, 1, 0.01 + (L - cabL - 0.9) / (L - 0.6)]),
+    // Toit praticable et rampe de phares.
     part(new BoxGeometry(2.4, 0.16, L - 0.2), 0xe9edf3, [0, roof - 0.08, 0]),
-    part(new BoxGeometry(2.9, 0.9, 0.18), 0x9aa1ab, [0, 0.55, -L / 2 - 0.35]),
-    part(new BoxGeometry(0.3, 0.2, 0.3), 0xffc94a, [-0.8, roof - 0.9, -L / 2 + 0.15]),
-    part(new BoxGeometry(0.3, 0.2, 0.3), 0xffc94a, [0.8, roof - 0.9, -L / 2 + 0.15]),
+    part(new BoxGeometry(1.9, 0.14, 0.14), 0x2b2e35, [0, roof - 0.26, -L / 2 + 0.2]),
+    ...[-0.75, -0.25, 0.25, 0.75].map((x) => part(new BoxGeometry(0.28, 0.16, 0.08), 0xfff3c4, [x, roof - 0.26, -L / 2 + 0.12])),
+    ...[-1.12, 1.12].map((x) => part(new CylinderGeometry(0.09, 0.11, 0.16, 8), 0xff8a1a, [x, roof + 0.06, -L / 2 + 0.25])),
+    part(new CylinderGeometry(0.07, 0.07, 0.9, 8), 0x55595f, [0.8, roof - 0.1, L / 2 - 0.9]),
+    // Phares bas, lame et vérins.
+    ...[-0.75, 0.75].map((x) => part(new BoxGeometry(0.34, 0.2, 0.08), 0xfff3c4, [x, hullTop - 0.2, -L / 2 + 0.22])),
+    part(bladeGeo, 0xf2c230, [0, 0.02, -L / 2 - 0.55]),
+    ...[-0.6, 0.6].map((x) => part(new BoxGeometry(0.14, 0.14, 0.9), 0x55595f, [x, 0.75, -L / 2 - 0.05], [-0.35, 0, 0])),
+    // Fraise et peigne à l'arrière.
+    part(new CylinderGeometry(0.42, 0.42, 2.6, 14), 0x8e959e, [0, 0.42, L / 2 + 0.25], [0, 0, Math.PI / 2]),
+    part(new BoxGeometry(2.7, 0.5, 0.75), RED, [0, 0.72, L / 2 + 0.25]),
+    part(new BoxGeometry(2.6, 0.05, 0.7), 0x2b2e35, [0, 0.08, L / 2 + 0.85], [0.35, 0, 0]),
   ]);
 }
 

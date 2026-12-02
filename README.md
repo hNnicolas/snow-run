@@ -4,7 +4,7 @@
 
 ### ▶ Play now: **[snow-run-six.vercel.app](https://snow-run-six.vercel.app)**
 
-Mirror: [hnnicolas.github.io/snow-run](https://hnnicolas.github.io/snow-run/) · Works on desktop and mobile, no install, no account.
+Mirror: [hnnicolas.github.io/snow-run](https://hnnicolas.github.io/snow-run/) · Works on desktop and mobile, no install, no account. On a phone the screen is locked during a run (no scrolling, zoom or swipe-back) and can be added to the home screen to play full screen.
 
 ![Snow Run: skiing down the Christmas Village at sunset](docs/screenshots/village.jpg)
 
@@ -44,7 +44,7 @@ Ski or snowboard down three snowy runs: weave between lanes, jump kickers and sn
 | Arctic Extreme | Hard | 3.0 km | Night, blizzard, aurora, ice tunnels |
 | North Pole | Endless | ∞ | Its own map: Candy Lane, Pine Valley and Ice Ridge loop forever, each with its own scenery and light |
 
-Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** can send snow and rocks sliding across the piste. One lane always stays open.
+Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** pour down the side of the valley in a cloud of powder, warned by a pictogram on the side they come from. One lane always stays open.
 
 ## Controls
 
@@ -74,7 +74,7 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 | ⭐ **Shield** | Absorbs one hit. |
 | ⚡ **Boost pad** | Burst of speed, double points, smash through obstacles. |
 | 🧲 **Flake magnet** | Pulls nearby flakes from every lane. |
-| 🛷 **Santa's sleigh** | Fly over the run for a few seconds. |
+| 🛷 **Santa's sleigh** | Fly over the run for a few seconds and vacuum up every flake, on the snow and in the air. |
 | 👢 **Spring boots** | Much higher jumps, high enough to land on a snowcat roof. |
 | ✖️2 **Double points** | Twice the points for a while. |
 | 🎁 **Mystery gift** | Opened at the end of the run: flakes, a rescue sled or a shop item. |

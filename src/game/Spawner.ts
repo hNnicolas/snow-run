@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
   DynamicDrawUsage,
@@ -8,7 +7,10 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  DoubleSide,
+  PlaneGeometry,
   Object3D,
   Quaternion,
   SRGBColorSpace,
@@ -80,31 +82,30 @@ function doubleMaterial() {
   return coinMaterial;
 }
 
-let boxMaterial: MeshStandardMaterial | null = null;
+let boxMaterial: MeshBasicMaterial | null = null;
 
-/** Cadeau mystère : boîte dorée marquée d'un point d'interrogation. */
+/** Point d'interrogation flottant au-dessus de la boîte mystère. */
 function mysteryMaterial() {
   if (boxMaterial) return boxMaterial;
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#e0a800";
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = "#c8202f";
-  g.fillRect(12, 12, 104, 104);
-  g.fillStyle = "#ffffff";
-  g.beginPath();
-  g.arc(64, 64, 38, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#c8202f";
-  g.font = "900 64px system-ui, sans-serif";
+  g.font = "900 112px system-ui, sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText("?", 64, 68);
+  g.lineWidth = 14;
+  g.strokeStyle = "#3a1380";
+  g.strokeText("?", 64, 70);
+  g.fillStyle = "#ffd24a";
+  g.fillText("?", 64, 70);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
-  boxMaterial = new MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25, roughness: 0.4 });
+  boxMaterial = new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: DoubleSide, toneMapped: false });
   return boxMaterial;
+}
+
+function mysteryMark() {
+  return new PlaneGeometry(0.75, 0.75).translate(0, 1.05, 0);
 }
 
 function doubleCoin() {
@@ -391,7 +392,7 @@ export class Spawner {
       sleigh: mk([{ geometry: buildSleighIcon(), material: propMaterialNoSnow }], 4),
       double: mk([{ geometry: doubleCoin(), material: doubleMaterial() }], 6),
       boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
-      mystery: mk([{ geometry: new BoxGeometry(0.9, 0.9, 0.9), material: mysteryMaterial() }], 4),
+      mystery: mk([...assets.mystery(), { geometry: mysteryMark(), material: mysteryMaterial() }], 4),
     };
     this.groomerPool = new InstancedMesh(buildGroomer(GROOMER_LEN, GROOMER_ROOF), propMaterial, 6);
     this.groomerPool.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -856,9 +857,11 @@ export class Spawner {
     }
     for (let i = 0; i < POOL_SIZE.slide; i++)
       keep("slide", protoGroup([
-        ["snow-pile", 0, 0, 0, 2.3, this.r.range(0, 6)],
-        ["snow-pile", this.r.range(-0.8, 0.8), 0, this.r.range(-0.6, 0.6), 1.5, this.r.range(0, 6)],
-        ["rocks-small", this.r.range(-0.6, 0.6), 0, this.r.range(-0.4, 0.4), 1.3, this.r.range(0, 6)],
+        ["snow-pile", 0, 0, 0, 3.1, this.r.range(0, 6)],
+        ["snow-pile", this.r.range(-1.1, -0.6), 0, this.r.range(-0.8, 0.8), 2.2, this.r.range(0, 6)],
+        ["snow-pile", this.r.range(0.6, 1.1), 0, this.r.range(-0.8, 0.8), 2, this.r.range(0, 6)],
+        ["snow-pile", 0, 0.5, this.r.range(-0.3, 0.3), 1.6, this.r.range(0, 6)],
+        ["rocks-small", this.r.range(-0.6, 0.6), 0.3, this.r.range(-0.4, 0.4), 1.5, this.r.range(0, 6)],
       ]));
   }
 
@@ -949,7 +952,8 @@ export class Spawner {
       const pooled = this.acquire("slide")!;
       const obj = pooled.obj;
       obj.visible = true;
-      const from = side * (ph + 12 + Math.abs(lane - side) * 2);
+      // Départ haut sur le versant : on voit la coulée dévaler avant qu'elle n'atteigne la piste.
+      const from = side * (ph + 30 + Math.abs(lane - side) * 3);
       this.obstacles.push({
         kind: "slide",
         type: "low",
@@ -966,7 +970,7 @@ export class Spawner {
         move: {
           from,
           to: lane * LANE_WIDTH + this.r.range(-0.2, 0.2),
-          speed: 16 + this.r.range(-2, 2),
+          speed: 24 + this.r.range(-2, 2),
           started: true,
           t: 0,
         },

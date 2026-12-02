@@ -5,6 +5,7 @@ import {
   Fog,
   Group,
   HemisphereLight,
+  Matrix4,
   PointLight,
   Vector3,
   type MeshStandardMaterial,
@@ -26,6 +27,9 @@ import { Sky } from './Sky';
 import { Snowfall } from './Snowfall';
 import { CHUNK_LENGTH, Terrain } from './Terrain';
 import { Track } from './Track';
+
+const ORIGIN = new Vector3();
+const UP = new Vector3(0, 1, 0);
 
 export type WeatherLevel = 'clear' | 'light' | 'moderate' | 'heavy';
 
@@ -62,6 +66,9 @@ export class World {
 
   private quality: QualityProfile;
   softLights = false;
+  private lightRot = new Matrix4();
+  private lightInv = new Matrix4();
+  private tmpL = new Vector3();
   relaxed = false;
   /** Bonus de visibilité des masques (0..1). */
   clarity = 0;
@@ -84,18 +91,33 @@ export class World {
     if (q.shadows > 0) {
       this.sun.shadow.mapSize.set(q.shadows, q.shadows);
       const cam = this.sun.shadow.camera;
-      cam.left = -26;
-      cam.right = 26;
-      cam.top = 30;
-      cam.bottom = -22;
+      // Zone d'ombre centrée devant le joueur : plus d'ombres qui surgissent à 25 m.
+      cam.left = -34;
+      cam.right = 34;
+      cam.top = 34;
+      cam.bottom = -34;
       cam.near = 1;
-      cam.far = 180;
+      cam.far = 240;
       cam.updateProjectionMatrix();
       this.sun.shadow.bias = -0.0004;
       this.sun.shadow.normalBias = 0.04;
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
+  }
+
+  /** Cale le centre de l'ombre sur la grille de texels : pas de scintillement en mouvement. */
+  private snapShadow(L: Vector3) {
+    const size = this.quality.shadows;
+    if (!size) return;
+    const cam = this.sun.shadow.camera;
+    const texel = (cam.right - cam.left) / size;
+    this.lightRot.lookAt(ORIGIN, this.tmpL.copy(L).negate(), UP);
+    this.lightInv.copy(this.lightRot).invert();
+    const t = this.sun.target.position.applyMatrix4(this.lightInv);
+    t.x = Math.round(t.x / texel) * texel;
+    t.y = Math.round(t.y / texel) * texel;
+    t.applyMatrix4(this.lightRot);
   }
 
   setQuality(q: QualityProfile) {
@@ -237,8 +259,9 @@ export class World {
       this.chunkRange = { first, last };
     }
     const L = this.ambiance.sunDir;
-    this.sun.position.copy(playerPos).addScaledVector(L, 90);
-    this.sun.target.position.set(playerPos.x, playerPos.y, playerPos.z - 10);
+    this.sun.target.position.set(playerPos.x, playerPos.y, playerPos.z - 18);
+    this.snapShadow(L);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(L, 110);
     this.lamp.position.set(playerPos.x, playerPos.y + 3.2, playerPos.z - 2.5);
     this.sky.update(time, camPos);
     this.mountains.update(camPos);

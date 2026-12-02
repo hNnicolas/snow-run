@@ -91,6 +91,7 @@ export interface Results {
 export class UI {
   screen: Screen = 'loading';
   private hudCache = { score: -1, flakes: -1, dist: -1, progress: -1 };
+  private avalancheTimer = 0;
   private srTimer = 0;
   private settingsReturn: HTMLElement | null = null;
   private dialogReturn: HTMLElement | null = null;
@@ -348,16 +349,14 @@ export class UI {
     $('hud-shield').hidden = !on;
   }
 
+  /** Événement en jeu : texte réservé aux lecteurs d'écran, à l'écran seulement les points gagnés. */
   toast(key: Key, points?: number) {
+    this.announce(key);
+    if (!points) return;
     const box = $('toasts');
     const el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = t(key);
-    if (points) {
-      const b = document.createElement('b');
-      b.textContent = `+${points}`;
-      el.append(b);
-    }
+    el.textContent = `+${points}`;
     box.append(el);
     while (box.children.length > 3) box.firstElementChild!.remove();
     setTimeout(() => el.remove(), 1150);
@@ -387,23 +386,24 @@ export class UI {
 
   powers(p: { magnet: number; double: number; sleigh: number; boots: number }) {
     const items = (['magnet', 'double', 'sleigh', 'boots'] as const).filter((k) => p[k] > 0);
-    $('hud-powers').innerHTML = items.map((k) => `<li class="power power--${k}">${t(`power.${k}`)} <b>${Math.ceil(p[k])}</b></li>`).join('');
+    $('hud-powers').innerHTML = items
+      .map((k) => `<li class="power power--${k}" aria-label="${t(`power.${k}`)}"><span class="shop__icon shop__icon--${k}" aria-hidden="true"></span><b>${Math.ceil(p[k])}</b></li>`)
+      .join('');
   }
 
   letterFound(letter: string) {
-    this.toastText(fmt('toast.letter', { l: letter }));
     this.announceText(fmt('sr.letter', { l: letter, n: booklet.lettersFound }));
   }
 
   wordDone(points: number) {
     const n = points.toLocaleString('en');
-    this.toastText(fmt('toast.word', { n }), true);
+    this.toastText(`+${n}`, true);
     this.announceText(fmt('sr.word', { n }));
   }
 
   dailyDone() {
     const text = fmt('toast.daily', { n: DAILY_REWARD });
-    this.toastText(text, true);
+    this.toastText(`+${DAILY_REWARD.toLocaleString('en')}`, true);
     this.announceText(text);
   }
 
@@ -690,6 +690,18 @@ export class UI {
   }
 
 
+  /** Pictogramme d'avalanche du côté d'où vient la coulée. */
+  avalancheWarning(side: number) {
+    const el = $('hud-avalanche');
+    el.dataset.side = side > 0 ? 'right' : 'left';
+    el.hidden = false;
+    el.classList.remove('is-on');
+    void el.offsetWidth;
+    el.classList.add('is-on');
+    clearTimeout(this.avalancheTimer);
+    this.avalancheTimer = window.setTimeout(() => (el.hidden = true), 2400);
+  }
+
   /** Toast libre ; « big » pour les passages de niveau du carnet. */
   toastText(text: string, big = false) {
     const box = $('toasts');
@@ -703,13 +715,13 @@ export class UI {
 
   missionDone(m: Mission) {
     const label = missionLabel(m);
-    this.toastText(`${t('toast.mission')} · ${label}`);
+    this.toastText('✓');
     this.announceText(fmt('sr.mission', { mission: label }));
   }
 
   levelUp(level: Level, mult: number) {
     const name = t(`level.${level.id}`);
-    this.toastText(fmt('toast.levelUp', { level: name, mult }), true);
+    this.toastText(`x${mult}`, true);
     this.announceText(fmt('sr.levelUp', { level: name, mult }));
   }
 

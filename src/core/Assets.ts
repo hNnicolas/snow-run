@@ -92,6 +92,7 @@ class AssetStore {
   private characters = new Map<string, CharacterAsset>();
   private riderJobs = new Map<string, Promise<CharacterAsset>>();
   private gearScenes = new Map<string, Group>();
+  private mysteryParts: ProtoPart[] = [];
   private materials = new Map<string, Material>();
   textures: { snowNormal: Texture | null; fireworks: Texture | null } = { snowNormal: null, fireworks: null };
   private loader: GLTFLoader;
@@ -141,6 +142,11 @@ class AssetStore {
     return g;
   }
 
+  /** Boîte mystère (cadeau CC0 recoloré), centrée, 1 m de côté. */
+  mystery(): ProtoPart[] {
+    return this.mysteryParts;
+  }
+
   rider(id: string): CharacterAsset | null {
     return this.characters.get(`rider:${id}`) ?? null;
   }
@@ -159,6 +165,7 @@ class AssetStore {
     for (const n of MODELS.holiday) jobs.push(() => this.loadProto(`models/holiday/${n}.glb`, n, true));
     for (const n of MODELS.nature) jobs.push(() => this.loadProto(`models/nature/${n}.glb`, n, false));
     jobs.push(() => this.loadTextures());
+    jobs.push(() => this.loadMystery());
     for (const n of ['snowboard', 'goggles', 'jacket'] as const)
       jobs.push(async () => {
         const g = await this.loader.loadAsync(`${BASE}models/gear/${n}.glb`);
@@ -178,6 +185,25 @@ class AssetStore {
     };
     this.loadedAll = Promise.all(Array.from({ length: 6 }, worker)).then(() => undefined);
     return this.loadedAll;
+  }
+
+  private async loadMystery() {
+    const gltf = await this.loader.loadAsync(`${BASE}models/props/mystery.glb`);
+    gltf.scene.updateMatrixWorld(true);
+    const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, emissive: 0x2a0d55, emissiveIntensity: 0.35 });
+    const box = new Box3();
+    gltf.scene.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const geometry = toFloat(mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld);
+      geometry.computeBoundingBox();
+      box.union(geometry.boundingBox!);
+      this.mysteryParts.push({ geometry, material });
+    });
+    const size = box.getSize(new Vector3());
+    const center = box.getCenter(new Vector3());
+    const k = 1 / Math.max(size.x, size.y, size.z);
+    for (const p of this.mysteryParts) p.geometry.translate(-center.x, -center.y, -center.z).scale(k, k, k);
   }
 
   private async loadTextures() {

@@ -1,0 +1,2 @@
+mystery.glb — "Present" by CreativeTrio (https://poly.pizza/m/LVg3ynJDxa), CC0 1.0 Universal (public domain).
+Recoloured for Snow Run: texture baked to vertex colours, meshopt-compressed.

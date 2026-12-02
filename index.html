@@ -6,6 +6,12 @@
     <title>Snow Run — a 3D Christmas downhill</title>
     <meta name="description" content="Snow Run: ski or snowboard down three Christmas runs in 3D, right in your browser. Built with Three.js." />
     <meta name="theme-color" content="#0b1530" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Snow Run" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Snow Run — a 3D Christmas downhill" />
     <meta property="og:description" content="Ski or snowboard down three Christmas runs in your browser. Built with Three.js." />
@@ -123,6 +129,7 @@
 
         <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
         <div id="toasts" class="toasts" aria-hidden="true"></div>
+        <div id="hud-avalanche" class="avalanche-sign" aria-hidden="true" hidden><svg viewBox="0 0 64 56" width="64" height="56"><path d="M32 3 61 53H3Z" fill="#ffcf4d" stroke="#1b1b1f" stroke-width="4" stroke-linejoin="round"/><path d="M14 47 26 31l6 7 8-12 12 21Z" fill="#fff" stroke="#1b1b1f" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
       </main>
       <dialog id="dlg-pause" aria-labelledby="pause-title">
         <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
