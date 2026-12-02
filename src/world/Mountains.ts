@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import type { Ambiance } from './ambiances';
 import { createNoise2D, ridged } from '../util/noise';
 import { smoothstep } from '../util/math';
@@ -13,7 +13,7 @@ interface Ring {
 export class Mountains {
   readonly group = new Group();
   private rings: Ring[] = [];
-  private fuji: { mesh: Mesh; elev: Float32Array; normals: Float32Array; noise: ReturnType<typeof createNoise2D>; N: number } | null = null;
+  private fuji: { holder: Group; tint: { value: Color }; top: { value: number }; bottom: { value: number }; rise: number } | null = null;
 
   constructor(seed: number, scale = 1) {
     const noise = createNoise2D(seed);
@@ -68,55 +68,75 @@ export class Mountains {
   }
 
   /**
-   * Mont Fuji reconstruit depuis de vraies altitudes (SRTM, tuiles Terrain AWS) :
-   * grille N×N en mètres, relief exagéré ×2 pour la silhouette, couleurs calculées par ambiance.
+   * Mont Fuji importé (relief et photo satellite réels) : agrandi à l'échelle d'une montagne lointaine,
+   * enneigé dans le shader (plus c'est haut, plus c'est blanc) et teinté par l'ambiance.
    */
-  setFuji(data: ArrayBuffer, span: number, height: number, distance: number) {
-    const head = new Float32Array(data, 0, 4);
-    const N = head[0];
-    const realSpan = head[1];
-    const h = new Uint16Array(data, 16, N * N);
-    let peak = 0;
-    for (const v of h) peak = Math.max(peak, v);
-    const kh = span / realSpan;
-    const kv = height / peak;
-    const pos = new Float32Array(N * N * 3);
-    const elev = new Float32Array(N * N);
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const k = j * N + i;
-        const x = (i / (N - 1) - 0.5) * realSpan;
-        const z = (j / (N - 1) - 0.5) * realSpan;
-        // Bords fondus vers le bas : le massif sort du sol au lieu d'être découpé en carré.
-        const r = Math.hypot(x, z) / (realSpan / 2);
-        const fade = 1 - smoothstep(0.72, 1, r);
-        elev[k] = h[k];
-        pos.set([x * kh, h[k] * kv * fade - (1 - fade) * 80, z * kh - distance], k * 3);
+  setFuji(model: Object3D, span: number, height: number, distance: number) {
+    const root = model.clone(true);
+    root.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(root);
+    const size = box.getSize(new Vector3());
+    // Sommet : point le plus haut du relief, centré droit devant la piste.
+    const peak = new Vector3(0, -Infinity, 0);
+    const v = new Vector3();
+    root.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const pos = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (v.y > peak.y) peak.copy(v);
       }
-    }
-    const idx: number[] = [];
-    for (let j = 0; j < N - 1; j++)
-      for (let i = 0; i < N - 1; i++) {
-        const a = j * N + i;
-        idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
-      }
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    g.setAttribute('color', new BufferAttribute(new Float32Array(N * N * 3), 3));
-    const mat = new MeshBasicMaterial({ vertexColors: true, fog: false });
-    mat.userData.noCurve = true;
-    const mesh = new Mesh(g, mat);
-    mesh.position.y = -40;
-    mesh.frustumCulled = false;
-    mesh.renderOrder = -6;
-    this.group.add(mesh);
-    this.fuji = { mesh, elev, normals: g.getAttribute('normal').array as Float32Array, noise: createNoise2D(3776), N };
+    });
+    const kh = span / Math.max(size.x, size.z);
+    const kv = height / (peak.y - box.min.y);
+    const tint = { value: new Color(1, 1, 1) };
+    const top = { value: peak.y };
+    const bottom = { value: box.min.y };
+    root.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const src = mesh.material as MeshStandardMaterial;
+      const mat = new MeshBasicMaterial({ map: src.map, fog: false });
+      mat.userData.noCurve = true;
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTint = tint;
+        shader.uniforms.uTop = top;
+        shader.uniforms.uBottom = bottom;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying float vH;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = (modelMatrix * vec4(position, 1.0)).y;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform float uTop;\nuniform float uBottom;\nvarying float vH;')
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            float h01 = clamp((vH - uBottom) / (uTop - uBottom), 0.0, 1.0);
+            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+            float cover = 0.45 + 0.55 * smoothstep(0.32, 0.62, h01);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;`,
+          );
+      };
+      mat.customProgramCacheKey = () => 'fuji-snow';
+      mesh.material = mat;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -6;
+    });
+    // Le sommet devant la piste ; le relief s'enfonce sous l'horizon des crêtes.
+    const holder = new Group();
+    root.position.set(-peak.x, -box.min.y, -peak.z);
+    holder.add(root);
+    holder.scale.set(kh, kv, kh);
+    holder.position.set(0, -70, -distance);
+    // Hauteur monde du pied et du sommet, recalées à chaque image (les crêtes suivent la caméra).
+    top.value = (peak.y - box.min.y) * kv;
+    this.group.add(holder);
+    this.fuji = { holder, tint, top, bottom, rise: top.value };
   }
 
   apply(a: Ambiance) {
-    if (this.fuji) this.colorFuji(a);
+    // Teinte du Fuji : lumière du soleil et brume de l'ambiance.
+    if (this.fuji) this.fuji.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
     const rock = new Color(0x4a5466);
     const snow = new Color(0xffffff);
     const lit = new Color();
@@ -145,53 +165,14 @@ export class Mountains {
     }
   }
 
-  /**
-   * Neige au-dessus de 2 300 m, couloirs rocheux sur les pentes raides (Ōsawa-kuzure),
-   * forêt sombre poudrée au pied, ombrage par la direction du soleil.
-   */
-  private colorFuji(a: Ambiance) {
-    const f = this.fuji!;
-    const col = f.mesh.geometry.getAttribute('color') as BufferAttribute;
-    const arr = col.array as Float32Array;
-    const snow = new Color(0xf6f9ff);
-    const rock = new Color(0x4b4446);
-    const scree = new Color(0x7a6f6c);
-    const forest = new Color(0x26332f);
-    const base = new Color();
-    const lit = new Color();
-    const shadowTint = a.hemiSky.clone().multiplyScalar(0.6);
-    const sunTint = a.sunColor.clone().lerp(a.peakTint, 0.5);
-    const L = a.sunDir.clone().normalize();
-    const n = new Vector3();
-    for (let k = 0; k < f.elev.length; k++) {
-      const e = f.elev[k];
-      n.fromArray(f.normals, k * 3);
-      const i = k % f.N;
-      const j = Math.floor(k / f.N);
-      const grain = f.noise(i * 0.35, j * 0.35) * 0.5 + 0.5;
-      const steep = 1 - n.y;
-      // Couloirs : pentes raides et bruit, dégagés de neige par le vent.
-      const gully = smoothstep(0.32, 0.55, steep + (grain - 0.5) * 0.25) * smoothstep(1800, 2600, e);
-      const snowy = smoothstep(1500 + grain * 500, 2300 + grain * 300, e);
-      base.copy(forest).lerp(snow, snowy * 0.85 + 0.1);
-      base.lerp(grain > 0.55 ? rock : scree, gully * 0.85);
-      if (e > 3550) base.lerp(rock, smoothstep(0.2, 0.45, steep) * 0.6);
-      const diff = Math.max(0, n.dot(L));
-      lit.copy(shadowTint).add(sunTint.clone().multiplyScalar(diff * 1.2));
-      base.multiply(lit);
-      base.lerp(a.fog, a.haze * 0.5 + (1 - smoothstep(300, 1500, e)) * 0.3);
-      arr.set([base.r, base.g, base.b], k * 3);
-    }
-    col.needsUpdate = true;
-  }
-
   /** Estompe les sommets dans le ciel quand il neige. */
   setVeil(v: number) {
-    if (this.fuji) {
-      const m = this.fuji.mesh.material as MeshBasicMaterial;
+    this.fuji?.holder.traverse((o) => {
+      const m = (o as Mesh).material as MeshBasicMaterial | undefined;
+      if (!m || !(o as Mesh).isMesh) return;
       m.transparent = v > 0.01;
       m.opacity = 1 - v * 0.6;
-    }
+    });
     for (const r of this.rings) {
       const m = r.mesh.material as MeshBasicMaterial;
       m.transparent = v > 0.01;
@@ -202,5 +183,9 @@ export class Mountains {
 
   update(camPos: Vector3) {
     this.group.position.set(camPos.x, camPos.y - 70, camPos.z);
+    if (this.fuji) {
+      this.fuji.bottom.value = this.group.position.y + this.fuji.holder.position.y;
+      this.fuji.top.value = this.fuji.bottom.value + this.fuji.rise;
+    }
   }
 }

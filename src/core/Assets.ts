@@ -243,10 +243,10 @@ class AssetStore {
   }
 
   private japanJob: Promise<void> | null = null;
-  private fuji: ArrayBuffer | null = null;
+  private fuji: Group | null = null;
 
-  /** Altitudes réelles du mont Fuji (grille 161×161, SRTM). */
-  fujiTerrain() {
+  /** Mont Fuji importé (Sketchfab, relief et photo satellite). */
+  fujiModel() {
     return this.fuji;
   }
 
@@ -256,9 +256,7 @@ class AssetStore {
       this.loadPack('japan', MODELS.japan, false),
       this.loadCharacter('macaque', 'creatures', 'creature:macaque'),
       this.loadCharacter('oni', 'creatures', 'creature:oni'),
-      fetch(`${BASE}terrain/fuji.bin`)
-        .then((r) => r.arrayBuffer())
-        .then((b) => (this.fuji = b)),
+      this.loader.loadAsync(`${BASE}models/fuji.glb`).then((g) => (this.fuji = g.scene)),
     ]).then(() => undefined);
     return this.japanJob;
   }

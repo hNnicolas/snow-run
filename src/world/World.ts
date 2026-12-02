@@ -149,8 +149,8 @@ export class World {
     }
     this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
     if (def.id === 'japan') {
-      const fuji = assets.fujiTerrain();
-      if (fuji) this.mountains.setFuji(fuji, 1800, 400, 1500);
+      const fuji = assets.fujiModel();
+      if (fuji) this.mountains.setFuji(fuji, 1900, 420, 1450);
     }
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
