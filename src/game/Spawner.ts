@@ -1,4 +1,6 @@
 import {
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   CircleGeometry,
   DynamicDrawUsage,
@@ -25,9 +27,7 @@ import { Scatter } from "../world/Scatter";
 import {
   buildBanner,
   buildBoostPad,
-  buildBoots,
   buildIceBlock,
-  buildKicker,
   buildRamp,
   buildStar,
   bulbGeometry,
@@ -35,7 +35,6 @@ import {
   goldMaterial,
   iceMaterial,
   propMaterial,
-  propMaterialNoSnow,
 } from "../world/props";
 import { courseProgress, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
@@ -144,6 +143,73 @@ function groomerParts() {
   groomerCache = assets.fitted("snowcat", k, (GROOMER_ROOF + 0.1) / (size.y * 0.94), k);
   for (const p of groomerCache) p.geometry.translate(0, 0.4, 0);
   return groomerCache;
+}
+
+/** Bonus bottes : bottes cartoon importées (vesty), 0,7 m de haut. */
+function bootsIcon() {
+  const size = assets.proto("boots").size;
+  const k = 0.7 / size.y;
+  return assets.fitted("boots", k, k, k);
+}
+
+/** Tremplin en bois importé (bralunit), courbé sur le profil h = H·u² de la physique. */
+function kickerParts(width: number, length: number, height: number) {
+  const size = assets.proto("kicker").size;
+  const parts = assets.fitted("kicker", width / size.x, height / size.y, length / size.z);
+  for (const p of parts) {
+    p.geometry = splitAlongZ(p.geometry.toNonIndexed(), length / 16);
+    p.geometry.translate(0, 0, -length / 2);
+    const pos = p.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const u = Math.min(1, Math.max(0, -pos.getZ(i) / length));
+      pos.setY(i, pos.getY(i) * u);
+    }
+    p.geometry.computeVertexNormals();
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.color.setScalar(1.7);
+    p.material = mat;
+  }
+  return parts;
+}
+
+/** Découpe les triangles trop longs en z pour qu'une déformation le long de z reste lisse. */
+function splitAlongZ(geo: BufferGeometry, maxDz: number) {
+  const names = Object.keys(geo.attributes);
+  const src = names.map((n) => geo.attributes[n]);
+  const P = names.indexOf("position");
+  type V = number[][];
+  const read = (i: number): V => src.map((a) => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]));
+  const mid = (a: V, b: V): V => a.map((attr, j) => attr.map((v, k) => (v + b[j][k]) / 2));
+  const out: V[] = [];
+  const stack: V[][] = [];
+  for (let i = 0; i < geo.attributes.position.count; i += 3) stack.push([read(i), read(i + 1), read(i + 2)]);
+  while (stack.length) {
+    const t = stack.pop()!;
+    let best = -1;
+    let span = maxDz;
+    for (let e = 0; e < 3; e++) {
+      const dz = Math.abs(t[e][P][2] - t[(e + 1) % 3][P][2]);
+      if (dz > span) {
+        span = dz;
+        best = e;
+      }
+    }
+    if (best < 0) {
+      out.push(...t);
+      continue;
+    }
+    const a = t[best], b = t[(best + 1) % 3], c = t[(best + 2) % 3];
+    const m = mid(a, b);
+    stack.push([a, m, c], [m, b, c]);
+  }
+  const res = new BufferGeometry();
+  names.forEach((n, j) => {
+    const size = src[j].itemSize;
+    const arr = new Float32Array(out.length * size);
+    out.forEach((v, i) => arr.set(v[j], i * size));
+    res.setAttribute(n, new BufferAttribute(arr, size));
+  });
+  return res;
 }
 
 /** Bonus aimant : aimant en fer à cheval importé (ArchieCGD), debout, 0,9 m. */
@@ -311,12 +377,7 @@ export class Spawner {
     );
     this.scatter.register("groomer", groomerParts(), true);
     this.scatter.registerGeometry("groomerRamp", buildRamp(LANE_WIDTH - 0.4, GROOMER_RAMP, GROOMER_ROOF), propMaterial, true);
-    this.scatter.registerGeometry(
-      "kicker",
-      buildKicker(LANE_WIDTH - 0.3, 7, 1.7),
-      propMaterial,
-      true,
-    );
+    this.scatter.register("kicker", kickerParts(LANE_WIDTH - 0.3, 7, 1.7), true);
 
     const v = (x: number, y = x, z = x) => new Vector3(x, y, z);
     this.specs = {
@@ -477,7 +538,7 @@ export class Spawner {
       magnet: mk(magnetIcon(), 6),
       sleigh: mk(sleighIcon(), 4),
       double: mk(doubleIcon(), 6),
-      boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
+      boots: mk(bootsIcon(), 6),
       mystery: mk([...assets.mystery(), { geometry: mysteryMark(), material: mysteryMaterial() }], 4),
     };
     this.groomerPool = groomerParts().map((p) => {

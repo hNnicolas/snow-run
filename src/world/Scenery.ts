@@ -4,6 +4,31 @@ import type { CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
 
+/** Fanion de piste importé (marishka1611), mât à l'origine, tissu teinté à la couleur de difficulté. */
+function pisteFlag(color: number) {
+  const size = assets.proto('piste-flag').size;
+  const k = 2 / size.y;
+  const parts = assets.fitted('piste-flag', k, k, k);
+  const tint = new Color(color);
+  for (const p of parts) {
+    p.geometry.computeBoundingBox();
+    p.geometry.translate(-p.geometry.boundingBox!.min.x - 0.05, 0, 0);
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFlag = { value: tint };
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'uniform vec3 uFlag;\nvoid main() {')
+        .replace(
+          '#include <map_fragment>',
+          '#include <map_fragment>\n  if (diffuseColor.r - max(diffuseColor.g, diffuseColor.b) > 0.15) diffuseColor.rgb = uFlag * (0.45 + diffuseColor.r);',
+        );
+    };
+    mat.customProgramCacheKey = () => `piste-flag-${color}`;
+    p.material = mat;
+  }
+  return parts;
+}
+
 /**
  * Arche gonflable importée (One Up Game Assets), sans sa texture publicitaire, à la couleur de l'arche.
  * Largeur intérieure `width`, 6,8 m de haut.
@@ -28,7 +53,6 @@ import {
   buildChalet,
   buildOnsenWall,
   onsenMaterial,
-  buildMarkerPole,
   buildSafetyNet,
   buildTunnelSegment,
   bulbGeometry,
@@ -194,7 +218,7 @@ export class Scenery {
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new SphereGeometry(0.16, 8, 6), lampMaterial);
     const poleColor = def.difficulty === 1 ? 0x1f9d55 : def.difficulty === 2 ? 0x1d5fd1 : 0xff7a1a;
-    this.scatter.registerGeometry('pole', buildMarkerPole(poleColor), propMaterial);
+    this.scatter.register('pole', pisteFlag(poleColor), true);
     this.scatter.registerGeometry('net', buildSafetyNet(12), propMaterial);
     // Panneau de bois sur rochers (ForevereQ) et lampadaire enneigé (stefanorivera), importés.
     const signSize = assets.proto('sign').size;
@@ -326,7 +350,7 @@ export class Scenery {
 
     for (let s = Math.ceil(s0 / 14) * 14; s < s1; s += 14) {
       if (this.inTunnel(s)) continue;
-      for (const side of [-1, 1]) this.put(chunk, 'pole', s, side * (ph + 0.9), 0, 1);
+      for (const side of [-1, 1]) this.put(chunk, 'pole', s, side * (ph + 0.9), side > 0 ? 0 : Math.PI, 1);
     }
     for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) {
       if (s < 120 || this.inTunnel(s)) continue;

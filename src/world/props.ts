@@ -254,15 +254,6 @@ export function buildPylon(height: number) {
   return merge(parts);
 }
 
-
-export function buildMarkerPole(color: number) {
-  const parts: BufferGeometry[] = [];
-  for (let i = 0; i < 5; i++) {
-    parts.push(part(new CylinderGeometry(0.06, 0.06, 0.4, 6), i % 2 ? 0x1b1b1f : color, [0, 0.2 + i * 0.4, 0]));
-  }
-  return merge(parts);
-}
-
 /** Filet de sécurité orange (poteaux + bandes). */
 export function buildSafetyNet(len: number) {
   const parts: BufferGeometry[] = [];
@@ -415,26 +406,6 @@ export function buildBanner(width: number) {
   return { frame, bulbs, height: H };
 }
 
-/** Tremplin de neige (kicker). */
-export function buildKicker(width: number, length: number, height: number) {
-  // Même profil que la physique du joueur : h = height · u².
-  const s = new Shape();
-  s.moveTo(0, -0.3);
-  for (let i = 0; i <= 14; i++) {
-    const u = i / 14;
-    s.lineTo(u * length, height * u * u);
-  }
-  s.lineTo(length + 0.6, height);
-  s.lineTo(length + 1.2, -0.3);
-  s.closePath();
-  const g = new ExtrudeGeometry(s, { depth: width, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.15, bevelSegments: 1 });
-  g.translate(0, 0, -width / 2);
-  g.rotateY(Math.PI / 2);
-  const snow = part(g, 0xf7fbff);
-  const lip = part(new BoxGeometry(width, 0.08, 0.25), 0xff6a1a, [0, height + 0.05, -length - 0.1]);
-  return merge([snow, lip]);
-}
-
 export function buildStar() {
   const s = new Shape();
   for (let i = 0; i < 10; i++) {
@@ -538,16 +509,6 @@ export function buildRamp(width: number, length: number, height: number) {
 
 
 
-/** Bottes à ressort (bonus). */
-export function buildBoots() {
-  const boot = (x: number) => [
-    part(new BoxGeometry(0.26, 0.42, 0.3), 0x2e9e5b, [x, 0.42, 0.04]),
-    part(new BoxGeometry(0.28, 0.16, 0.52), 0x2e9e5b, [x, 0.22, -0.06]),
-    part(new CylinderGeometry(0.1, 0.1, 0.16, 8), 0xf2c230, [x, 0.08, -0.04]),
-    part(new BoxGeometry(0.3, 0.05, 0.54), 0xf2c230, [x, 0.0, -0.06]),
-  ];
-  return merge([...boot(-0.18), ...boot(0.18)]);
-}
 
 
 
