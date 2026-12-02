@@ -474,8 +474,17 @@ export class Scenery {
 
   /** Portique qui enjambe toute la piste (torii) : piliers hors piste, linteau qui déborde. */
   private spanGate(chunk: number, name: ProtoName, s: number, posts: number) {
-    const span = name === 'torii-gate' ? 0.62 : 0.66;
-    this.put(chunk, name, s, 0, this.yawAlong(s), posts / span / assets.proto(name).size.x, 0.3);
+    // Le grand torii est tourné de 45° dans son modèle : piliers à 0,255 unité l'un de l'autre en diagonale.
+    const diag = name === 'torii-gate';
+    const k = diag ? posts / 0.255 : posts / 0.66 / assets.proto(name).size.x;
+    // Posé sur le point le plus bas sous ses piliers : aucun pilier ne flotte au-dessus de la neige.
+    const p = this.track.toWorld(s, 0, new Vector3());
+    let low = p.y;
+    for (const d of [-posts / 2, posts / 2]) for (const ds of [-1.5, 0, 1.5]) for (const dd of [-1.5, 0, 1.5]) low = Math.min(low, this.track.height(s + ds, d + dd));
+    // Maillage du terrain plus grossier que la hauteur analytique : pieds enfoncés d'un mètre.
+    p.y = low - 1.2;
+    this.q.setFromEuler(this.e.set(0, this.yawAlong(s) + (diag ? Math.PI / 4 : 0), 0));
+    this.scatter.add(chunk, name, this.tmp.compose(p, this.q, this.sc.setScalar(k)));
   }
 
   /** Japon : sanctuaire shinto, village d'onsen ou bambouseraie de nuit. */

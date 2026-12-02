@@ -44,14 +44,14 @@ const MODELS = {
     'tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree-decorated-snow', 'tree-decorated',
     'rocks-large', 'rocks-medium', 'rocks-small', 'snowman', 'snowman-hat', 'snow-bunker', 'snow-pile',
     'sled', 'sled-long', 'present-a-cube', 'present-b-round', 'present-a-round', 'present-b-cube',
-    'lantern', 'lantern-hanging', 'lights-colored', 'reindeer', 'snowflake-a', 'wreath-decorated',
+    'lantern', 'lights-colored', 'reindeer', 'snowflake-a', 'wreath-decorated',
     'bench', 'cabin-fence', 'nutcracker', 'candy-cane-red',
   ],
   nature: [
     'tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA',
     'tree_pineRoundD', 'tree_pineDefaultA', 'tree_pineDefaultB', 'tree_pineGroundA', 'rock_largeA',
-    'rock_tallE', 'rock_tallH', 'rock_tallJ', 'cliff_large_rock', 'cliff_block_rock', 'log_large', 'log',
-    'stump_old', 'fence_planks', 'fence_simple', 'bridge_wood',
+    'rock_tallE', 'rock_tallH', 'rock_tallJ', 'log_large', 'log',
+    'stump_old', 'fence_simple',
   ],
   furniture: [
     'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
