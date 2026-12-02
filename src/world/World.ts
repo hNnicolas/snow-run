@@ -39,6 +39,7 @@ const WEATHER_ODDS: Record<CourseDef['id'], Record<WeatherLevel, number>> = {
   forest: { clear: 2, light: 3, moderate: 3, heavy: 2 },
   arctic: { clear: 0.5, light: 1, moderate: 3, heavy: 4 },
   endless: { clear: 2, light: 3, moderate: 3, heavy: 2 },
+  japan: { clear: 2, light: 4, moderate: 3, heavy: 1 },
 };
 
 export class World {
@@ -141,6 +142,10 @@ export class World {
       this.root.add(this.lift.group);
     }
     this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : 1);
+    if (def.id === 'japan') {
+      const fuji = assets.proto('fuji');
+      this.mountains.setLandmark(fuji.parts, fuji.size, 430, 1320);
+    }
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
     curveTree(this.root);

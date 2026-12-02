@@ -235,7 +235,7 @@ body.is-locked dialog { touch-action: pan-y; }
 .choices { border: 0; margin: 0; padding: 0; display: grid; gap: 12px; }
 .choices--2 { grid-template-columns: 1fr 1fr; }
 .choices--3 { grid-template-columns: 1fr; }
-@media (min-width: 760px) { .choices--3 { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) { .choices--3 { grid-template-columns: repeat(5, 1fr); } }
 
 .choice {
   position: relative;
@@ -981,3 +981,5 @@ dialog.advent { width: min(96vw, 620px); }
 .install__steps li { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.05rem; }
 .install__steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 900; flex: none; }
 .install__steps svg { width: 32px; height: 32px; color: var(--gold); flex: none; }
+
+body.is-busy, body.is-busy * { cursor: progress !important; }

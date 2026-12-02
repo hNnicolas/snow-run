@@ -19,6 +19,8 @@ const en = {
   'course.arctic': 'Arctic Extreme',
   'course.endless': 'North Pole',
   'course.endlessMeta': 'Endless · no finish line',
+  'course.japan': 'Japan Powder',
+  'course.japanMeta': 'Endless · Mount Fuji',
   'diff.1': 'Easy',
   'diff.2': 'Medium',
   'diff.3': 'Hard',

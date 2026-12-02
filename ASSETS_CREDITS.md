@@ -1,6 +1,6 @@
 # Assets credits
 
-All third-party assets are **CC0 (public domain)**: no attribution required, commercial use and redistribution allowed. Credited anyway.
+Most third-party assets are **CC0 (public domain)**. The Japan map also uses **CC-BY 3.0** models (attribution required, listed below and in the in-game Credits); no CC0 Japanese décor exists. Changes made to them: recoloured, textures baked to vertex colours, compressed.
 
 | Asset | Author | Source | License | Used for |
 |---|---|---|---|---|
@@ -14,10 +14,24 @@ All third-party assets are **CC0 (public domain)**: no attribution required, com
 | Snowboard / Ski Goggles / Jacket | Geldvillager / iPoly3D / Polygonal Mind | https://poly.pizza | CC0 | Shop gear previews |
 | Present | CreativeTrio | https://poly.pizza/m/LVg3ynJDxa | CC0 | Mystery box (recoloured purple and gold, texture baked to vertex colours) |
 | Snow 02 (normal map, resized to 512 px) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow micro-relief |
+| Torii Gate | Hattie Stroud | https://poly.pizza/m/07__lYTDdEH | CC-BY 3.0 | Japan Powder map |
+| torii | sugamo | https://poly.pizza/m/8ZgGY1XCfuR | CC-BY 3.0 | Japan Powder map |
+| Japanese Torii (lantern gate) | Jacques Fourie | https://poly.pizza/m/cXyQGUwmlA5 | CC-BY 3.0 | Japan Powder map |
+| Japanese Stone Lamp | Flopsi | https://poly.pizza/m/5gZfOZIW92k | CC-BY 3.0 | Japan Powder map |
+| Toro | Matt Newell | https://poly.pizza/m/0SguM8o_PMc | CC-BY 3.0 | Japan Powder map |
+| Mount Fuji | sugamo | https://poly.pizza/m/2sPka6T7BqR | CC-BY 3.0 | Japan Powder map |
+| Pagoda | Poly by Google | https://poly.pizza/m/1zS7ucaAd4J | CC-BY 3.0 | Japan Powder map |
+| Pagoda | Poly by Google | https://poly.pizza/m/d1M5ncMBUDi | CC-BY 3.0 | Japan Powder map |
+| Bamboo | Poly by Google | https://poly.pizza/m/auVD_m-ugF0 | CC-BY 3.0 | Japan Powder map |
+| Bamboo | Zsky | https://poly.pizza/m/mKh1dBFt9p | CC-BY 3.0 | Japan Powder map |
+| Vending Machine | Don Carson | https://poly.pizza/m/0CX6wj64Swu | CC-BY 3.0 | Japan Powder map |
+| monkey (recoloured as a snow macaque) | Poly by Google | https://poly.pizza/m/0yRz2AkLuuo | CC-BY 3.0 | Japan Powder map |
+| JapaneseWhiteFox | Aimi Sekiguchi | https://poly.pizza/m/6GBcyh7RSuB | CC-BY 3.0 | Japan Powder map |
+| Music tracks (Ski Show, Snowboard Show, Speed Racing, Motivation by alexzavesa, Kawaii Japan) | supplied by the project owner | — | per source | One track per map, re-encoded at 96 kbps |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.
 
 ## Original work (this project)
 
-Snow groomer (tracks, glass cab, blade, tiller), chalets, chairlift, bridges, tunnels, kickers, banners, ice blocks, skis, snowboard, poles, beanie, goggles, terrain, sky, mountains, snow particles, all music and sound effects (synthesized live with the Web Audio API).
+Snow groomer (tracks, glass cab, blade, tiller), chalets, chairlift, bridges, tunnels, kickers, banners, ice blocks, skis, snowboard, poles, beanie, goggles, terrain, sky, mountains, snow particles, Japanese houses (minka) and onsen basins, sound effects (synthesized live with the Web Audio API).

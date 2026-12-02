@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import type { ProtoPart } from '../core/Assets';
 import type { Ambiance } from './ambiances';
 import { createNoise2D, ridged } from '../util/noise';
 import { smoothstep } from '../util/math';
@@ -13,6 +14,7 @@ interface Ring {
 export class Mountains {
   readonly group = new Group();
   private rings: Ring[] = [];
+  private landmark: { mesh: Mesh; snow: boolean }[] = [];
 
   constructor(seed: number, scale = 1) {
     const noise = createNoise2D(seed);
@@ -66,7 +68,32 @@ export class Mountains {
     return { mesh, heights, normals: g.getAttribute('normal').array as Float32Array, depth: spec.depth };
   }
 
+  /**
+   * Sommet isolé devant la piste (mont Fuji) : modèle glTF agrandi à l'échelle d'une montagne,
+   * sans brouillard, teinté par l'ambiance comme les crêtes.
+   */
+  setLandmark(parts: ProtoPart[], size: Vector3, height: number, distance: number) {
+    const k = height / size.y;
+    for (const p of parts) {
+      const snow = (p.material as MeshStandardMaterial).color.getHSL({ h: 0, s: 0, l: 0 }).l > 0.85;
+      const mat = new MeshBasicMaterial({ fog: false, color: 0xffffff });
+      mat.userData.noCurve = true;
+      const mesh = new Mesh(p.geometry, mat);
+      mesh.scale.setScalar(k);
+      mesh.position.set(0, -60, -distance);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -6;
+      this.group.add(mesh);
+      this.landmark.push({ mesh, snow });
+    }
+  }
+
   apply(a: Ambiance) {
+    for (const l of this.landmark) {
+      const base = new Color(l.snow ? 0xf4f7ff : 0x5d6f92);
+      base.multiply(a.sunColor.clone().lerp(a.peakTint, 0.6).lerp(new Color(1, 1, 1), 0.35));
+      (l.mesh.material as MeshBasicMaterial).color.copy(base.lerp(a.fog, a.haze * 0.75));
+    }
     const rock = new Color(0x4a5466);
     const snow = new Color(0xffffff);
     const lit = new Color();
@@ -97,6 +124,11 @@ export class Mountains {
 
   /** Estompe les sommets dans le ciel quand il neige. */
   setVeil(v: number) {
+    for (const l of this.landmark) {
+      const m = l.mesh.material as MeshBasicMaterial;
+      m.transparent = v > 0.01;
+      m.opacity = 1 - v * 0.6;
+    }
     for (const r of this.rings) {
       const m = r.mesh.material as MeshBasicMaterial;
       m.transparent = v > 0.01;

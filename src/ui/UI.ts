@@ -264,13 +264,20 @@ export class UI {
           <span class="choice__name">${t(`course.${id}` as Key)}</span>
           <span class="course-meta">
             <span class="diff">${difficultySvg(c.difficulty)}${t(`diff.${c.difficulty}` as Key)}</span>
-            <span>${c.endless ? t('course.endlessMeta') : `${(c.length / 1000).toFixed(1)} km`}</span>
+            <span>${c.endless ? t(id === 'japan' ? 'course.japanMeta' : 'course.endlessMeta') : `${(c.length / 1000).toFixed(1)} km`}</span>
             ${b ? `<span>${t('best')} ${b.toLocaleString(getLang())}</span>` : ''}
           </span>
         </span>`;
       label.querySelector('input')!.addEventListener('change', () => this.h.courseChange(id));
       box.append(label);
     }
+  }
+
+  /** Chargement d'une carte à la demande : curseur d'attente et état annoncé. */
+  setBusy(on: boolean) {
+    document.body.classList.toggle('is-busy', on);
+    document.body.setAttribute('aria-busy', String(on));
+    if (on) this.announce('loading', true);
   }
 
   selectedCourse(): CourseId {

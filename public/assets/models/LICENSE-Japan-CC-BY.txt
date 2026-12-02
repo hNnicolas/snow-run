@@ -1,0 +1,16 @@
+Models in pack-japan.glb (except where noted) are licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Changes: recoloured, textures baked to vertex colours, meshopt-compressed.
+
+Torii Gate by Hattie Stroud - https://poly.pizza/m/07__lYTDdEH
+torii by sugamo - https://poly.pizza/m/8ZgGY1XCfuR
+Japanese Torii (lantern gate) by Jacques Fourie - https://poly.pizza/m/cXyQGUwmlA5
+Japanese Stone Lamp by Flopsi - https://poly.pizza/m/5gZfOZIW92k
+Toro by Matt Newell - https://poly.pizza/m/0SguM8o_PMc
+Mount Fuji by sugamo - https://poly.pizza/m/2sPka6T7BqR
+Pagoda by Poly by Google - https://poly.pizza/m/1zS7ucaAd4J
+Pagoda by Poly by Google - https://poly.pizza/m/d1M5ncMBUDi
+Bamboo by Poly by Google - https://poly.pizza/m/auVD_m-ugF0
+Bamboo by Zsky - https://poly.pizza/m/mKh1dBFt9p
+Vending Machine by Don Carson - https://poly.pizza/m/0CX6wj64Swu
+monkey (recoloured as a snow macaque) by Poly by Google - https://poly.pizza/m/0yRz2AkLuuo
+JapaneseWhiteFox by Aimi Sekiguchi - https://poly.pizza/m/6GBcyh7RSuB

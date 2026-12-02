@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
+import { CircleGeometry, Matrix4, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import type { CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
@@ -9,6 +9,10 @@ import {
   buildArch,
   buildBridge,
   buildChalet,
+  buildMinka,
+  buildOnsenWall,
+  shojiMaterial,
+  onsenMaterial,
   buildMarkerPole,
   buildSafetyNet,
   buildSign,
@@ -28,38 +32,66 @@ const TREE_SETS: Record<CourseDef['id'], ProtoName[]> = {
   forest: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA', 'tree_pineRoundD', 'tree_pineDefaultA', 'tree_pineDefaultB', 'tree-snow-b'],
   arctic: ['tree-snow-a', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineGroundA'],
   endless: ['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA'],
+  japan: ['tree_pineRoundA', 'tree_pineRoundD', 'tree-snow-c'],
 };
 
 /**
- * Pôle Nord (mode infini) : la piste traverse en boucle trois zones au décor propre,
- * séparées par une arche.
+ * Cartes infinies à zones : la piste traverse en boucle trois zones au décor propre.
+ * Pôle Nord : sucres d'orge, pinède, crête glacée. Japon : sanctuaire, village d'onsen, bambouseraie.
  */
-type Biome = 'candy' | 'pines' | 'glacier';
+export type Biome = 'candy' | 'pines' | 'glacier' | 'shrine' | 'onsen' | 'bamboo';
 const BIOME_LENGTH = 900;
-const BIOMES: Biome[] = ['candy', 'pines', 'glacier'];
+const ZONES: Partial<Record<CourseDef['id'], Biome[]>> = {
+  endless: ['candy', 'pines', 'glacier'],
+  japan: ['shrine', 'onsen', 'bamboo'],
+};
 const BIOME_TREES: Record<Biome, ProtoName[]> = {
   candy: ['tree-decorated-snow', 'tree-decorated', 'tree-snow-a', 'tree-snow-b'],
   pines: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundD', 'tree_pineDefaultB'],
   glacier: ['tree-snow-c', 'tree_pineGroundA', 'tree-snow-a'],
+  shrine: ['tree_pineRoundA', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
+  onsen: ['tree_pineRoundA', 'tree-snow-a', 'tree_pineDefaultB'],
+  bamboo: ['bamboo-a', 'bamboo-b', 'bamboo-a', 'tree_pineRoundD'],
 };
 const BIOME_DECOR: Record<Biome, ProtoName[]> = {
   candy: ['candy-cane-red', 'nutcracker', 'present-a-cube', 'present-b-round', 'present-a-round', 'snowman-hat', 'wreath-decorated', 'reindeer', 'sled'],
   pines: ['log_large', 'stump_old', 'reindeer', 'snow-pile', 'bench', 'log'],
   glacier: ['snow-pile', 'snowman', 'sled', 'lantern'],
+  shrine: ['stone-lamp', 'toro-red', 'snow-pile'],
+  onsen: ['vending', 'stone-lamp', 'snow-pile', 'bench'],
+  bamboo: ['toro-red', 'stone-lamp', 'snow-pile'],
 };
 /** Densités relatives à `def.scenery` selon la zone. */
 const BIOME_MIX: Record<Biome, { forest: number; chalets: number; decor: number; rocks: number }> = {
   candy: { forest: 0.55, chalets: 2.2, decor: 2.4, rocks: 0.2 },
   pines: { forest: 1.6, chalets: 0.3, decor: 0.6, rocks: 0.7 },
   glacier: { forest: 0.35, chalets: 0, decor: 0.3, rocks: 2.2 },
+  shrine: { forest: 0.8, chalets: 0, decor: 1, rocks: 0.5 },
+  onsen: { forest: 0.5, chalets: 0, decor: 1.4, rocks: 1 },
+  bamboo: { forest: 1.7, chalets: 0, decor: 0.8, rocks: 0.3 },
 };
-const BIOME_ARCH: Record<Biome, [string, string]> = {
+const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
   candy: ['CANDY LANE', '#c8202f'],
   pines: ['PINE VALLEY', '#1f7a3a'],
   glacier: ['ICE RIDGE', '#2a7bd6'],
 };
+const JAPAN_MODELS: ProtoName[] = [
+  'rocks-small',
+  'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
+  'bamboo-a', 'bamboo-b', 'vending', 'monkey', 'fox-shrine',
+];
 
-export const biomeAt = (s: number): Biome => BIOMES[Math.floor(Math.max(0, s) / BIOME_LENGTH) % BIOMES.length];
+export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
+  const zones = ZONES[id];
+  return zones ? zones[Math.floor(Math.max(0, s) / BIOME_LENGTH) % zones.length] : null;
+}
+
+/** Bassins d'onsen placés sur la carte (pour la vapeur). */
+export interface Onsen {
+  s: number;
+  d: number;
+}
+
 const FURNITURE: ProtoName[] = [
   'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
   'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
@@ -94,6 +126,8 @@ export class Scenery {
   readonly group = new Group();
   private chalets: { key: string; bulbs: Vector3[]; size: Vector3; rooms: ChaletModel['rooms'] }[] = [];
   private furnished: boolean;
+  private minkas: { key: string; size: Vector3 }[] = [];
+  readonly onsens: Onsen[] = [];
   private built = new Set<number>();
   private bridgeBulbs: Vector3[] = [];
   private tmp = new Matrix4();
@@ -105,9 +139,12 @@ export class Scenery {
   constructor(private track: Track, private def: CourseDef, private density: number) {
     this.group.add(this.scatter.group);
     const reg = (name: ProtoName, shadow = false) => this.scatter.register(name, assets.proto(name).parts, shadow);
-    const extra: ProtoName[] = def.endless
-      ? [...Object.values(BIOME_TREES).flat(), ...Object.values(BIOME_DECOR).flat(), 'lights-colored', 'fence_simple']
-      : [];
+    const zones = ZONES[def.id] ?? [];
+    const extra: ProtoName[] = [
+      ...zones.flatMap((z) => [...BIOME_TREES[z], ...BIOME_DECOR[z]]),
+      ...(def.id === 'endless' ? (['lights-colored', 'fence_simple'] as ProtoName[]) : []),
+      ...(def.id === 'japan' ? JAPAN_MODELS : []),
+    ];
     for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, ...extra, 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
@@ -131,7 +168,20 @@ export class Scenery {
     this.scatter.register('sign', buildSign(def.endless ? '∞' : `${(def.length / 1000).toFixed(1)} km`, def.difficulty));
     this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f'), true);
     this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1'), true);
-    if (def.endless) for (const b of BIOMES) this.scatter.register(`arch-${b}`, buildArch(BIOME_ARCH[b][0], def.pisteHalf * 2 + 2, BIOME_ARCH[b][1]), true);
+    for (const b of zones) {
+      const arch = BIOME_ARCH[b];
+      if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1]), true);
+    }
+    if (def.id === 'japan') {
+      for (let v = 0; v < 3; v++) {
+        const h = buildMinka(8 + v * 1.5, 6 + (v % 2), v);
+        this.scatter.registerGeometry(`minka${v}`, h.body, propMaterial, true);
+        this.scatter.registerGeometry(`minka${v}-shoji`, h.shoji, shojiMaterial);
+        this.minkas.push({ key: `minka${v}`, size: h.size });
+      }
+      this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);
+      this.scatter.registerGeometry('onsen-wall', buildOnsenWall(), propMaterial, true);
+    }
     const bridge = buildBridge(def.pisteHalf * 2 + 9, 6.8);
     this.bridgeBulbs = bridge.bulbs;
     this.scatter.registerGeometry('bridge', bridge.body, propMaterial, true);
@@ -183,7 +233,7 @@ export class Scenery {
     const zones: Zone[] = [];
     const free = (s: number, d: number, rad: number) => !zones.some((z) => Math.hypot(z.s - s, z.d - d) < z.r + rad);
     const dens = this.density;
-    const biome = def.endless ? biomeAt(s0 + CHUNK_LENGTH / 2) : null;
+    const biome = biomeAt(def.id, s0 + CHUNK_LENGTH / 2);
     const mix = biome ? BIOME_MIX[biome] : { forest: 1, chalets: 1, decor: 1, rocks: 1 };
     const decorSet = biome ? BIOME_DECOR[biome] : DECOR;
     if (biome) this.buildBiome(chunk, biome, s0, s1, r, zones);
@@ -345,8 +395,13 @@ export class Scenery {
     const ph = this.def.pisteHalf;
     const gate = Math.ceil(s0 / BIOME_LENGTH) * BIOME_LENGTH;
     if (gate >= s0 && gate < s1 && gate > 0) {
-      this.put(chunk, `arch-${biomeAt(gate)}`, gate, 0, this.yawAlong(gate), 1);
+      if (this.def.id === 'japan') this.spanGate(chunk, 'torii-gate', gate, ph * 2 + 5);
+      else this.put(chunk, `arch-${biomeAt(this.def.id, gate)}`, gate, 0, this.yawAlong(gate), 1);
       zones.push({ s: gate, d: ph + 2, r: 4 }, { s: gate, d: -ph - 2, r: 4 });
+    }
+    if (biome === 'shrine' || biome === 'onsen' || biome === 'bamboo') {
+      this.buildJapan(chunk, biome, s0, s1, r, zones);
+      return;
     }
     if (biome === 'candy') {
       // Bordure de sucres d'orge et guirlandes, casse-noisettes en sentinelles.
@@ -410,6 +465,167 @@ export class Scenery {
         this.scatter.add(chunk, name, new Matrix4().multiplyMatrices(house, local));
       }
     }
+  }
+
+  /** Modèle posé à une hauteur donnée (échelle uniforme d'après sa taille réelle). */
+  private putModel(chunk: number, name: ProtoName, s: number, d: number, yaw: number, height: number, sink = 0.1) {
+    this.put(chunk, name, s, d, yaw, height / assets.proto(name).size.y, sink);
+  }
+
+  /** Portique qui enjambe toute la piste (torii) : piliers hors piste, linteau qui déborde. */
+  private spanGate(chunk: number, name: ProtoName, s: number, posts: number) {
+    const span = name === 'torii-gate' ? 0.62 : 0.66;
+    this.put(chunk, name, s, 0, this.yawAlong(s), posts / span / assets.proto(name).size.x, 0.3);
+  }
+
+  /** Japon : sanctuaire shinto, village d'onsen ou bambouseraie de nuit. */
+  private buildJapan(chunk: number, biome: Biome, s0: number, s1: number, r: Rng, zones: Zone[]) {
+    const ph = this.def.pisteHalf;
+    const free = (s: number, d: number, rad: number) => zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + rad);
+    const face = (side: number) => (side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    if (biome === 'shrine') {
+      // Senbon torii : allées de portiques rouges serrés le long des deux bords de la piste.
+      const start = Math.floor(s0 / BIOME_LENGTH) * BIOME_LENGTH;
+      for (let s = Math.ceil(s0 / 4) * 4; s < s1; s += 4) {
+        const t = (s - start) % 300;
+        if (this.inTunnel(s) || s < 40 || t > 120) continue;
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 7);
+          this.put(chunk, 'torii-small', s, d, this.yawAlong(s), 3.2 / assets.proto('torii-small').size.x, 0.2);
+          zones.push({ s, d, r: 1.8 });
+        }
+      }
+      for (let s = Math.ceil(s0 / 14) * 14 + 6; s < s1; s += 14) {
+        if (this.inTunnel(s)) continue;
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 3);
+          this.putModel(chunk, 'stone-lamp', s, d, face(side), 2.2);
+          zones.push({ s, d, r: 1 });
+        }
+      }
+      for (let s = Math.ceil(s0 / 150) * 150 + 70; s < s1; s += 150) {
+        const side = Math.round(s / 150) % 2 ? 1 : -1;
+        const d = side * (ph + 13);
+        if (!free(s, d, 5)) continue;
+        this.putModel(chunk, 'fox-shrine', s, d, face(side) + side * 0.3, 6);
+        zones.push({ s, d, r: 5 });
+      }
+      for (let s = Math.ceil(s0 / 260) * 260 + 130; s < s1; s += 260) {
+        const side = Math.round(s / 260) % 2 ? -1 : 1;
+        const d = side * (ph + 40 + r.range(0, 20));
+        this.putModel(chunk, 'pagoda', s, d, r.range(0, 6.28), 32, 0.5);
+        zones.push({ s, d, r: 14 });
+        const gd = side * (ph + 18);
+        if (free(s - 20, gd, 5)) {
+          this.putModel(chunk, 'lantern-gate', s - 20, gd, face(side), 7);
+          zones.push({ s: s - 20, d: gd, r: 5 });
+        }
+      }
+    } else if (biome === 'onsen') {
+      // Village thermal : maisons, distributeurs, bassins fumants avec macaques des neiges.
+      for (let s = Math.ceil(s0 / 70) * 70 + 20; s < s1; s += 70) {
+        for (const side of [-1, 1]) {
+          if (this.inTunnel(s) || !r.chance(0.8)) continue;
+          const h = this.minkas[r.int(0, this.minkas.length - 1)];
+          const d = side * (ph + 12 + r.range(0, 10) + h.size.x / 2);
+          const ss = s + r.range(-8, 8);
+          if (!free(ss, d, h.size.x * 0.7)) continue;
+          let low = Infinity;
+          const hx = h.size.x / 2;
+          for (const [ds, dd] of [[-hx, -hx], [hx, -hx], [-hx, hx], [hx, hx], [0, 0]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
+          const p = this.track.toWorld(ss, d, new Vector3());
+          p.y = low - 0.1;
+          this.q.setFromEuler(this.e.set(0, face(side) + r.range(-0.15, 0.15), 0));
+          const m = new Matrix4().compose(p, this.q, this.sc.set(1, 1, 1));
+          this.scatter.add(chunk, h.key, m);
+          this.scatter.add(chunk, `${h.key}-shoji`, m);
+          zones.push({ s: ss, d, r: h.size.x * 0.75 });
+          const vd = d - side * (h.size.z / 2 + 1.5);
+          if (free(ss + 4, vd, 1) && r.chance(0.7)) {
+            this.putModel(chunk, 'vending', ss + 4, vd, face(side), 1.9, 0.05);
+            zones.push({ s: ss + 4, d: vd, r: 1 });
+          }
+        }
+      }
+      for (let s = Math.ceil(s0 / 110) * 110 + 55; s < s1; s += 110) {
+        const side = Math.round(s / 110) % 2 ? 1 : -1;
+        const d = side * (ph + 5.5);
+        if (this.inTunnel(s) || !free(s, d, 4)) continue;
+        this.buildOnsen(chunk, s, d, side, r);
+        zones.push({ s, d, r: 5 });
+      }
+      for (let s = Math.ceil(s0 / 20) * 20; s < s1; s += 20) {
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 2.6);
+          if (!free(s, d, 1)) continue;
+          this.putModel(chunk, 'stone-lamp', s, d, face(side), 2);
+          zones.push({ s, d, r: 1 });
+        }
+      }
+    } else {
+      // Bambouseraie : murs de bambous, lanternes rouges allumées, pagode sombre au loin.
+      for (let s = s0; s < s1; s += 1.6) {
+        if (this.inTunnel(s)) continue;
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 6 + r.range(0, 10));
+          if (!free(s, d, 0.6)) continue;
+          // Bambous élancés : hauteur réelle (8-11 m), tiges fines.
+          const name: ProtoName = r.chance(0.9) ? 'bamboo-a' : 'bamboo-b';
+          const size = assets.proto(name).size;
+          const k = r.range(8, 11) / size.y;
+          const thin = name === 'bamboo-a' ? 0.22 : 0.4;
+          this.put(chunk, name, s + r.range(-0.7, 0.7), d, r.range(0, 6.28), new Vector3(k * thin, k, k * thin), 0.2);
+        }
+      }
+      for (let s = Math.ceil(s0 / 16) * 16; s < s1; s += 16) {
+        if (this.inTunnel(s)) continue;
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 2.2);
+          this.putModel(chunk, 'toro-red', s + (side > 0 ? 8 : 0), d, face(side), 1.9);
+          this.put(chunk, 'lampGlow', s + (side > 0 ? 8 : 0), d, 0, 1.6, -1.45);
+          zones.push({ s: s + (side > 0 ? 8 : 0), d, r: 1 });
+        }
+      }
+      for (let s = Math.ceil(s0 / 400) * 400 + 200; s < s1; s += 400) {
+        const side = Math.round(s / 400) % 2 ? 1 : -1;
+        this.putModel(chunk, 'pagoda-dark', s, side * (ph + 45), r.range(0, 6.28), 28, 0.5);
+      }
+    }
+  }
+
+  /** Rotenburo : bassin d'eau chaude cerné de rochers, macaques des neiges au bord et dans l'eau. */
+  private buildOnsen(chunk: number, s: number, d: number, side: number, r: Rng) {
+    const R = 2.9;
+    let low = Infinity;
+    let high = -Infinity;
+    for (let a = 0; a < 8; a++) {
+      const h = this.track.height(s + Math.cos(a * 0.785) * R, d + Math.sin(a * 0.785) * R);
+      low = Math.min(low, h);
+      high = Math.max(high, h);
+    }
+    // Bassin de pierre au niveau.
+    const c = this.track.toWorld(s, d, new Vector3());
+    // Creusé à mi-pente : la margelle affleure côté amont et dépasse un peu côté aval.
+    c.y = (low + high) / 2 + 0.2;
+    const wall = c.y - low + 0.8;
+    this.scatter.add(chunk, 'onsen-wall', new Matrix4().compose(new Vector3(c.x, c.y - 0.03 - wall / 2, c.z), this.q.identity(), this.sc.set(R + 0.3, wall, R + 0.3)));
+    this.scatter.add(chunk, 'onsen-water', new Matrix4().compose(c, this.q.identity(), this.sc.set(R, 1, R)));
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2 + r.range(-0.1, 0.1);
+      const p = this.track.toWorld(s + Math.cos(a) * (R + 0.2), d + Math.sin(a) * (R + 0.2), new Vector3());
+      p.y = c.y - 0.15;
+      const name: ProtoName = r.chance(0.5) ? 'rocks-medium' : 'rocks-small';
+      this.scatter.add(chunk, name, new Matrix4().compose(p, this.q.setFromEuler(this.e.set(0, r.range(0, 6.28), 0)), this.sc.setScalar(r.range(0.9, 1.3))));
+    }
+    // Deux singes dans l'eau, un sur le bord.
+    for (const [ds, dd, sink] of [[-0.8, 0.6, 0.5], [1.1, -0.9, 0.5], [R + 0.1, -side * 0.8, 0]] as const) {
+      const yaw = Math.atan2(-ds, -dd) + r.range(-0.4, 0.4);
+      const p = this.track.toWorld(s + ds, d + dd, new Vector3());
+      p.y = c.y - sink + (sink ? 0 : 0.2);
+      const k = 0.95 / assets.proto('monkey').size.y;
+      this.scatter.add(chunk, 'monkey', new Matrix4().compose(p, this.q.setFromEuler(this.e.set(0, yaw, 0)), this.sc.set(k, k, k)));
+    }
+    this.onsens.push({ s, d });
   }
 
   private placeTree(chunk: number, r: Rng, set: ProtoName[], s: number, d: number) {

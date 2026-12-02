@@ -57,6 +57,10 @@ const MODELS = {
     'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
     'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
   ],
+  japan: [
+    'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'fuji', 'pagoda', 'pagoda-dark',
+    'bamboo-a', 'bamboo-b', 'vending', 'monkey', 'fox-shrine',
+  ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
 
@@ -73,7 +77,7 @@ const NATURE_PALETTE: Record<string, number> = {
   stone: 0x8a8f96,
 };
 
-export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number];
+export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number] | (typeof MODELS.japan)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
 /**
@@ -233,6 +237,14 @@ class AssetStore {
     this.characters.set(key, { scene: gltf.scene, clips: gltf.animations });
   }
 
+  private japanJob: Promise<void> | null = null;
+
+  /** Paquet japonais à la demande (740 Ko) : pas au démarrage. */
+  loadJapan() {
+    this.japanJob ??= this.loadPack('japan', MODELS.japan, false);
+    return this.japanJob;
+  }
+
   private async loadPack(group: keyof typeof MODELS, names: readonly string[], textured: boolean) {
     const gltf = await this.loader.loadAsync(`${BASE}models/pack-${group}.glb`);
     for (const n of names) {
@@ -254,13 +266,14 @@ class AssetStore {
       geometry.computeBoundingBox();
       box.union(geometry.boundingBox!);
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      if (mats.length === 1) parts.push({ geometry, material: this.shareMaterial(mats[0], textured, group) });
+      const vc = !!geometry.getAttribute('color');
+      if (mats.length === 1) parts.push({ geometry, material: this.shareMaterial(mats[0], textured, group, vc) });
       else {
         for (const g of geometry.groups) {
           const sub = geometry.clone();
           sub.setIndex(new BufferAttribute(geometry.index!.array.slice(g.start, g.start + g.count), 1));
           sub.clearGroups();
-          parts.push({ geometry: sub, material: this.shareMaterial(mats[g.materialIndex ?? 0], textured, group) });
+          parts.push({ geometry: sub, material: this.shareMaterial(mats[g.materialIndex ?? 0], textured, group, vc) });
         }
       }
     });
@@ -268,9 +281,9 @@ class AssetStore {
     this.protos.set(name, { name, parts, size: box.getSize(new Vector3()) });
   }
 
-  private shareMaterial(src: Material, textured: boolean, group: string): Material {
+  private shareMaterial(src: Material, textured: boolean, group: string, vc = false): Material {
     const m = src as MeshStandardMaterial;
-    const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}`;
+    const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}:${vc}`;
     let shared = this.materials.get(key);
     if (!shared && group === 'furniture') {
       // Intérieurs : pas de neige, teinte chaude comme sous une lampe, abat-jour lumineux.
@@ -288,10 +301,13 @@ class AssetStore {
     if (!shared) {
       const mat = new MeshStandardMaterial({
         map: m.map ?? null,
-        color: NATURE_PALETTE[m.name] !== undefined && !textured ? new Color(NATURE_PALETTE[m.name]) : m.color,
+        color: group === 'nature' && NATURE_PALETTE[m.name] !== undefined ? new Color(NATURE_PALETTE[m.name]) : m.color,
         roughness: Math.max(m.roughness ?? 0.8, 0.65),
         metalness: 0,
         flatShading: !textured,
+        vertexColors: vc,
+        transparent: m.transparent,
+        opacity: m.opacity,
       });
       snowCover(mat, textured ? 0.25 : 1);
       shared = mat;

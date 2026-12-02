@@ -43,6 +43,7 @@ Ski or snowboard down three snowy runs: weave between lanes, jump kickers and sn
 | Frozen Forest | Medium | 2.5 km | Clear day, pine forest, bridges |
 | Arctic Extreme | Hard | 3.0 km | Night, blizzard, aurora, ice tunnels |
 | North Pole | Endless | ∞ | Its own map: Candy Lane, Pine Valley and Ice Ridge loop forever, each with its own scenery and light |
+| Japan Powder | Endless | ∞ | Ski resort in Japan under Mount Fuji: a shrine path lined with torii and stone lanterns, an onsen village with snow macaques in steaming pools, and a bamboo forest lit by red lanterns at night |
 
 Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** pour down the side of the valley in a cloud of powder, warned by a pictogram on the side they come from. The debris blocks two lanes and leaves a band of deep snow across the piste that slows you down unless you jump it. One lane always stays open.
 
@@ -105,7 +106,7 @@ The letters **T-H-R-E-E-J-S** appear on the slopes one at a time, in order. Miss
 - **Fixed-step physics** (1/120 s sub-steps) for the same trajectories at any frame rate, with jump buffering and coyote time.
 - **Compressed models**: every glTF is quantized and meshopt-encoded, decoded in the browser by `MeshoptDecoder`. The 59 scenery models ship as 3 packs (holiday, nature, furniture) with their shared texture stored once; sources live in `assets-src/`.
 - **No allocation per frame**: instanced meshes for scenery and pickups, pools for moving objects and terrain chunks.
-- **Procedural audio**: music, snow glide (ski and snowboard each have their own sound), avalanches and effects are all synthesized live with the Web Audio API. No sound files.
+- **Audio**: one music track per map, streamed (only the current one is downloaded). Sound effects are synthesized live with the Web Audio API, kept soft: sine and triangle tones only, high frequencies filtered out.
 - **Procedural sky and weather**: gradient sky with sun, moon, clouds, stars and aurora, plus fog, wind and snowfall that follow the weather.
 
 ## In-app purchases (iOS, planned)

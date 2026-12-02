@@ -34,7 +34,7 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 const PLAYER_HALF_W = 0.45;
 // Lumière propre à chaque zone du Pôle Nord.
-const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night' } as const;
+const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night', shrine: 'day', onsen: 'sunset', bamboo: 'night' } as const;
 const NIGHT_TRAIL = new Color(0x6c7fb0);
 const DAY_TRAIL = new Color(0xb4c2da);
 const LEVEL_GEMS = 5;
@@ -139,8 +139,8 @@ export class Game {
       },
       courseChange: (c) => {
         this.course = c;
-        this.loadCourse();
         audio.ui();
+        void this.ensureCourse(c).then(() => this.course === c && this.loadCourse());
       },
       settingsChange: (k, v) => settings.set(k, v),
       headstart: () => this.useHeadstart(),
@@ -283,6 +283,7 @@ export class Game {
   }
 
   private loadCourse() {
+    audio.playTrack(this.course);
     this.world.load(COURSES[this.course], this.ambianceId());
     this.afterWorldLoad();
   }
@@ -379,10 +380,22 @@ export class Game {
 
   private startRun() {
     audio.unlock();
+    this.lock.fullscreen();
     this.course = this.ui.selectedCourse();
     this.discipline = this.ui.selectedRider();
-    this.loadCourse();
-    this.beginCountdown();
+    const course = this.course;
+    void this.ensureCourse(course).then(() => {
+      if (this.course !== course) return;
+      this.loadCourse();
+      this.beginCountdown();
+    });
+  }
+
+  /** Modèles propres à une carte, téléchargés seulement quand on la choisit. */
+  private ensureCourse(c: CourseId) {
+    if (c !== 'japan') return Promise.resolve();
+    this.ui.setBusy(true);
+    return assets.loadJapan().finally(() => this.ui.setBusy(false));
   }
 
   private beginCountdown() {
@@ -488,6 +501,25 @@ export class Game {
       const at = this.tmpAt.set(p.position.x + (Math.random() - 0.5) * 0.8, p.position.y + 0.3, p.position.z + 0.3);
       const v = this.tmpV.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, 2 + Math.random() * 2);
       this.spray.emit(at, v, 0.5 + Math.random() * 0.5, 0.7 + Math.random() * 0.4, this.snowColor, 0.6);
+    }
+  }
+
+  /** Vapeur des onsen proches : quelques volutes lentes, plus denses quand il fait froid. */
+  private tickSteam(dt: number) {
+    const onsens = this.world.scenery.onsens;
+    if (!onsens.length) return;
+    const ps = this.player.s;
+    const rate = 5 * dt * this.engine.quality.density;
+    for (const o of onsens) {
+      if (o.s < ps - 15 || o.s > ps + 130) continue;
+      const n = Math.floor(rate + Math.random());
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const at = this.world.track.toWorld(o.s + Math.cos(a) * 2.6 * Math.random(), o.d + Math.sin(a) * 2.6 * Math.random(), this.tmpAt);
+        at.y += 0.2;
+        const v = this.tmpV.set((Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.8, (Math.random() - 0.5) * 0.4);
+        this.spray.emit(at, v, 0.7 + Math.random() * 0.8, 1.8 + Math.random(), this.snowColor, 0.2);
+      }
     }
   }
 
@@ -631,6 +663,7 @@ export class Game {
         this.checkCollisions();
         this.checkPickups();
         this.tickPowder(dt);
+        this.tickSteam(dt);
         this.ui.hud(this.score, this.flakes, p.s, def.endless ? -1 : progress);
         this.ui.shield(p.shield);
         this.tickAvalanche(dt, progress);
@@ -681,9 +714,11 @@ export class Game {
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
   }
 
-  /** Mode infini : ambiance qui tourne (jour, coucher de soleil, nuit) tous les 1 500 m. */
+  /** Cartes infinies : la lumière suit la zone traversée. */
   private tickEndless(s: number) {
-    const id = ENDLESS_AMBIANCE[biomeAt(s)];
+    const biome = biomeAt(this.course, s);
+    if (!biome) return;
+    const id = ENDLESS_AMBIANCE[biome];
     if (settings.get().ambiance !== 'auto' || this.world.ambiance.id === id) return;
     this.world.setAmbiance(id);
     this.updateBloom();
