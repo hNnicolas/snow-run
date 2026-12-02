@@ -4,6 +4,9 @@ import type { CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
 
+/** Hauteur du lampadaire importé ; la lueur se place dans sa lanterne. */
+const LAMP_HEIGHT = 3.4;
+
 const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
@@ -16,7 +19,6 @@ import {
   onsenMaterial,
   buildMarkerPole,
   buildSafetyNet,
-  buildSign,
   buildTunnelSegment,
   bulbGeometry,
   bulbMaterials,
@@ -183,7 +185,14 @@ export class Scenery {
     const poleColor = def.difficulty === 1 ? 0x1f9d55 : def.difficulty === 2 ? 0x1d5fd1 : 0xff7a1a;
     this.scatter.registerGeometry('pole', buildMarkerPole(poleColor), propMaterial);
     this.scatter.registerGeometry('net', buildSafetyNet(12), propMaterial);
-    this.scatter.register('sign', buildSign(def.endless ? '∞' : `${(def.length / 1000).toFixed(1)} km`, def.difficulty));
+    // Panneau de bois sur rochers (ForevereQ) et lampadaire enneigé (stefanorivera), importés.
+    const signSize = assets.proto('sign').size;
+    this.scatter.register('sign', assets.fitted('sign', 1.9 / signSize.y, 1.9 / signSize.y, 1.9 / signSize.y), true);
+    const lampSize = assets.proto('street-lamp').size;
+    const klamp = LAMP_HEIGHT / lampSize.y;
+    this.scatter.register('street-lamp', assets.fitted('street-lamp', klamp, klamp, klamp), true);
+    // Igloos : modèle décalé de 100 unités dans son fichier, recentré.
+    this.scatter.register('igloo', assets.fitted('igloo', 1, 1, 1), true);
     this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f'), true);
     this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1'), true);
     for (const b of zones) {
@@ -241,6 +250,11 @@ export class Scenery {
     else this.sc.copy(scale);
     this.tmp.compose(p, this.q, this.sc);
     this.scatter.add(chunk, key, this.tmp);
+  }
+
+  /** Orientation pseudo-aléatoire stable pour un objet posé à l'abscisse s. */
+  private r0(s: number) {
+    return (Math.sin(s * 12.9898) * 43758.5453) % (Math.PI * 2);
   }
 
   private yawAlong(s: number) {
@@ -323,8 +337,8 @@ export class Scenery {
         for (const side of [-1, 1]) {
           const ss = s + (side > 0 ? 11 : 0);
           const d = side * (ph + 2.1);
-          this.put(chunk, 'lantern', ss, d, 0, 1.5);
-          this.put(chunk, 'lampGlow', ss, d, 0, 1.3, -2.25);
+          this.put(chunk, 'street-lamp', ss, d, this.r0(ss), 1, 0.14);
+          this.put(chunk, 'lampGlow', ss, d, 0, 1.5, -LAMP_HEIGHT * 0.86);
           zones.push({ s: ss, d, r: 1.2 });
         }
       }
@@ -381,6 +395,17 @@ export class Scenery {
             zones.push({ s: ds, d: dd, r: 1.2 });
           }
         }
+      }
+    }
+
+    // Arctic : villages d'igloos importés (Pixel_Monster) sur les replats du versant.
+    if (def.id === 'arctic') {
+      for (let s = Math.ceil((s0 - 60) / 170) * 170 + 60; s < s1; s += 170) {
+        const side = Math.round(s / 170) % 2 ? 1 : -1;
+        const d = side * (ph + 16 + r.range(0, 12));
+        if (this.inTunnel(s) || !free(s, d, 9)) continue;
+        this.put(chunk, 'igloo', s, d, this.yawAlong(s) + Math.PI / 2 + r.range(-0.3, 0.3), 1.1, 0.3);
+        zones.push({ s, d, r: 9 });
       }
     }
 

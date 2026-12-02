@@ -29,7 +29,6 @@ import {
   buildKicker,
   buildMagnet,
   buildRamp,
-  buildSleighIcon,
   buildStar,
   bulbGeometry,
   bulbMaterials,
@@ -124,6 +123,13 @@ function buildPowder(width: number, length: number) {
   }
   g.computeVertexNormals();
   return g;
+}
+
+/** Bonus traîneau : le traîneau du Père Noël en miniature (1,2 m). */
+function sleighIcon() {
+  const size = assets.proto("santa-sleigh").size;
+  const k = 1.2 / size.z;
+  return assets.fitted("santa-sleigh", k, k, k);
 }
 
 let groomerCache: ReturnType<typeof assets.fitted> | null = null;
@@ -445,7 +451,7 @@ export class Spawner {
       star: mk(star, 8),
       boost: mk(boost, 12),
       magnet: mk([{ geometry: buildMagnet(), material: propMaterialNoSnow }], 6),
-      sleigh: mk([{ geometry: buildSleighIcon(), material: propMaterialNoSnow }], 4),
+      sleigh: mk(sleighIcon(), 4),
       double: mk([{ geometry: doubleCoin(), material: doubleMaterial() }], 6),
       boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
       mystery: mk([...assets.mystery(), { geometry: mysteryMark(), material: mysteryMaterial() }], 4),

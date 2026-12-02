@@ -306,30 +306,6 @@ export function drawDifficulty(ctx: CanvasRenderingContext2D, level: 1 | 2 | 3, 
   ctx.restore();
 }
 
-export function buildSign(title: string, level: 1 | 2 | 3) {
-  const tex = canvasTexture(512, 256, (ctx) => {
-    ctx.fillStyle = '#f4efe6';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.strokeStyle = '#3a2a1c';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, 498, 242);
-    drawDifficulty(ctx, level, 100, 128, 58);
-    ctx.fillStyle = '#1c1c22';
-    ctx.font = '700 64px system-ui, sans-serif';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(title, 190, 128, 300);
-  });
-  const board = new MeshStandardMaterial({ map: tex, roughness: 0.7 });
-  const post = part(new BoxGeometry(0.16, 2.6, 0.16), WOOD_DARK, [0, 1.3, -0.08]);
-  const back = part(new BoxGeometry(2.05, 1.05, 0.08), WOOD, [0, 2.35, -0.05]);
-  const front = new BoxGeometry(2, 1, 0.02);
-  front.translate(0, 2.35, 0.01);
-  const snowCap = part(new BoxGeometry(2.1, 0.12, 0.2), SNOW, [0, 2.92, -0.04]);
-  return [
-    { geometry: merge([post, back, snowCap]), material: propMaterial as Material },
-    { geometry: front, material: board as Material },
-  ] satisfies ProtoPart[];
-}
 
 /** Banderole de départ / d'arrivée en arche. */
 export function buildArch(label: string, width: number, accent: string) {
@@ -570,17 +546,6 @@ export function buildMagnet() {
   ]);
 }
 
-/** Traîneau volant (bonus). */
-export function buildSleighIcon() {
-  return merge([
-    part(new BoxGeometry(0.7, 0.32, 0.9), 0xc8202f, [0, 0.3, 0]),
-    part(new BoxGeometry(0.72, 0.4, 0.2), 0xc8202f, [0, 0.5, 0.36]),
-    part(new BoxGeometry(0.06, 0.06, 1.1), 0xf2c230, [-0.3, 0.06, -0.05]),
-    part(new BoxGeometry(0.06, 0.06, 1.1), 0xf2c230, [0.3, 0.06, -0.05]),
-    part(new BoxGeometry(0.06, 0.24, 0.06), 0xf2c230, [-0.3, 0.16, -0.3]),
-    part(new BoxGeometry(0.06, 0.24, 0.06), 0xf2c230, [0.3, 0.16, -0.3]),
-  ]);
-}
 
 /** Bottes à ressort (bonus). */
 export function buildBoots() {

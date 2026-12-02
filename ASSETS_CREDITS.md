@@ -50,6 +50,10 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Bridge_wooden (low-poly) | Arigura | https://sketchfab.com/3d-models/d9bfef8e297146f5a428a45fb246077a | CC-BY 4.0 | Rope footbridge over the piste |
 | Low Poly Cartoon Beanie Cap | chroma3d | https://sketchfab.com/3d-models/b4e559480f364fdfb4915c046b0dc9a0 | CC-BY 4.0 | Classic beanies (trapper cap) |
 | Christmas Lights | BehleCaleb | https://sketchfab.com/3d-models/1bd8786947054ebe8dcde3dabf944879 | CC-BY 4.0 | C9 bulbs on chalets, bridges and banners |
+| santa's sleigh | amogusstrikesback2 | https://sketchfab.com/3d-models/e6307768bff547229db86a6c67144237 | CC-BY 4.0 | Santa's sleigh power-up and its pickup |
+| Low Poly Igloo | Pixel_Monster | https://sketchfab.com/3d-models/d2c99d16f0b8475aafeb1709d28fe215 | CC-BY 4.0 | Igloos on Arctic Extreme |
+| An Simple Street Lamp Covered With Snow | stefanorivera | https://sketchfab.com/3d-models/78d71e90dec54343b583d49bbef85023 | CC-BY 4.0 | Street lamps along the piste |
+| Wooden sign - low poly | ForevereQ | https://sketchfab.com/3d-models/c0bb08d1b9054213abcdca62c19580bf | CC-BY 4.0 | Wooden signs by the piste |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.

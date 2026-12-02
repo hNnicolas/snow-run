@@ -59,7 +59,7 @@ const MODELS = {
     'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
     'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
   ],
-  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb'],
+  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',

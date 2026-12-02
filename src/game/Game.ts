@@ -1164,7 +1164,15 @@ export class Game {
         target.add(m);
       }
     };
-    add(group, 'sled', 0, 0.2, 2.2, Math.PI);
+    // Traîneau du Père Noël importé (amogusstrikesback2), 2,8 m de long, tiré par les rennes.
+    const size = assets.proto('santa-sleigh').size;
+    const k = 2.8 / size.z;
+    for (const part of assets.fitted('santa-sleigh', k, k, k)) {
+      const m = new Mesh(part.geometry, part.material);
+      m.rotation.y = Math.PI;
+      m.castShadow = true;
+      group.add(m);
+    }
     add(deer, 'reindeer', -0.7, -3.2, 1.6, Math.PI);
     add(deer, 'reindeer', 0.7, -3.2, 1.6, Math.PI);
     group.add(deer);
