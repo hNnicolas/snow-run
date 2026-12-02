@@ -1,3 +1,4 @@
+import { GiftViewer } from './GiftViewer';
 import { isIOS, isStandalone } from '../core/MobileLock';
 import { COURSES, COURSE_ORDER, type CourseId } from '../game/courses';
 import { loadBest, settings, type Settings } from '../core/Settings';
@@ -93,6 +94,7 @@ export class UI {
   screen: Screen = 'loading';
   private hudCache = { score: -1, flakes: -1, dist: -1, progress: -1 };
   private avalancheTimer = 0;
+  private giftViewer: GiftViewer | null = null;
   private srTimer = 0;
   private settingsReturn: HTMLElement | null = null;
   private dialogReturn: HTMLElement | null = null;
@@ -444,11 +446,15 @@ export class UI {
     const dlg = $<HTMLDialogElement>('dlg-gift');
     const btn = $('btn-gift');
     const box = $('gift-box');
+    this.giftViewer ??= new GiftViewer($('gift-stage'), () => document.body.classList.contains('reduced'));
+    const viewer = this.giftViewer;
+    const has3d = viewer.start();
     let left = count;
     let opened = false;
     const show = () => {
       opened = false;
       box.classList.remove('is-open');
+      viewer.reset();
       $('gift-reward').textContent = '';
       $('gift-left').textContent = giftsLeft(left);
       btn.textContent = t('gift.open');
@@ -460,6 +466,7 @@ export class UI {
         left--;
         $('gift-left').textContent = giftsLeft(left);
         box.classList.add('is-open');
+        if (has3d) viewer.pop(() => undefined);
         audioCue();
         $('gift-reward').textContent =
           r.kind === 'flakes'
@@ -474,6 +481,7 @@ export class UI {
       }
       if (left > 0) show();
       else {
+        viewer.stop();
         dlg.close();
         done();
       }

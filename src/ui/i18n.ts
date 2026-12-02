@@ -269,6 +269,7 @@ const en = {
   'mission.finish': 'Finish {course}',
   'mission.inRun': '{text} in one run',
   'sr.avalanche': 'Avalanche ahead! Find the open lane or jump the debris.',
+  'sr.powder': 'Deep avalanche snow slows you down. Jump over it.',
   'sr.start': 'Go!',
   'sr.crash': 'Wipeout.',
   'sr.finish': 'Finish!',

@@ -7,6 +7,7 @@ All third-party assets are **CC0 (public domain)**: no attribution required, com
 | Holiday Kit 2.0 | Kenney | https://kenney.nl/assets/holiday-kit | CC0 | Snowy trees, rocks, snowmen, presents, lanterns, sleds, reindeer, golden flakes |
 | Nature Kit | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Pine trees, rocks, cliffs, logs |
 | Mini Characters 1 | Kenney | https://kenney.nl/assets/mini-characters-1 | CC0 | Rigged + animated riders (glTF animations: idle, jump, die, emote…) |
+| Furniture Kit 2.0 | Kenney | https://kenney.nl/assets/furniture-kit | CC0 | Furniture seen through the chalet windows (sofa, lamps, bookcase, table, chairs, plant, teddy bear) |
 | Yeti (Ultimate Monsters) | Quaternius | https://poly.pizza/m/ceRHrn8HHE | CC0 | Animated yeti chasing you on Arctic Extreme (recoloured in code) |
 | Christmas market riders (RinkSkater, FirTreeSeller, CocoaStallGirl, GiftPileDad) | Gobkit | https://gobkit.com/freebies | CC0 | Unlockable riders Nina, Bjorn, Lily and Rudy |
 | Particle Pack | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Firework sparkles, glow and flash (star_07, circle_05, flare_01) |

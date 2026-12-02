@@ -108,6 +108,24 @@ function mysteryMark() {
   return new PlaneGeometry(0.75, 0.75).translate(0, 1.05, 0);
 }
 
+const POWDER_LEN = 16;
+
+/** Nappe de neige bosselée, plus épaisse au centre, bords fondus dans la piste. */
+function buildPowder(width: number, length: number) {
+  const g = new PlaneGeometry(width, length, 28, 10);
+  g.rotateX(-Math.PI / 2);
+  const pos = g.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const fall = Math.sin(Math.PI * (0.5 + z / length)) * Math.min(1, (width / 2 - Math.abs(x)) / 1.5);
+    const lump = 0.75 + 0.25 * Math.sin(x * 1.7 + z * 0.9) * Math.cos(z * 1.3 - x * 0.6);
+    pos.setY(i, Math.max(0, fall) * 0.75 * lump);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 function doubleCoin() {
   const g = new CylinderGeometry(0.5, 0.5, 0.12, 24);
   g.rotateX(Math.PI / 2);
@@ -168,6 +186,8 @@ const SKIER_START = 1.6;
 const SKIER_RESERVE = SKIER_START * 1.25;
 
 const tmpM = new Matrix4();
+const tmpM2 = new Matrix4();
+const tmpM3 = new Matrix4();
 const tmpQ = new Quaternion();
 const tmpE = new Euler();
 const tmpV = new Vector3();
@@ -177,6 +197,9 @@ export class Spawner {
   readonly scatter = new Scatter();
   readonly group = new Group();
   obstacles: Obstacle[] = [];
+  /** Nappes de neige d'avalanche en travers de la piste : elles freinent, on peut les sauter. */
+  powder: { s0: number; s1: number; side: number; t: number; mesh: Mesh; base: Matrix4 }[] = [];
+  private powderPool: Mesh[] = [];
   pickups: Pickup[] = [];
   kickers: (Kicker & { chunk: number })[] = [];
   private nextRow = 95;
@@ -383,6 +406,16 @@ export class Spawner {
         this.group.add(m);
         return m;
       });
+    const powderGeo = buildPowder(this.def.pisteHalf * 2 + 4, POWDER_LEN);
+    const powderMat = new MeshStandardMaterial({ color: 0xe3ecfa, roughness: 0.92, metalness: 0 });
+    for (let i = 0; i < 2; i++) {
+      const m = new Mesh(powderGeo, powderMat);
+      m.matrixAutoUpdate = false;
+      m.visible = false;
+      m.receiveShadow = true;
+      this.powderPool.push(m);
+      this.group.add(m);
+    }
     this.pickupMeshes = {
       flake: mk(flake, 260),
       present: mk(present, 24),
@@ -947,6 +980,13 @@ export class Spawner {
     if (this.free("slide") < 2) return false;
     const chunk = Math.floor(s / CHUNK_LENGTH);
     const ph = this.def.pisteHalf;
+    const mesh = this.powderPool.find((m) => !this.powder.some((p) => p.mesh === m));
+    if (mesh) {
+      const s0 = s - POWDER_LEN / 2;
+      const base = this.chordMatrix(s0, s0 + POWDER_LEN, 0, POWDER_LEN, "center", 0.05);
+      this.powder.push({ s0, s1: s0 + POWDER_LEN, side, t: 0, mesh, base });
+      mesh.visible = true;
+    }
     for (const lane of [-1, 0, 1]) {
       if (lane === free) continue;
       const pooled = this.acquire("slide")!;
@@ -1002,6 +1042,7 @@ export class Spawner {
     view: number,
     reducedMotion: boolean,
   ) {
+    this.updatePowder(dt, ps);
     let g = 0;
     for (const o of this.obstacles) {
       if (o.kind !== "groomer" || !o.move) continue;
@@ -1117,6 +1158,36 @@ export class Spawner {
     }
   }
 
+  /** La nappe s'étale depuis le versant à la vitesse de la coulée, puis disparaît derrière le joueur. */
+  private updatePowder(dt: number, ps: number) {
+    const half = this.def.pisteHalf + 2;
+    this.powder = this.powder.filter((p) => {
+      if (p.s1 < ps - 30) {
+        p.mesh.visible = false;
+        return false;
+      }
+      p.t += dt;
+      const grow = Math.min(1, Math.max(0.02, (p.t - 0.6) / 1.4));
+      const edge = p.side * half;
+      tmpM.makeTranslation(edge, 0, 0).multiply(tmpM2.makeScale(grow, 1, 1)).multiply(tmpM3.makeTranslation(-edge, 0, 0));
+      p.mesh.matrix.copy(p.base).multiply(tmpM);
+      p.mesh.matrixWorldNeedsUpdate = true;
+      return true;
+    });
+  }
+
+  /** Nappe sous le joueur (s, d), une fois étalée jusqu'à lui. */
+  powderAt(s: number, d: number) {
+    const half = this.def.pisteHalf + 2;
+    for (const p of this.powder) {
+      if (s < p.s0 || s > p.s1) continue;
+      const grow = Math.min(1, Math.max(0, (p.t - 0.6) / 1.4));
+      const reach = p.side * half - p.side * grow * half * 2;
+      if (p.side > 0 ? d >= reach : d <= reach) return p;
+    }
+    return null;
+  }
+
   private giveBack(o: Obstacle) {
     if (!o.pooled) return;
     o.pooled.busy = false;
@@ -1129,6 +1200,7 @@ export class Spawner {
     this.obstacles = [];
     this.pickups = [];
     this.kickers = [];
+    this.powder = [];
     this.scatter.clear();
     this.group.clear();
   }

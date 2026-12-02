@@ -68,6 +68,7 @@ export class Game {
   private weatherTimer = 0;
   private avalancheTimer = 0;
   private avalancheShake = 0;
+  private inPowder = false;
   private avalancheCloud: { s: number; side: number; t: number } | null = null;
   private lastPylon = 0;
   private fireworksTimer = 0;
@@ -463,6 +464,33 @@ export class Game {
     }
   }
 
+  /**
+   * Neige d'avalanche : on s'y enfonce et on perd de la vitesse (jamais de chute).
+   * Un saut l'évite ; ralentissement limité (~20 %) pour garder l'équilibre.
+   */
+  private tickPowder(dt: number) {
+    const p = this.player;
+    const patch = p.heightAboveSnow < 0.25 && !p.flying ? this.world.spawner.powderAt(p.s, p.d) : null;
+    if (!patch) {
+      this.inPowder = false;
+      return;
+    }
+    const relaxed = settings.get().relaxed;
+    p.speed = Math.max(p.speed * Math.exp(-(relaxed ? 0.35 : 0.6) * dt), 12);
+    if (!this.inPowder) {
+      this.inPowder = true;
+      audio.hit();
+      this.camera.shake(0.12);
+      this.ui.announce('sr.powder', true);
+    }
+    const n = Math.round(3 * this.engine.quality.density);
+    for (let i = 0; i < n; i++) {
+      const at = this.tmpAt.set(p.position.x + (Math.random() - 0.5) * 0.8, p.position.y + 0.3, p.position.z + 0.3);
+      const v = this.tmpV.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, 2 + Math.random() * 2);
+      this.spray.emit(at, v, 0.5 + Math.random() * 0.5, 0.7 + Math.random() * 0.4, this.snowColor, 0.6);
+    }
+  }
+
   private emitAvalancheCloud(dt: number) {
     const c = this.avalancheCloud!;
     c.t -= dt;
@@ -602,6 +630,7 @@ export class Game {
         this.points(p.speed * dt * (p.boost > 0 ? 2 : 1));
         this.checkCollisions();
         this.checkPickups();
+        this.tickPowder(dt);
         this.ui.hud(this.score, this.flakes, p.s, def.endless ? -1 : progress);
         this.ui.shield(p.shield);
         this.tickAvalanche(dt, progress);

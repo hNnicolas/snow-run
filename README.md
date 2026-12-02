@@ -26,7 +26,7 @@ Ski or snowboard down three snowy runs: weave between lanes, jump kickers and sn
   &nbsp;
   <img src="docs/screenshots/gift.jpg" alt="Opening a mystery gift" width="320">
 </p>
-<p align="center"><em>The ski school booklet and a mystery gift.</em></p>
+<p align="center"><em>the ski school booklet and a mystery gift you can spin with your finger.</em></p>
 
 <p align="center">
   <img src="docs/screenshots/mobile.jpg" alt="Snow Run on a phone: home screen and a night run" width="520">
@@ -44,7 +44,7 @@ Ski or snowboard down three snowy runs: weave between lanes, jump kickers and sn
 | Arctic Extreme | Hard | 3.0 km | Night, blizzard, aurora, ice tunnels |
 | North Pole | Endless | ∞ | Its own map: Candy Lane, Pine Valley and Ice Ridge loop forever, each with its own scenery and light |
 
-Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** pour down the side of the valley in a cloud of powder, warned by a pictogram on the side they come from. One lane always stays open.
+Each run speeds up as you go down. The **weather is rolled at random** on every run, from clear blue sky to heavy snow with fog, and **avalanches** pour down the side of the valley in a cloud of powder, warned by a pictogram on the side they come from. The debris blocks two lanes and leaves a band of deep snow across the piste that slows you down unless you jump it. One lane always stays open.
 
 ## Controls
 

@@ -15,7 +15,10 @@ import {
   buildTunnelSegment,
   bulbGeometry,
   bulbMaterials,
+  glassMaterial,
+  interiorMaterial,
   lampMaterial,
+  type ChaletModel,
   propMaterial,
   windowMaterial,
 } from './props';
@@ -57,6 +60,19 @@ const BIOME_ARCH: Record<Biome, [string, string]> = {
 };
 
 export const biomeAt = (s: number): Biome => BIOMES[Math.floor(Math.max(0, s) / BIOME_LENGTH) % BIOMES.length];
+const FURNITURE: ProtoName[] = [
+  'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
+  'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
+];
+/** [modèle, x et z relatifs dans la pièce (-1..1, z+ vers la vitre), rotation, taille max en m]. */
+type Piece = [ProtoName, number, number, number, number];
+const ROOMS: Piece[][] = [
+  [['rugRound', 0, -0.1, 0, 1.3], ['loungeSofa', 0, -0.55, 0, 1.5], ['lampRoundFloor', 0.75, -0.6, 0, 1.4], ['bear', -0.2, 0.3, 0.4, 0.45]],
+  [['tree-decorated', -0.15, -0.3, 0, 1.6], ['present-a-round', 0.45, 0.1, 0.5, 0.35], ['present-b-cube', 0.2, 0.35, 0.2, 0.3], ['lampRoundTable', 0.7, -0.5, 0, 0.6]],
+  [['bookcaseOpen', 0, -0.75, 0, 1.4], ['loungeChair', 0.35, 0, Math.PI * 0.85, 0.9], ['pottedPlant', -0.7, -0.3, 0, 0.8], ['sideTable', -0.2, 0.1, 0, 0.5]],
+  [['tableCloth', 0, -0.2, 0, 1.1], ['chairCushion', -0.55, -0.2, Math.PI / 2, 0.85], ['chairCushion', 0.55, -0.2, -Math.PI / 2, 0.85], ['lampRoundFloor', -0.75, -0.65, 0, 1.4]],
+];
+
 const ROCKS: ProtoName[] = ['rocks-large', 'rocks-medium', 'rock_tallH', 'rock_tallJ', 'rock_largeA', 'rock_tallE'];
 const DECOR: ProtoName[] = ['snowman', 'snowman-hat', 'present-a-cube', 'present-b-round', 'tree-decorated-snow', 'bench', 'reindeer', 'sled', 'nutcracker', 'lantern'];
 
@@ -76,7 +92,8 @@ export class Scenery {
   readonly scatter = new Scatter();
   readonly landmarks: Landmark[] = [];
   readonly group = new Group();
-  private chalets: { key: string; bulbs: Vector3[]; size: Vector3 }[] = [];
+  private chalets: { key: string; bulbs: Vector3[]; size: Vector3; rooms: ChaletModel['rooms'] }[] = [];
+  private furnished: boolean;
   private built = new Set<number>();
   private bridgeBulbs: Vector3[] = [];
   private tmp = new Matrix4();
@@ -94,12 +111,17 @@ export class Scenery {
     for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, ...extra, 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
+    // Meubles glTF dans les pièces visibles derrière les vitres (pas en qualité basse).
+    this.furnished = density >= 0.6;
+    if (this.furnished) for (const n of FURNITURE) reg(n);
     for (let v = 0; v < 3; v++) {
       const c = buildChalet(7 + v * 1.6, 7 + (v % 2) * 1.5, v === 2 ? 2 : 1 + (v % 2), v);
       const key = `chalet${v}`;
       this.scatter.registerGeometry(key, c.body, propMaterial, true);
       this.scatter.registerGeometry(`${key}-win`, c.windows, windowMaterial);
-      this.chalets.push({ key, bulbs: c.bulbs, size: c.size });
+      this.scatter.registerGeometry(`${key}-in`, c.interior, interiorMaterial);
+      this.scatter.registerGeometry(`${key}-glass`, c.glass, glassMaterial);
+      this.chalets.push({ key, bulbs: c.bulbs, size: c.size, rooms: c.rooms });
     }
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new SphereGeometry(0.16, 8, 6), lampMaterial);
@@ -250,6 +272,9 @@ export class Scenery {
         const m = new Matrix4().compose(p, this.q, this.sc.set(1, 1, 1));
         this.scatter.add(chunk, c.key, m);
         this.scatter.add(chunk, `${c.key}-win`, m);
+        this.scatter.add(chunk, `${c.key}-in`, m);
+        this.scatter.add(chunk, `${c.key}-glass`, m);
+        if (this.furnished) this.furnish(chunk, c.rooms, m, r);
         if (def.id === 'village' || biome === 'candy' || r.chance(0.5)) {
           c.bulbs.forEach((b, i) => {
             const wp = b.clone().applyMatrix4(m);
@@ -366,6 +391,23 @@ export class Scenery {
           this.put(chunk, 'rocks-large', s + r.range(-6, 6), d, r.range(0, 6.28), new Vector3(r.range(4, 7), r.range(4, 8), r.range(4, 7)), 0.8);
           zones.push({ s, d, r: 7 });
         }
+      }
+    }
+  }
+
+  /** Une composition de meubles par pièce : salon, sapin, bibliothèque ou salle à manger. */
+  private furnish(chunk: number, rooms: ChaletModel['rooms'], house: Matrix4, r: Rng) {
+    for (const room of rooms) {
+      const set = ROOMS[r.int(0, ROOMS.length - 1)];
+      for (const [name, fx, fz, yaw, size] of set) {
+        const proto = assets.proto(name);
+        const k = size / Math.max(proto.size.x, proto.size.z, proto.size.y * 0.8);
+        const local = this.tmp.compose(
+          this.v.set(room.x + fx * room.w * 0.5, room.y, room.z + fz * room.d * 0.5),
+          this.q.setFromEuler(this.e.set(0, yaw, 0)),
+          this.sc.set(k, k, k),
+        );
+        this.scatter.add(chunk, name, new Matrix4().multiplyMatrices(house, local));
       }
     }
   }

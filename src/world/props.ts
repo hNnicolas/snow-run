@@ -11,6 +11,7 @@ import {
   ExtrudeGeometry,
   IcosahedronGeometry,
   Matrix4,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Quaternion,
   Shape,
@@ -29,6 +30,9 @@ export const propMaterialNoSnow = new MeshStandardMaterial({ vertexColors: true,
 export const windowMaterial = createGlowMaterial(0xffb45a, 1.4);
 export const bulbMaterials = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xffffff].map((c) => createGlowMaterial(c, 2.2));
 export const lampMaterial = createGlowMaterial(0xffc46b, 2.4);
+/** Pièces éclairées derrière les vitres : non éclairées par la scène, toujours chaudes. */
+export const interiorMaterial = new MeshBasicMaterial({ vertexColors: true });
+export const glassMaterial = new MeshStandardMaterial({ color: 0xfff0d8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.18, depthWrite: false });
 export const iceMaterial = new MeshStandardMaterial({
   color: 0x9fdcff,
   roughness: 0.12,
@@ -85,6 +89,11 @@ const METAL = 0x5f6670;
 export interface ChaletModel {
   body: BufferGeometry;
   windows: BufferGeometry;
+  /** Vitres de façade et pièces éclairées derrière (murs, sol, plafond). */
+  glass: BufferGeometry;
+  interior: BufferGeometry;
+  /** Emplacement de chaque pièce visible : centre du sol, largeur, profondeur. */
+  rooms: { x: number; y: number; z: number; w: number; d: number }[];
   bulbs: Vector3[];
   size: Vector3;
 }
@@ -92,30 +101,88 @@ export interface ChaletModel {
 export function buildChalet(w: number, depth: number, floors: number, variant: number): ChaletModel {
   const parts: BufferGeometry[] = [];
   const win: BufferGeometry[] = [];
+  const glass: BufferGeometry[] = [];
+  const inside: BufferGeometry[] = [];
+  const rooms: ChaletModel['rooms'] = [];
   const bulbs: Vector3[] = [];
+  // Façade avant en retrait : une pièce de RECESS mètres derrière chaque rangée de fenêtres.
+  const RECESS = 1.6;
+  const FACADE = 0.22;
   const baseH = 1.6;
   const floorH = 2.7;
   const wallH = baseH + floors * floorH;
   const wood = [WOOD, WOOD_LIGHT, 0x6b3f25][variant % 3];
   parts.push(part(new BoxGeometry(w + 0.3, baseH + 3, depth + 0.3), STONE, [0, (baseH - 3) / 2, 0]));
+  const perRow = Math.max(2, Math.floor(w / 2.4));
+  const winX = Array.from({ length: perRow }, (_, i) => -w / 2 + ((i + 0.5) * w) / perRow);
+  const winY = Array.from({ length: floors }, (_, f) => baseH + f * floorH + floorH * 0.52);
+  const HW = 0.5;
+  const HH = 0.62;
   const logs = Math.round((floors * floorH) / 0.45);
+  const logH = (floors * floorH) / logs;
+  const coreD = depth - RECESS;
+  const coreZ = -RECESS / 2;
+  const frontZ = depth / 2 - FACADE / 2;
   for (let i = 0; i < logs; i++) {
-    const y = baseH + (i + 0.5) * ((floors * floorH) / logs);
+    const y = baseH + (i + 0.5) * logH;
     const shade = new Color(wood).multiplyScalar(i % 2 ? 0.92 : 1.04);
-    parts.push(part(new BoxGeometry(w, (floors * floorH) / logs + 0.01, depth), shade, [0, y, 0]));
+    // Cœur plein, puis façade percée là où une rangée de rondins croise une fenêtre.
+    parts.push(part(new BoxGeometry(w, logH + 0.01, coreD), shade, [0, y, coreZ]));
+    for (const sx of [-1, 1]) parts.push(part(new BoxGeometry(FACADE, logH + 0.01, RECESS), shade, [sx * (w / 2 - FACADE / 2), y, depth / 2 - RECESS / 2]));
+    const holed = winY.some((wy) => Math.abs(y - wy) < HH + logH / 2 - 0.02);
+    const cuts = holed ? winX.map((x) => [x - HW, x + HW]) : [];
+    let from = -w / 2;
+    for (const [a, b] of [...cuts, [w / 2, w / 2]]) {
+      if (a - from > 0.01) parts.push(part(new BoxGeometry(a - from, logH + 0.01, FACADE), shade, [(from + a) / 2, y, frontZ]));
+      from = b;
+    }
+  }
+  // Ouvertures alignées sur les rondins percés.
+  const holeY = winY.map((wy) => {
+    const rows = Array.from({ length: logs }, (_, i) => baseH + (i + 0.5) * logH).filter((y) => Math.abs(y - wy) < HH + logH / 2 - 0.02);
+    return { lo: rows[0] - logH / 2, hi: rows[rows.length - 1] + logH / 2 };
+  });
+  const roomBack = depth / 2 - RECESS;
+  const warm = 0xf2bd84;
+  for (let f = 0; f < floors; f++) {
+    const floorY = baseH + f * floorH;
+    const ceil = floorY + floorH;
+    const mid = (floorY + ceil) / 2;
+    const inner = w - FACADE * 2;
+    const zc = (roomBack + depth / 2 - FACADE) / 2;
+    const rd = depth / 2 - FACADE - roomBack;
+    inside.push(part(new BoxGeometry(inner, floorH, 0.04), warm, [0, mid, roomBack + 0.02]));
+    inside.push(part(new BoxGeometry(inner, 0.95, 0.05), 0xa8683c, [0, floorY + 0.48, roomBack + 0.05]));
+    for (const x of winX) inside.push(part(new BoxGeometry(0.7, 0.5, 0.03), 0x8a3a2a, [x - 0.2, floorY + 1.75, roomBack + 0.06]));
+    inside.push(part(new BoxGeometry(inner, 0.06, rd), 0x9a6a44, [0, floorY + 0.03, zc]));
+    inside.push(part(new BoxGeometry(inner, 0.06, rd), 0xf2e2c8, [0, ceil - 0.03, zc]));
+    for (const sx of [-1, 1]) inside.push(part(new BoxGeometry(0.04, floorH, rd), warm, [sx * (inner / 2 - 0.02), mid, zc]));
+    // Cloisons entre fenêtres : une pièce par fenêtre.
+    for (let i = 1; i < perRow; i++) {
+      const x = -w / 2 + (i * w) / perRow;
+      inside.push(part(new BoxGeometry(0.06, floorH, rd), 0xf3cfa0, [x, mid, zc]));
+    }
+    for (const x of winX) rooms.push({ x, y: floorY + 0.06, z: zc, w: w / perRow - 0.2, d: rd });
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     parts.push(part(new BoxGeometry(0.35, wallH, 0.35), WOOD_DARK, [(sx * w) / 2, wallH / 2, (sz * depth) / 2]));
   }
-  const perRow = Math.max(2, Math.floor(w / 2.4));
   for (let f = 0; f < floors; f++) {
-    const y = baseH + f * floorH + floorH * 0.52;
-    for (let i = 0; i < perRow; i++) {
-      const x = -w / 2 + ((i + 0.5) * w) / perRow;
-      win.push(part(new BoxGeometry(0.95, 1.15, 0.08), 0xffffff, [x, y, depth / 2 + 0.03]));
-      parts.push(part(new BoxGeometry(1.25, 1.45, 0.06), WOOD_DARK, [x, y, depth / 2 + 0.01]));
-      parts.push(part(new BoxGeometry(0.42, 1.2, 0.07), 0x2e5a3c, [x - 0.72, y, depth / 2 + 0.05]));
-      parts.push(part(new BoxGeometry(0.42, 1.2, 0.07), 0x2e5a3c, [x + 0.72, y, depth / 2 + 0.05]));
+    const y = winY[f];
+    const { lo, hi } = holeY[f];
+    const hy = (lo + hi) / 2;
+    const hh = hi - lo;
+    for (const x of winX) {
+      // Cadre, croisillons, vitre et volets autour de la vraie ouverture.
+      const fz = depth / 2 + 0.02;
+      parts.push(part(new BoxGeometry(HW * 2 + 0.24, 0.12, 0.1), WOOD_DARK, [x, hi + 0.06, fz]));
+      parts.push(part(new BoxGeometry(HW * 2 + 0.34, 0.14, 0.24), WOOD_DARK, [x, lo - 0.07, fz + 0.06]));
+      for (const sx of [-1, 1]) parts.push(part(new BoxGeometry(0.12, hh + 0.24, 0.1), WOOD_DARK, [x + sx * (HW + 0.06), hy, fz]));
+      parts.push(part(new BoxGeometry(0.05, hh, 0.05), WOOD_DARK, [x, hy, depth / 2 - FACADE / 2]));
+      parts.push(part(new BoxGeometry(HW * 2, 0.05, 0.05), WOOD_DARK, [x, hy + hh * 0.12, depth / 2 - FACADE / 2]));
+      glass.push(part(new BoxGeometry(HW * 2, hh, 0.02), 0xffffff, [x, hy, depth / 2 - FACADE / 2 - 0.03]));
+      parts.push(part(new BoxGeometry(0.42, hh + 0.05, 0.07), 0x2e5a3c, [x - HW - 0.34, hy, fz + 0.03]));
+      parts.push(part(new BoxGeometry(0.42, hh + 0.05, 0.07), 0x2e5a3c, [x + HW + 0.34, hy, fz + 0.03]));
     }
     for (const sx of [-1, 1]) {
       win.push(part(new BoxGeometry(0.08, 1.0, 0.85), 0xffffff, [(sx * (w / 2 + 0.03)), y, 0]));
@@ -162,6 +229,9 @@ export function buildChalet(w: number, depth: number, floors: number, variant: n
   return {
     body: merge(parts),
     windows: merge(win),
+    glass: merge(glass),
+    interior: merge(inside),
+    rooms,
     bulbs,
     size: new Vector3(w + 2, wallH + rise + 1, depth + 3),
   };

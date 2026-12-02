@@ -53,6 +53,10 @@ const MODELS = {
     'rock_tallE', 'rock_tallH', 'rock_tallJ', 'cliff_large_rock', 'cliff_block_rock', 'log_large', 'log',
     'stump_old', 'fence_planks', 'fence_simple', 'bridge_wood',
   ],
+  furniture: [
+    'loungeSofa', 'lampRoundFloor', 'bookcaseOpen', 'tableCloth', 'chairCushion', 'loungeChair', 'rugRound',
+    'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
+  ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
 
@@ -69,7 +73,7 @@ const NATURE_PALETTE: Record<string, number> = {
   stone: 0x8a8f96,
 };
 
-export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number];
+export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.furniture)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
 /**
@@ -164,6 +168,7 @@ class AssetStore {
     jobs.push(() => this.loadCharacter('yeti', 'creatures', 'creature:yeti'));
     for (const n of MODELS.holiday) jobs.push(() => this.loadProto(`models/holiday/${n}.glb`, n, true));
     for (const n of MODELS.nature) jobs.push(() => this.loadProto(`models/nature/${n}.glb`, n, false));
+    for (const n of MODELS.furniture) jobs.push(() => this.loadProto(`models/furniture/${n}.glb`, n, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
     for (const n of ['snowboard', 'goggles', 'jacket'] as const)
@@ -256,8 +261,21 @@ class AssetStore {
 
   private shareMaterial(src: Material, textured: boolean, group: string): Material {
     const m = src as MeshStandardMaterial;
-    const key = textured ? `tex:${group}` : `col:${m.color?.getHexString()}:${m.name}`;
+    const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}`;
     let shared = this.materials.get(key);
+    if (!shared && group === 'furniture') {
+      // Intérieurs : pas de neige, teinte chaude comme sous une lampe, abat-jour lumineux.
+      const lamp = m.name === 'lamp';
+      shared = new MeshStandardMaterial({
+        color: m.color,
+        roughness: 0.8,
+        metalness: 0,
+        flatShading: true,
+        emissive: lamp ? 0xffd08a : new Color(m.color).multiply(new Color(0xffb46a)),
+        emissiveIntensity: lamp ? 2.2 : 0.45,
+      });
+      this.materials.set(key, shared);
+    }
     if (!shared) {
       const mat = new MeshStandardMaterial({
         map: m.map ?? null,
