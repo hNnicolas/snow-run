@@ -1,8 +1,19 @@
-import { CircleGeometry, Matrix4, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
+import { CircleGeometry, Color, Matrix4, MeshStandardMaterial, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import type { CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
+
+/**
+ * Arche gonflable importée (One Up Game Assets), sans sa texture publicitaire, à la couleur de l'arche.
+ * Largeur intérieure `width`, 6,8 m de haut.
+ */
+function archFrame(width: number, color: number) {
+  const size = assets.proto('arch').size;
+  const parts = assets.fitted('arch', 0.9 / size.x, 6.8 / size.y, (width + 1.4) / size.z, true);
+  const mat = new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0 });
+  return parts.map((p) => ({ geometry: p.geometry, material: mat }));
+}
 
 /** Hauteur du lampadaire importé ; la lueur se place dans sa lanterne. */
 const LAMP_HEIGHT = 3.4;
@@ -193,11 +204,11 @@ export class Scenery {
     this.scatter.register('street-lamp', assets.fitted('street-lamp', klamp, klamp, klamp), true);
     // Igloos : modèle décalé de 100 unités dans son fichier, recentré.
     this.scatter.register('igloo', assets.fitted('igloo', 1, 1, 1), true);
-    this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f'), true);
-    this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1'), true);
+    this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f', archFrame(def.pisteHalf * 2 + 2, 0xc8202f)), true);
+    this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1', archFrame(def.pisteHalf * 2 + 2, 0x1d5fd1)), true);
     for (const b of zones) {
       const arch = BIOME_ARCH[b];
-      if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1]), true);
+      if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1], archFrame(def.pisteHalf * 2 + 2, new Color(arch[1]).getHex())), true);
     }
     if (def.id === 'japan') {
       this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);

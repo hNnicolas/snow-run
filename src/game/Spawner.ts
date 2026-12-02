@@ -1,6 +1,6 @@
 import {
   CanvasTexture,
-  CylinderGeometry,
+  CircleGeometry,
   DynamicDrawUsage,
   Euler,
   Group,
@@ -15,6 +15,7 @@ import {
   Quaternion,
   SRGBColorSpace,
   Vector3,
+  type Material,
 } from "three";
 import { assets, type ProtoName } from "../core/Assets";
 import { lerp, rng, type Rng } from "../util/math";
@@ -27,7 +28,6 @@ import {
   buildBoots,
   buildIceBlock,
   buildKicker,
-  buildMagnet,
   buildRamp,
   buildStar,
   bulbGeometry,
@@ -146,11 +146,35 @@ function groomerParts() {
   return groomerCache;
 }
 
-function doubleCoin() {
-  const g = new CylinderGeometry(0.5, 0.5, 0.12, 24);
-  g.rotateX(Math.PI / 2);
-  return g;
+/** Bonus aimant : aimant en fer à cheval importé (ArchieCGD), debout, 0,9 m. */
+function magnetIcon() {
+  const size = assets.proto("magnet").size;
+  const k = 0.9 / Math.max(size.x, size.z);
+  const parts = assets.fitted("magnet", k, k, k);
+  for (const p of parts) {
+    p.geometry.rotateX(-Math.PI / 2);
+    p.geometry.computeBoundingBox();
+    p.geometry.translate(0, -p.geometry.boundingBox!.min.y, 0);
+  }
+  return parts;
 }
+
+/** Bonus ×2 : pièce d'or en relief importée (BillieBones), sans sa gravure, marquée « ×2 » sur les deux faces. */
+function doubleIcon() {
+  const size = assets.proto("gold-coin").size;
+  const k = 1 / Math.max(size.x, size.y);
+  const gold = new MeshStandardMaterial({ color: 0xffc43a, metalness: 0.85, roughness: 0.3, emissive: 0xb8770a, emissiveIntensity: 0.45 });
+  gold.userData.baseIntensity = 0.45;
+  const coin = assets.fitted("gold-coin", k, k, k).map((p) => ({ geometry: p.geometry, material: gold as Material }));
+  coin[0].geometry.computeBoundingBox();
+  const bb = coin[0].geometry.boundingBox!;
+  const face = new CircleGeometry(0.3, 24);
+  const back = face.clone().rotateY(Math.PI);
+  face.translate(0, (bb.max.y + bb.min.y) / 2, bb.max.z + 0.01);
+  back.translate(0, (bb.max.y + bb.min.y) / 2, bb.min.z - 0.01);
+  return [...coin, { geometry: face, material: doubleMaterial() }, { geometry: back, material: doubleMaterial() }];
+}
+
 
 export interface Obstacle {
   kind: ObstacleKind;
@@ -450,9 +474,9 @@ export class Spawner {
       present: mk(present, 24),
       star: mk(star, 8),
       boost: mk(boost, 12),
-      magnet: mk([{ geometry: buildMagnet(), material: propMaterialNoSnow }], 6),
+      magnet: mk(magnetIcon(), 6),
       sleigh: mk(sleighIcon(), 4),
-      double: mk([{ geometry: doubleCoin(), material: doubleMaterial() }], 6),
+      double: mk(doubleIcon(), 6),
       boots: mk([{ geometry: buildBoots(), material: propMaterialNoSnow }], 6),
       mystery: mk([...assets.mystery(), { geometry: mysteryMark(), material: mysteryMaterial() }], 4),
     };

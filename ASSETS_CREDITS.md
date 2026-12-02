@@ -54,6 +54,9 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Low Poly Igloo | Pixel_Monster | https://sketchfab.com/3d-models/d2c99d16f0b8475aafeb1709d28fe215 | CC-BY 4.0 | Igloos on Arctic Extreme |
 | An Simple Street Lamp Covered With Snow | stefanorivera | https://sketchfab.com/3d-models/78d71e90dec54343b583d49bbef85023 | CC-BY 4.0 | Street lamps along the piste |
 | Wooden sign - low poly | ForevereQ | https://sketchfab.com/3d-models/c0bb08d1b9054213abcdca62c19580bf | CC-BY 4.0 | Wooden signs by the piste |
+| Horseshoe Magnet | ArchieCGD | https://sketchfab.com/3d-models/9daa7e197807443cab2f1953372f92f2 | CC-BY 4.0 | Magnet power-up |
+| Low-Poly Gold Coin | BillieBones | https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9 | CC-BY 4.0 | Double-points coin (engraving texture removed) |
+| Arch Sports Arco | One Up Game Assets | https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917 | CC-BY 4.0 | Start, finish and zone arches (advertising texture removed, recoloured) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.

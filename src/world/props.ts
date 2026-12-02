@@ -17,7 +17,6 @@ import {
   Shape,
   SphereGeometry,
   SRGBColorSpace,
-  TorusGeometry,
   Vector3,
   type Material,
 } from 'three';
@@ -308,7 +307,8 @@ export function drawDifficulty(ctx: CanvasRenderingContext2D, level: 1 | 2 | 3, 
 
 
 /** Banderole de départ / d'arrivée en arche. */
-export function buildArch(label: string, width: number, accent: string) {
+/** Arche de départ / d'arrivée : cadre importé (gonflable) si fourni, banderole de texte dessous. */
+export function buildArch(label: string, width: number, accent: string, frameParts?: ProtoPart[]) {
   const tex = canvasTexture(1024, 160, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 1024, 0);
     g.addColorStop(0, accent);
@@ -337,10 +337,11 @@ export function buildArch(label: string, width: number, accent: string) {
     part(new ConeGeometry(0.5, 1.2, 6), 0x1e5e3a, [width / 2, H + 0.9, 0]),
   ]);
   const banner = new BoxGeometry(width - 0.6, (width - 0.6) * (160 / 1024), 0.05);
-  banner.translate(0, H - 0.9, 0.2);
+  banner.translate(0, H - 0.9, frameParts ? 0 : 0.2);
   const bannerMat = new MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 });
+  bannerMat.side = DoubleSide;
   return [
-    { geometry: frame, material: propMaterial as Material },
+    ...(frameParts ?? [{ geometry: frame, material: propMaterial as Material }]),
     { geometry: banner, material: bannerMat as Material },
   ] satisfies ProtoPart[];
 }
@@ -535,16 +536,6 @@ export function buildRamp(width: number, length: number, height: number) {
   return merge([part(g, 0xf7fbff)]);
 }
 
-/** Aimant à flocons (bonus). */
-export function buildMagnet() {
-  const arc = new TorusGeometry(0.34, 0.12, 8, 16, Math.PI);
-  arc.rotateZ(Math.PI);
-  return merge([
-    part(arc, 0xd8282f),
-    part(new BoxGeometry(0.24, 0.26, 0.24), 0xe6e9ef, [-0.34, 0.12, 0]),
-    part(new BoxGeometry(0.24, 0.26, 0.24), 0xe6e9ef, [0.34, 0.12, 0]),
-  ]);
-}
 
 
 /** Bottes à ressort (bonus). */
