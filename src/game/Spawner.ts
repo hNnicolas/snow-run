@@ -236,6 +236,15 @@ export class Spawner {
         "tree_pineTallD_detailed",
       ] as ProtoName[]
     ).forEach(reg);
+    // Glace réelle (ambientCG Ice002) : couleur et relief sur les blocs d'Arctic.
+    const ice = assets.textures.ice;
+    if (ice && !iceMaterial.map) {
+      iceMaterial.map = ice.color;
+      iceMaterial.normalMap = ice.normal;
+      iceMaterial.normalScale.set(0.8, 0.8);
+      iceMaterial.color.setHex(0xd8f0ff);
+      iceMaterial.needsUpdate = true;
+    }
     for (let i = 0; i < 3; i++)
       this.scatter.registerGeometry(
         `ice${i}`,

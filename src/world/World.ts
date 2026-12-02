@@ -78,7 +78,7 @@ export class World {
   /** Météo tirée au sort pendant une descente ; null hors course (valeurs du parcours). */
   private weather: { level: WeatherLevel; target: number; value: number; timer: number; cover: number; coverTarget: number; wind: number } | null = null;
 
-  constructor(scene: Scene, quality: QualityProfile) {
+  constructor(private scene: Scene, quality: QualityProfile) {
     this.quality = quality;
     scene.fog = this.fog;
     this.sun.castShadow = quality.shadows > 0;
@@ -133,7 +133,7 @@ export class World {
     this.dispose();
     this.def = def;
     this.track = new Track(def);
-    this.ground = curveMaterial(createGroundMaterial(assets.textures.snowNormal, this.quality.sparkle));
+    this.ground = curveMaterial(createGroundMaterial(assets.textures.snowNormal, this.quality.sparkle, assets.textures.snowColor));
     this.terrain = new Terrain(this.track, this.ground);
     this.scenery = new Scenery(this.track, def, this.quality.density);
     this.spawner = new Spawner(this.track, def);
@@ -178,6 +178,9 @@ export class World {
       m.emissiveIntensity = base * (m === glowMaterials[2] || m === glowMaterials[3] ? 1 : a.glow) * (this.softLights ? 0.6 : 1);
     }
     this.lamp.intensity = id === 'night' ? 18 : id === 'sunset' ? 4 : 0;
+    // Éclairage d'ambiance par panorama réel (Poly Haven) : reflets et ombres propres sur les modèles PBR.
+    this.scene.environment = assets.textures.env[id] ?? null;
+    this.scene.environmentIntensity = id === 'night' ? 0.35 : 0.42;
     this.applyWeather(0);
   }
 

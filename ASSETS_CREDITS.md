@@ -40,6 +40,10 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Low-Poly Freeride Skis | Romainhj | https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5 | CC-BY 4.0 | Shop: Powder white, Sunset and Sakura skis (textures resized to WebP, compressed) |
 | Oni | Mardukblake | https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f | CC-BY 4.0 | Oni chasing you on Japan Powder (simplified, textures resized) |
 | Mount Fuji (terrain with satellite texture) | bimadwiananto | https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3 | CC-BY 4.0 | Mount Fuji on the Japan horizon (diorama base removed, texture resized to WebP, snow added in a shader) |
+| Japanese hot springs (andon lantern, wooden bucket) | seirogan | https://sketchfab.com/3d-models/01109a50c608456e8162ce48e709b3d2 | CC-BY 4.0 | Onsen accessories (extracted, simplified, textures baked) |
+| Snow 02 (colour) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow grain on the ground |
+| Snowy Field, Winter Lake 01, Kloppenheim 02 (tonemapped panoramas) | Poly Haven | https://polyhaven.com/hdris | CC0 | Environment lighting for day, sunset and night |
+| Ice 002 | ambientCG | https://ambientcg.com/view?id=Ice002 | CC0 | Ice blocks on Arctic Extreme |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 
 License files are copied next to the models in `public/assets/models/*/`.

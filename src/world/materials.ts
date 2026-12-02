@@ -40,12 +40,13 @@ export function snowCover(mat: MeshStandardMaterial, amount: number) {
   return mat;
 }
 
-export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean) {
+export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean, map: Texture | null = null) {
   const mat = new MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.82,
     metalness: 0,
     normalMap,
+    map,
   });
   if (normalMap) mat.normalScale.set(0.55, 0.55);
   mat.onBeforeCompile = (shader) => {

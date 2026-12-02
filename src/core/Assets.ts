@@ -12,6 +12,8 @@ import {
   Object3D,
   TextureLoader,
   RepeatWrapping,
+  EquirectangularReflectionMapping,
+  SRGBColorSpace,
   Vector3,
   Box3,
   Color,
@@ -59,7 +61,7 @@ const MODELS = {
   ],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya',
+    'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
@@ -102,7 +104,13 @@ class AssetStore {
   private gearScenes = new Map<string, Group>();
   private mysteryParts: ProtoPart[] = [];
   private materials = new Map<string, Material>();
-  textures: { snowNormal: Texture | null; fireworks: Texture | null } = { snowNormal: null, fireworks: null };
+  textures: {
+    snowNormal: Texture | null;
+    snowColor: Texture | null;
+    fireworks: Texture | null;
+    ice: { color: Texture; normal: Texture } | null;
+    env: Partial<Record<'day' | 'sunset' | 'night', Texture>>;
+  } = { snowNormal: null, snowColor: null, fireworks: null, ice: null, env: {} };
   private loader: GLTFLoader;
   private manager = new LoadingManager();
   private loadedAll: Promise<void> | null = null;
@@ -229,6 +237,28 @@ class AssetStore {
     const fw = await new TextureLoader().loadAsync(`${BASE}textures/fireworks.png`);
     fw.generateMipmaps = true;
     this.textures.fireworks = fw;
+    const load = (path: string) => new TextureLoader().loadAsync(`${BASE}textures/${path}`);
+    // Neige (Poly Haven Snow 02), glace (ambientCG Ice002), panoramas d'éclairage (Poly Haven).
+    const [snow, iceColor, iceNormal, day, sunset, night] = await Promise.all([
+      load('snow/snow_diff_512.jpg'),
+      load('ice/ice_color.jpg'),
+      load('ice/ice_normal.jpg'),
+      load('env/day.jpg'),
+      load('env/sunset.jpg'),
+      load('env/night.jpg'),
+    ]);
+    snow.wrapS = snow.wrapT = RepeatWrapping;
+    snow.colorSpace = SRGBColorSpace;
+    snow.anisotropy = 4;
+    this.textures.snowColor = snow;
+    for (const t of [iceColor, iceNormal]) t.wrapS = t.wrapT = RepeatWrapping;
+    iceColor.colorSpace = SRGBColorSpace;
+    this.textures.ice = { color: iceColor, normal: iceNormal };
+    for (const [k, t] of [['day', day], ['sunset', sunset], ['night', night]] as const) {
+      t.mapping = EquirectangularReflectionMapping;
+      t.colorSpace = SRGBColorSpace;
+      this.textures.env[k] = t;
+    }
   }
 
   private async loadCharacter(name: string, dir = 'characters', key = name) {

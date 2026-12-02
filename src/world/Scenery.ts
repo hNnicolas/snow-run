@@ -86,7 +86,7 @@ const HOUSES: [ProtoName, number, number][] = [
 const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya',
+  'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
 ];
 
 export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
@@ -644,6 +644,11 @@ export class Scenery {
       pos.y = inWater ? c.y - 0.22 : c.y - 0.05;
       const toCenter = this.track.toWorld(s, d, new Vector3()).sub(pos);
       this.monkeys.push({ s: s + ds, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
+    }
+    // Accessoires de bain importés : lanterne andon allumée et seaux en bois sur la margelle.
+    this.putModel(chunk, 'andon', s - R - 1.1, d + side * 0.8, r.range(0, 6.28), 1.6, 0.05);
+    for (const [ds, dd] of [[R * 0.7, -side * (R + 0.6)], [R * 0.7 + 0.55, -side * (R + 0.7)]]) {
+      this.putModel(chunk, 'oke', s + ds, d + dd, r.range(0, 6.28), 0.42, 0.02);
     }
     this.onsens.push({ s, d });
   }

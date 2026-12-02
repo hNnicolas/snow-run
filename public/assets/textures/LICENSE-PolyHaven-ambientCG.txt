@@ -1,0 +1,3 @@
+env/day.jpg (Snowy Field), env/sunset.jpg (Winter Lake 01), env/night.jpg (Kloppenheim 02 Pure Sky), snow/snow_diff_512.jpg (Snow 02): Poly Haven, CC0 — https://polyhaven.com
+ice/ice_color.jpg, ice/ice_normal.jpg (Ice002): ambientCG, CC0 — https://ambientcg.com
+All resized; panoramas are the tonemapped JPG versions.
