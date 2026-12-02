@@ -38,7 +38,7 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Asian House Pack - Low Poly | PolyDavid | https://sketchfab.com/3d-models/70f36c58345440fe8e7b6168854881e7 | CC-BY 4.0 | Japan: machiya rows (textures resized to WebP, compressed) |
 | Ski Goggles | Sylvain Delandre (lemanitek) | https://sketchfab.com/3d-models/335c9fd251a84b9b87a091b7ed7571a7 | CC-BY 4.0 | Shop: Mirror lens goggles (textures resized to WebP, compressed) |
 | Low-Poly Freeride Skis | Romainhj | https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5 | CC-BY 4.0 | Shop: Powder white, Sunset and Sakura skis (textures resized to WebP, compressed) |
-| Blue Demon (Ultimate Monsters) | Quaternius | https://poly.pizza/m/S7jYW6Amye | CC0 | Red oni chasing you on Japan Powder (recoloured, ivory horns added) |
+| Oni | Mardukblake | https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f | CC-BY 4.0 | Oni chasing you on Japan Powder (simplified, textures resized) |
 | Mount Fuji (terrain with satellite texture) | bimadwiananto | https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3 | CC-BY 4.0 | Mount Fuji on the Japan horizon (diorama base removed, texture resized to WebP, snow added in a shader) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
 

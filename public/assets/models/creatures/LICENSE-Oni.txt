@@ -1,0 +1,3 @@
+oni.glb — "Oni" by Mardukblake — https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: simplified to 35 % of its triangles, textures resized to 256 px WebP, compressed.

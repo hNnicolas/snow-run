@@ -1,4 +1,4 @@
-import { AnimationMixer, ConeGeometry, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, Vector3, type AnimationAction, type Bone, type Object3D } from 'three';
+import { AnimationMixer, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/Assets';
 import { damp } from '../util/math';
@@ -17,16 +17,6 @@ const YETI_COLORS: Record<string, number> = {
   Tongue: 0xb8435f,
 };
 
-/** Aka-oni : peau rouge, pagne jaune tigré, kanabō de fer sombre. */
-const ONI_COLORS: Record<string, number> = {
-  BlueDemon_Main: 0xc4302b,
-  BlueDemon_Secondary: 0xf2b705,
-  Wood: 0x2c2a2e,
-  Straps: 0x1c1b20,
-  Eye_White: 0xfff4d0,
-  Eye_Black: 0x101218,
-};
-
 type CreatureName = 'yeti' | 'oni';
 
 /** Monstre animé (Quaternius, CC0), recoloré et mis à l'échelle. */
@@ -42,7 +32,7 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     const recolored = mats.map((m) => {
       const c = m.clone();
       if (colors[m.name] !== undefined) c.color.setHex(colors[m.name]);
-      c.metalness = m.name === 'Wood' && name === 'oni' ? 0.5 : 0;
+      c.metalness = 0;
       c.roughness = 0.85;
       return c;
     });
@@ -50,26 +40,6 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
   });
   // Hauteur mesurée hors ligne (une Box3 sur un mesh skinné fraîchement cloné renvoie une taille nulle).
   model.scale.setScalar(height / modelHeight);
-  if (name === 'oni') {
-    // Deux cornes d'ivoire sur le crâne, accrochées à l'os de la tête.
-    let head: Object3D | null = null;
-    model.traverse((o) => {
-      if (!head && (o as Bone).isBone && /head/i.test(o.name)) head = o;
-    });
-    model.updateMatrixWorld(true);
-    if (head) {
-      const horn = new MeshStandardMaterial({ color: 0xf3e6c8, roughness: 0.6 });
-      const k = 1 / (head as Object3D).getWorldScale(new Vector3()).y;
-      for (const sx of [-1, 1]) {
-        const cone = new Mesh(new ConeGeometry(0.09, 0.38, 8), horn);
-        cone.scale.setScalar(k);
-        cone.position.set(sx * 0.17 * k, 0.78 * k, 0.05 * k);
-        cone.rotation.z = -sx * 0.35;
-        cone.castShadow = true;
-        (head as Object3D).add(cone);
-      }
-    }
-  }
   // Face à l'aval, comme le joueur qu'il poursuit.
   model.rotation.y = Math.PI;
   const group = new Group();
@@ -79,8 +49,7 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     const c = asset.clips.find((a) => a.name.endsWith(`|${n}`));
     return c ? mixer.clipAction(c) : null;
   };
-  // L'oni frappe avec son kanabō, le yéti avec le poing.
-  return { group, mixer, run: clip('Run'), punch: clip(name === 'oni' ? 'Weapon' : 'Punch') ?? clip('Punch'), idle: clip('Idle') };
+  return { group, model, mixer, run: clip('Run'), punch: clip('Punch'), idle: clip('Idle') };
 }
 
 type Creature = ReturnType<typeof buildCreature>;
@@ -127,7 +96,8 @@ export class Chaser {
     if (name) {
       let c = this.creatures[name];
       if (!c) {
-        c = name === 'yeti' ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64) : buildCreature('oni', ONI_COLORS, 2.6, 2.83);
+        // Oni de Mardukblake : modèle sculpté non animé (17,8 unités de haut), mis en mouvement ci-dessous.
+        c = name === 'yeti' ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64) : buildCreature('oni', {}, 2.9, 17.76);
         curveTree(c.group);
         this.creatures[name] = c;
         this.root.add(c.group);
@@ -163,10 +133,16 @@ export class Chaser {
     this.instructor.root.visible = !monster;
     if (monster) monster.group.visible = true;
     this.root.rotation.set(0, yaw, 0);
-    if (monster) {
+    if (monster && monster.run) {
       // Il court derrière le joueur, puis frappe quand il l'attrape.
       this.play(this.caught ? monster.punch : monster.run, this.caught);
       monster.mixer.update(dt);
+    } else if (monster) {
+      // Modèle sans squelette : foulées en bonds, buste penché, puis il se jette sur le joueur.
+      const stride = reducedMotion ? 0 : Math.abs(Math.sin(this.t * 7));
+      monster.model.position.y = this.caught ? 0 : stride * 0.35;
+      monster.model.rotation.x = this.caught ? 0.45 : 0.12 + stride * 0.08;
+      monster.model.rotation.z = reducedMotion ? 0 : Math.sin(this.t * 7) * 0.08;
     } else {
       this.instructor.update(dt, { lean: Math.sin(this.t * 2) * 0.4, tuck: 0.6, crouch: 0, air: false, speed: 0.8, spin: 0 }, reducedMotion);
     }
