@@ -58,7 +58,7 @@ const MODELS = {
     'pottedPlant', 'bear', 'lampRoundTable', 'sideTable',
   ],
   japan: [
-    'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'fuji', 'pagoda', 'pagoda-dark',
+    'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'bamboo-b', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
@@ -124,7 +124,7 @@ class AssetStore {
   }
 
   /** Créatures animées hors Kenney (squelette et clips propres). */
-  creature(name: 'yeti' | 'macaque'): CharacterAsset {
+  creature(name: 'yeti' | 'macaque' | 'oni'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
@@ -243,12 +243,22 @@ class AssetStore {
   }
 
   private japanJob: Promise<void> | null = null;
+  private fuji: ArrayBuffer | null = null;
+
+  /** Altitudes réelles du mont Fuji (grille 161×161, SRTM). */
+  fujiTerrain() {
+    return this.fuji;
+  }
 
   /** Paquet japonais à la demande (740 Ko) : pas au démarrage. */
   loadJapan() {
     this.japanJob ??= Promise.all([
       this.loadPack('japan', MODELS.japan, false),
       this.loadCharacter('macaque', 'creatures', 'creature:macaque'),
+      this.loadCharacter('oni', 'creatures', 'creature:oni'),
+      fetch(`${BASE}terrain/fuji.bin`)
+        .then((r) => r.arrayBuffer())
+        .then((b) => (this.fuji = b)),
     ]).then(() => undefined);
     return this.japanJob;
   }

@@ -2,7 +2,9 @@ import { CircleGeometry, Matrix4, Quaternion, Vector3, Euler, Group, SphereGeome
 import { assets, type ProtoName } from '../core/Assets';
 import type { CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
-import { CHUNK_LENGTH } from './Terrain';
+import { CHUNK_LENGTH, groundHeight } from './Terrain';
+
+const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
 import type { MonkeySlot } from './Monkeys';
@@ -210,7 +212,13 @@ export class Scenery {
   /** Place un modèle sur la neige en coordonnées piste. */
   private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0) {
     const p = this.track.toWorld(s, d, this.v);
-    p.y -= sink;
+    // Posé sur le point le plus bas du sol affiché sous son emprise : aucun vide visible, quel que soit l'angle.
+    const k = typeof scale === 'number' ? scale : Math.max(scale.x, scale.z);
+    const size = assets.has(key) ? assets.proto(key as ProtoName).size : null;
+    const rad = size ? (Math.max(size.x, size.z) / 2) * k * 0.7 : 0.4;
+    let low = groundHeight(this.track, s, d);
+    for (const [ds, dd] of FOOT) low = Math.min(low, groundHeight(this.track, s + ds * rad, d + dd * rad));
+    p.y = low - sink;
     this.q.setFromEuler(this.e.set(tilt, yaw, 0));
     if (typeof scale === 'number') this.sc.set(scale, scale, scale);
     else this.sc.copy(scale);
@@ -315,7 +323,7 @@ export class Scenery {
         if (!free(ss, d, c.size.x * 0.7)) continue;
         const yaw = side > 0 ? -Math.PI / 2 + 0.55 : Math.PI / 2 - 0.55;
         let low = Infinity;
-        for (const [ds, dd] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
+        for (const [ds, dd] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) low = Math.min(low, groundHeight(this.track, ss + ds, d + dd));
         const p = this.track.toWorld(ss, d, new Vector3());
         p.y = low - 0.3;
         this.q.setFromEuler(this.e.set(0, yaw + r.range(-0.12, 0.12), 0));
@@ -480,7 +488,7 @@ export class Scenery {
     // Posé sur le point le plus bas sous ses piliers : aucun pilier ne flotte au-dessus de la neige.
     const p = this.track.toWorld(s, 0, new Vector3());
     let low = p.y;
-    for (const d of [-posts / 2, posts / 2]) for (const ds of [-1.5, 0, 1.5]) for (const dd of [-1.5, 0, 1.5]) low = Math.min(low, this.track.height(s + ds, d + dd));
+    for (const d of [-posts / 2, posts / 2]) for (const ds of [-1.5, 0, 1.5]) for (const dd of [-1.5, 0, 1.5]) low = Math.min(low, groundHeight(this.track, s + ds, d + dd));
     // Maillage du terrain plus grossier que la hauteur analytique : pieds enfoncés d'un mètre.
     p.y = low - 1.2;
     this.q.setFromEuler(this.e.set(0, this.yawAlong(s) + (diag ? Math.PI / 4 : 0), 0));
@@ -545,7 +553,7 @@ export class Scenery {
           let low = Infinity;
           const hx = (size.x * k) / 2;
           const hz = (size.z * k) / 2;
-          for (const [ds, dd] of [[-hz, -hx], [hz, -hx], [-hz, hx], [hz, hx], [0, 0]]) low = Math.min(low, this.track.height(ss + ds, d + dd));
+          for (const [ds, dd] of [[-hz, -hx], [hz, -hx], [-hz, hx], [hz, hx], [0, 0]]) low = Math.min(low, groundHeight(this.track, ss + ds, d + dd));
           const p = this.track.toWorld(ss, d, new Vector3());
           p.y = low - 0.15;
           // Long côté le long de la piste ; le ryokan ouvre sa pièce vers les skieurs.
@@ -582,11 +590,11 @@ export class Scenery {
         for (const side of [-1, 1]) {
           const d = side * (ph + 6 + r.range(0, 10));
           if (!free(s, d, 0.6)) continue;
-          // Bambous élancés : hauteur réelle (8-11 m), tiges fines.
+          // Bambous moso : 14 à 20 m comme à Arashiyama, tiges fines.
           const name: ProtoName = r.chance(0.9) ? 'bamboo-a' : 'bamboo-b';
           const size = assets.proto(name).size;
-          const k = r.range(8, 11) / size.y;
-          const thin = name === 'bamboo-a' ? 0.22 : 0.4;
+          const k = (name === 'bamboo-a' ? r.range(14, 20) : r.range(9, 13)) / size.y;
+          const thin = name === 'bamboo-a' ? 0.16 : 0.3;
           this.put(chunk, name, s + r.range(-0.7, 0.7), d, r.range(0, 6.28), new Vector3(k * thin, k, k * thin), 0.2);
         }
       }
@@ -612,7 +620,7 @@ export class Scenery {
     let low = Infinity;
     let high = -Infinity;
     for (let a = 0; a < 8; a++) {
-      const h = this.track.height(s + Math.cos(a * 0.785) * R, d + Math.sin(a * 0.785) * R);
+      const h = groundHeight(this.track, s + Math.cos(a * 0.785) * R, d + Math.sin(a * 0.785) * R);
       low = Math.min(low, h);
       high = Math.max(high, h);
     }

@@ -44,8 +44,10 @@ export class Track {
     let h = this.base(s);
     if (ad > ph) {
       const e = ad - ph;
-      h += 0.9 * smoothstep(0, 3, e) + Math.pow(e, 1.35) * 0.11;
-      h += fbm(this.noise, s * 0.018, d * 0.022, 3) * smoothstep(2, 30, e) * (3 + e * 0.12);
+      // Flancs de la vallée jusqu'à 140 m, puis plateau en pente douce vers les montagnes lointaines.
+      const near = Math.min(e, 140);
+      h += 0.9 * smoothstep(0, 3, e) + Math.pow(near, 1.35) * 0.11 + Math.max(0, e - 140) * 0.06;
+      h += fbm(this.noise, s * 0.018, d * 0.022, 3) * smoothstep(2, 30, e) * (3 + near * 0.12);
     }
     return h;
   }

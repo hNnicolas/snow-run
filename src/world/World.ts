@@ -147,10 +147,10 @@ export class World {
       this.lift = new ChairLift(this.track, def.id === 'forest' ? -1 : 1);
       this.root.add(this.lift.group);
     }
-    this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : 1);
+    this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
     if (def.id === 'japan') {
-      const fuji = assets.proto('fuji');
-      this.mountains.setLandmark(fuji.parts, fuji.size, 430, 1320);
+      const fuji = assets.fujiTerrain();
+      if (fuji) this.mountains.setFuji(fuji, 1800, 400, 1500);
     }
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };

@@ -425,7 +425,7 @@ export class Game {
     this.savePending = false;
     this.gifts = 0;
     this.banked = false;
-    this.chaser.setCourse(this.course === 'arctic');
+    this.chaser.setCourse(this.course);
     profile.startRun();
     this.ui.letters(booklet.lettersFound);
     this.ui.multiplier(booklet.multiplier);

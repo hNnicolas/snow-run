@@ -18,7 +18,7 @@ export type FrameCallback = (dt: number, time: number) => void;
 export class Engine {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(62, 1, 0.1, 2000);
+  readonly camera = new PerspectiveCamera(62, 1, 0.1, 2600);
   quality: QualityProfile;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;

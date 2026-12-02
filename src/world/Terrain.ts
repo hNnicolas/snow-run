@@ -7,9 +7,30 @@ export const CHUNK_LENGTH = 80;
 const S_STEP = 2;
 
 const D_SAMPLES = (() => {
-  const half = [0, 1.5, 3, 4.5, 6, 7.5, 8.5, 9.5, 10.5, 12, 14, 17, 21, 26, 33, 42, 54, 70, 90, 115, 145];
+  // Jusqu’au pied des montagnes lointaines : aucun bord de terrain visible, même en vue rasante.
+  const half = [0, 1.5, 3, 4.5, 6, 7.5, 8.5, 9.5, 10.5, 12, 14, 17, 21, 26, 33, 42, 54, 70, 90, 115, 145, 190, 250, 330, 440, 580];
   return [...half.slice(1).reverse().map((d) => -d), ...half];
 })();
+
+/**
+ * Hauteur du sol tel qu'il est affiché (triangles du maillage), et non la hauteur analytique :
+ * loin de la piste les points sont espacés et la surface passe sous la courbe théorique.
+ */
+export function groundHeight(t: Track, s: number, d: number) {
+  const r0 = Math.floor(s / S_STEP) * S_STEP;
+  const v = (s - r0) / S_STEP;
+  const dd = Math.max(D_SAMPLES[0], Math.min(D_SAMPLES[D_SAMPLES.length - 1], d));
+  let c = 0;
+  while (c < D_SAMPLES.length - 2 && D_SAMPLES[c + 1] < dd) c++;
+  const d0 = D_SAMPLES[c];
+  const d1 = D_SAMPLES[c + 1];
+  const u = (dd - d0) / (d1 - d0);
+  const h00 = t.height(r0, d0);
+  const h01 = t.height(r0, d1);
+  const h10 = t.height(r0 + S_STEP, d0);
+  const h11 = t.height(r0 + S_STEP, d1);
+  return u + v <= 1 ? h00 + u * (h01 - h00) + v * (h10 - h00) : h11 + (1 - u) * (h10 - h11) + (1 - v) * (h01 - h11);
+}
 
 const groomed = new Color(0xe6eef8);
 const powder = new Color(0xffffff);
