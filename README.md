@@ -43,7 +43,7 @@ Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, du
 | 🟢 | **Christmas Village** | Easy | 1.9 km | Sunset over lit chalets, chairlift and festive decorations |
 | 🔵 | **Frozen Forest** | Medium | 2.5 km | Clear day, pine forest, rope bridges |
 | 🔴 | **Arctic Extreme** | Hard | 3.0 km | Night, blizzard, aurora, igloos, tunnels through the mountain |
-| ⚫ | **Black Couloir** | Expert | 3.4 km | Steep, narrow couloir with forks: stay on the marked piste or drop into the ungroomed off-piste corridor |
+| ⚫ | **Himalayan Peaks** | Expert | 3.4 km | Steep, narrow couloir with forks: stay on the marked piste or drop into the ungroomed off-piste corridor |
 | 🔴 | **North Pole** | Endless | ∞ | Three looping zones: Candy Lane, Pine Valley, Ice Ridge |
 | 🔵 | **Japan Powder** | Endless | ∞ | Mount Fuji, torii shrine path, onsen village with snow macaques, bamboo forest |
 
@@ -97,7 +97,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 - **Chasers**: after a hit, the ski instructor, a yeti or an oni (Japan) closes in until you recover.
 - **Snowcats** to ride over, rope bridges, chairlifts, lit chalets and steaming onsen.
 - **Hazard markers** before low obstacles at high speed.
-- **Off-piste forks** on the Black Couloir: a line of rocks and markers splits the run. Commit to the groomed piste, or take the powder corridor with more flakes, logs to jump and a higher avalanche risk.
+- **Off-piste forks** on Himalayan Peaks: a line of rocks and markers splits the run. Commit to the groomed piste, or take the powder corridor with more flakes, logs to jump and a higher avalanche risk.
 
 ## Screenshots
 
@@ -105,8 +105,8 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 |---|---|
 | ![Christmas Village at sunset](docs/screenshots/village.jpg) | ![Frozen Forest by day](docs/screenshots/forest.jpg) |
 | **Christmas Village**: sunset over the chalets | **Frozen Forest**: daylight and chairlift |
-| ![Arctic Extreme under the aurora](docs/screenshots/arctic.jpg) | ![Black Couloir](docs/screenshots/couloir.jpg) |
-| **Arctic Extreme**: night and aurora | **Black Couloir**: the expert run |
+| ![Arctic Extreme under the aurora](docs/screenshots/arctic.jpg) | ![Himalayan Peaks](docs/screenshots/couloir.jpg) |
+| **Arctic Extreme**: night and aurora | **Himalayan Peaks**: the expert run |
 | ![North Pole endless run](docs/screenshots/north-pole.jpg) | ![Japan Powder with Mount Fuji](docs/screenshots/japan.jpg) |
 | **North Pole**: endless Candy Lane | **Japan Powder**: Mount Fuji at sunset |
 

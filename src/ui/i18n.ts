@@ -17,7 +17,7 @@ const en = {
   'course.village': 'Christmas Village',
   'course.forest': 'Frozen Forest',
   'course.arctic': 'Arctic Extreme',
-  'course.couloir': 'Black Couloir',
+  'course.couloir': 'Himalayan Peaks',
   'course.endless': 'North Pole',
   'course.endlessMeta': 'Endless · no finish line',
   'course.japan': 'Japan Powder',
