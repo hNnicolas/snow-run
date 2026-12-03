@@ -330,14 +330,7 @@ export class Rig {
           i === 0 ? 0.12 : -0.12,
         );
       }
-      for (const [i, ski] of this.skis.entries()) {
-        ski.rotation.y = this.lean * 0.1;
-        ski.rotation.z = this.lean * 0.35;
-        ski.position.z = 0.05 + (i === 0 ? -1 : 1) * this.lean * 0.12;
-        ski.position.y = 0.03;
-      }
-      this.body.rotation.z = this.lean * 0.38;
-      this.body.rotation.y = this.lean * 0.12;
+      this.carveSki(1);
     } else {
       b.torso.rotation.y += 0.45;
       b.head.rotation.y += 0.75;
@@ -347,12 +340,7 @@ export class Rig {
       b.armR.rotation.z -= 0.9 + this.lean * 0.4;
       b.armL.rotation.x += -0.3;
       b.armR.rotation.x += 0.3;
-      if (this.board) {
-        this.board.rotation.z = this.lean * 0.3;
-        this.board.rotation.y = this.lean * 0.18;
-      }
-      this.body.rotation.z = this.lean * 0.42;
-      this.body.rotation.y = this.lean * 0.18;
+      this.carveBoard(1, flex);
     }
     this.body.rotation.y += pose.spin;
   }
@@ -373,14 +361,7 @@ export class Rig {
     if (ski) {
       b.legL.rotation.x += flex * 0.3;
       b.legR.rotation.x += flex * 0.3;
-      for (const [i, ski] of this.skis.entries()) {
-        ski.rotation.y = this.lean * 0.1;
-        ski.rotation.z = this.lean * 0.35;
-        ski.position.z = 0.05 + (i === 0 ? -1 : 1) * this.lean * 0.12;
-        ski.position.y = 0.03;
-      }
-      this.body.rotation.z = this.lean * 0.38;
-      this.body.rotation.y = this.lean * 0.12;
+      this.carveSki(-1);
       this.root.updateMatrixWorld(true);
       this.body.getWorldQuaternion(tmpQ2);
       for (const [i, pole] of this.poles.entries()) {
@@ -391,13 +372,60 @@ export class Rig {
     } else {
       b.torso.rotation.y += 0.45;
       b.head.rotation.y += 0.75;
-      if (this.board) {
-        this.board.rotation.z = this.lean * 0.3;
-        this.board.rotation.y = this.lean * 0.18;
-      }
-      this.body.rotation.z = this.lean * 0.42;
-      this.body.rotation.y = this.lean * 0.18;
+      this.carveBoard(-1, flex);
     }
+  }
+
+  /**
+   * Carved ski turn: body inclined into the turn, both skis kept on the snow and on edge,
+   * inside leg flexed and ahead, shoulders levelled and facing downhill (angulation).
+   * `axis` flips leg rotations for rigs whose leg bones point the other way.
+   */
+  private carveSki(axis: 1 | -1) {
+    const b = this.bones;
+    const lean = this.lean;
+    const roll = lean * 0.36;
+    for (const [i, ski] of this.skis.entries()) {
+      const x = (i === 0 ? -1 : 1) * 0.27;
+      const inside = (i === 0 ? 1 : -1) * Math.sign(lean) > 0;
+      ski.position.x = x;
+      ski.position.y = (0.03 - x * Math.sin(roll)) / Math.cos(roll);
+      ski.position.z = 0.05 - (inside ? 0.16 : 0) * Math.abs(lean);
+      ski.rotation.set(0, lean * 0.12, lean * 0.14);
+    }
+    const legIn = lean > 0 ? b.legL : b.legR;
+    const legOut = lean > 0 ? b.legR : b.legL;
+    legIn.rotation.x -= axis * 0.55 * Math.abs(lean);
+    legOut.rotation.x += axis * 0.1 * Math.abs(lean);
+    b.torso.rotation.z += lean * 0.22;
+    b.torso.rotation.y -= lean * 0.18;
+    b.head.rotation.z += lean * 0.12;
+    this.body.rotation.z = roll;
+    this.body.rotation.y = lean * 0.14;
+  }
+
+  /**
+   * Snowboard carve, rider facing +x: lean > 0 is a heelside turn (sit back, arms forward),
+   * lean < 0 a toeside turn (knees driven over the toes). Feet spread along the board.
+   */
+  private carveBoard(axis: 1 | -1, flex: number) {
+    const b = this.bones;
+    const lean = this.lean;
+    const heel = Math.max(0, lean);
+    const toe = Math.max(0, -lean);
+    b.legL.rotation.z += axis * (0.28 + flex * 0.1);
+    b.legR.rotation.z -= axis * (0.28 + flex * 0.1);
+    for (const leg of [b.legL, b.legR]) leg.rotation.x += axis * (toe * 0.45 - heel * 0.5);
+    b.torso.rotation.x += heel * 0.45 - toe * 0.1;
+    b.torso.position.y -= (heel * 0.05 + toe * 0.03) * (axis > 0 ? 1 : 0.4);
+    b.armL.rotation.x -= heel * 0.5;
+    b.armR.rotation.x += heel * 0.5;
+    if (this.board) {
+      this.board.rotation.z = lean * 0.08;
+      this.board.rotation.y = lean * 0.12;
+    }
+    this.body.rotation.z = lean * 0.4;
+    this.body.rotation.y = lean * 0.16;
   }
 
   dispose() {

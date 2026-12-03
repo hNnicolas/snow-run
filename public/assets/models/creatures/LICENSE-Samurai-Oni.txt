@@ -1,0 +1,3 @@
+samurai-oni.glb — "Samurai Oni" by minhdaow — https://sketchfab.com/3d-models/samurai-oni-6620782947774ce6b856416ef6d78739
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: simplified to 35 % of its triangles, textures resized to 256 px WebP, compressed.

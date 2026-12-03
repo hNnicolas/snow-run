@@ -169,6 +169,7 @@ function archFrame(width: number, color: number) {
 
 const LAMP_HEIGHT = 3.4;
 
+const UP = new Vector3(0, 1, 0);
 const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
@@ -285,6 +286,8 @@ export class Scenery {
   private q = new Quaternion();
   private e = new Euler();
   private v = new Vector3();
+  private qa = new Quaternion();
+  private n = new Vector3();
   private sc = new Vector3();
 
   constructor(private track: Track, private def: CourseDef, private density: number) {
@@ -380,16 +383,21 @@ export class Scenery {
     bore.uBoreCount.value = near.length;
   }
 
-  private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0) {
+  private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0, conform = false) {
     const p = this.track.toWorld(s, d, this.v);
     // Sits on the lowest rendered ground under its footprint: no gap at any camera angle.
     const k = typeof scale === 'number' ? scale : Math.max(scale.x, scale.z);
     const size = assets.has(key) ? assets.proto(key as ProtoName).size : null;
-    const rad = size ? (Math.max(size.x, size.z) / 2) * k * 0.7 : 0.4;
-    let low = groundHeight(this.track, s, d);
-    for (const [ds, dd] of FOOT) low = Math.min(low, groundHeight(this.track, s + ds * rad, d + dd * rad));
-    p.y = low - sink;
+    const rad = size ? (Math.max(size.x, size.z) / 2) * k * (conform ? 1 : 0.7) : 0.4;
+    const h0 = groundHeight(this.track, s, d);
+    // Conform: laid along the slope plane, so wide rocks never overhang a steep side.
+    const gd = conform ? (groundHeight(this.track, s, d + rad) - groundHeight(this.track, s, d - rad)) / (2 * rad) : 0;
+    const gs = conform ? (groundHeight(this.track, s + rad, d) - groundHeight(this.track, s - rad, d)) / (2 * rad) : 0;
+    let low = 0;
+    for (const [ds, dd] of FOOT) low = Math.min(low, groundHeight(this.track, s + ds * rad, d + dd * rad) - (h0 + gs * ds * rad + gd * dd * rad));
+    p.y = h0 + low - sink;
     this.q.setFromEuler(this.e.set(tilt, yaw, 0, 'YXZ'));
+    if (conform) this.q.premultiply(this.qa.setFromUnitVectors(UP, this.n.set(-gd, 1, gs).normalize()));
     if (typeof scale === 'number') this.sc.set(scale, scale, scale);
     else this.sc.copy(scale);
     this.tmp.compose(p, this.q, this.sc);
@@ -562,11 +570,11 @@ export class Scenery {
       const d = side * (ph + 4 + far * far * 110);
       if (!free(s, d, 3)) continue;
       if (Math.abs(d) > 40 && r.chance(0.35)) {
-        this.put(chunk, 'rocks-large', s, d, r.range(0, 6.28), new Vector3(r.range(3, 5.5), r.range(2.5, 5), r.range(3, 5)), 0.6);
+        this.put(chunk, 'rocks-large', s, d, r.range(0, 6.28), new Vector3(r.range(3, 5.5), r.range(2.5, 5), r.range(3, 5)), 0.6, 0, true);
       } else {
         const name = r.pick(ROCKS);
         const base = name.startsWith('rocks') ? 1 : 4;
-        this.put(chunk, name, s, d, r.range(0, 6.28), base * r.range(0.9, 2.2) * (1 + Math.abs(d) / 60), 0.3);
+        this.put(chunk, name, s, d, r.range(0, 6.28), base * r.range(0.9, 2.2) * (1 + Math.abs(d) / 60), 0.3, 0, true);
       }
       zones.push({ s, d, r: 3 });
     }
@@ -636,7 +644,7 @@ export class Scenery {
         for (const side of [-1, 1]) {
           const d = side * (ph + r.range(14, 30));
           if (!zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 6)) continue;
-          this.put(chunk, 'rocks-large', s + r.range(-6, 6), d, r.range(0, 6.28), new Vector3(r.range(4, 7), r.range(4, 8), r.range(4, 7)), 0.8);
+          this.put(chunk, 'rocks-large', s + r.range(-6, 6), d, r.range(0, 6.28), new Vector3(r.range(4, 7), r.range(4, 8), r.range(4, 7)), 0.8, 0, true);
           zones.push({ s, d, r: 7 });
         }
       }

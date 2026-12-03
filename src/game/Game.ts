@@ -159,6 +159,10 @@ export class Game {
         return r;
       },
       dress: (id) => this.dressRig(id),
+      disciplineRig: (d) => {
+        const o = this.outfit(d);
+        return new Rig(o.model, d, o.beanie, true, o.gear, o.outfit);
+      },
       buy: (id) => {
         const ok = profile.buyGear(id);
         if (ok) {

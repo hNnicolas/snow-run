@@ -1,5 +1,6 @@
 import { GiftViewer } from './GiftViewer';
 import { TryOn } from './TryOn';
+import { riderShot } from './RiderShot';
 import type { Action } from '../core/Input';
 import type { Rig } from '../game/Rig';
 import { isIOS, isStandalone } from '../core/MobileLock';
@@ -82,6 +83,7 @@ export interface UIHandlers {
   action: (a: Action) => void;
   claimStreak: () => AdventReward | null;
   dress: (id: string) => Rig;
+  disciplineRig: (d: 'ski' | 'board') => Rig;
 }
 
 export interface Results {
@@ -325,7 +327,7 @@ export class UI {
           <span class="choice__name">${t(`course.${id}` as Key)}</span>
           <span class="course-meta">
             <span class="diff">${difficultySvg(c.difficulty)}${t(`diff.${c.difficulty}` as Key)}</span>
-            <span>${c.endless ? t(id === 'japan' ? 'course.japanMeta' : 'course.endlessMeta') : `${(c.length / 1000).toFixed(1)} km`}</span>
+            ${c.endless ? `<span><span aria-hidden="true">∞</span><span class="sr-only">${t('course.endless.sr')}</span></span>` : `<span>${(c.length / 1000).toFixed(1)} km</span>`}
             ${b ? `<span>${t('best')} ${b.toLocaleString(getLang())}</span>` : ''}
           </span>
         </span>`;
@@ -338,6 +340,17 @@ export class UI {
     document.body.classList.toggle('is-busy', on);
     document.body.setAttribute('aria-busy', String(on));
     if (on) this.announce('loading', true);
+  }
+
+  /** Real rider + gear renders on the Ski / Snowboard cards; the SVG stays without WebGL. */
+  private riderShots() {
+    for (const d of ['ski', 'board'] as const) {
+      const url = riderShot(this.h.disciplineRig(d));
+      const art = document.querySelector(`input[name="rider"][value="${d}"]`)?.closest('.choice')?.querySelector('.choice__art');
+      if (!url || !art) continue;
+      art.classList.add('choice__art--shot');
+      art.innerHTML = `<img src="${url}" alt="" width="240" height="200" />`;
+    }
   }
 
   selectedCourse(): CourseId {
@@ -360,6 +373,7 @@ export class UI {
       this.refreshHome();
       this.maybeStreak();
     }
+    if (screen === 'rider') this.riderShots();
     const focusTarget: Record<string, string> = { home: 'btn-play', rider: 'rider-title', course: 'course-title' };
     const target = focusTarget[screen];
     if (target) {
@@ -909,10 +923,14 @@ export class UI {
       ['results.score', Math.floor(r.score).toLocaleString(lang)],
       ['results.distance', `${Math.floor(r.distance)} m`],
       ['results.time', `${r.time.toFixed(1)} s`],
-      ['results.flakes', String(r.flakes)],
-      ['results.presents', String(r.presents)],
-      ['results.close', String(r.close)],
-      ['results.tricks', String(r.tricks)],
+      ...([
+        ['results.flakes', r.flakes],
+        ['results.presents', r.presents],
+        ['results.close', r.close],
+        ['results.tricks', r.tricks],
+      ] as [Key, number][])
+        .filter(([, n]) => n > 0)
+        .map(([k, n]): [Key, string] => [k, String(n)]),
     ];
     $('results-stats').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join('');
     $('results-goals').innerHTML = this.goals(r);
@@ -921,7 +939,7 @@ export class UI {
   }
 
   private goals(r: Results) {
-    const chips = [`<li class="goal goal--flakes">+${r.earnedFlakes.toLocaleString('en')} <span>${t('home.bank')}</span></li>`];
+    const chips = r.earnedFlakes ? [`<li class="goal goal--flakes">+${r.earnedFlakes.toLocaleString('en')} <span>${t('home.bank')}</span></li>`] : [];
     if (r.earnedGems) chips.push(`<li class="goal goal--gems">+${r.earnedGems} <span>${t('shop.tab.gems')}</span></li>`);
     const lines: string[] = [];
     const level = booklet.current;
@@ -935,7 +953,7 @@ export class UI {
     ].sort((a, b) => a.price - b.price);
     const next = targets.find((x) => x.price > profile.bank) ?? targets[0];
     if (next) lines.push(next.price <= profile.bank ? fmt('results.canBuy', { item: next.name }) : fmt('results.toGo', { n: (next.price - profile.bank).toLocaleString('en'), item: next.name }));
-    return `<ul class="results__earned">${chips.join('')}</ul>${lines.map((l) => `<p class="results__goal">${l}</p>`).join('')}`;
+    return `${chips.length ? `<ul class="results__earned">${chips.join('')}</ul>` : ''}${lines.map((l) => `<p class="results__goal">${l}</p>`).join('')}`;
   }
 
   private medalFor(r: Results): 'gold' | 'silver' | 'bronze' | 'none' {

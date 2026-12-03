@@ -136,7 +136,7 @@ class AssetStore {
     return this.protos.has(name);
   }
 
-  creature(name: 'yeti' | 'macaque' | 'oni'): CharacterAsset {
+  creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
@@ -329,6 +329,7 @@ class AssetStore {
   loadHimalaya() {
     this.himalayaJob ??= Promise.all([
       this.loadPack('himalaya', MODELS.himalaya, false),
+      this.loadCharacter('samurai-oni', 'creatures', 'creature:samurai-oni'),
       this.loader.loadAsync(`${BASE}models/everest.glb`).then((g) => (this.everest = g.scene)),
     ]).then(() => undefined);
     return this.himalayaJob;

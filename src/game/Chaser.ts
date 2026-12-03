@@ -16,9 +16,9 @@ const YETI_COLORS: Record<string, number> = {
   Tongue: 0xb8435f,
 };
 
-type CreatureName = 'yeti' | 'oni';
+type CreatureName = 'yeti' | 'oni' | 'samurai-oni';
 
-function buildCreature(name: CreatureName, colors: Record<string, number>, height: number, modelHeight: number) {
+function buildCreature(name: CreatureName, colors: Record<string, number>, height: number, modelHeight: number, minY = 0, yaw = Math.PI) {
   const asset = assets.creature(name);
   const model = cloneSkinned(asset.scene);
   model.traverse((o) => {
@@ -32,13 +32,15 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
       if (colors[m.name] !== undefined) c.color.setHex(colors[m.name]);
       c.metalness = 0;
       c.roughness = 0.85;
+      if (!c.emissiveMap) c.emissive.setHex(0);
       return c;
     });
     mesh.material = Array.isArray(mesh.material) ? recolored : recolored[0];
   });
   // Height measured offline: Box3 on a fresh skinned clone returns 0.
   model.scale.setScalar(height / modelHeight);
-  model.rotation.y = Math.PI;
+  model.position.y = -minY * (height / modelHeight);
+  model.rotation.y = yaw;
   const group = new Group();
   group.add(model);
   const mixer = new AnimationMixer(model);
@@ -46,7 +48,7 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     const c = asset.clips.find((a) => a.name.endsWith(`|${n}`));
     return c ? mixer.clipAction(c) : null;
   };
-  return { group, model, mixer, run: clip('Run'), punch: clip('Punch'), idle: clip('Idle') };
+  return { group, model, mixer, base: model.position.y, run: clip('Run'), punch: clip('Punch'), idle: clip('Idle') };
 }
 
 type Creature = ReturnType<typeof buildCreature>;
@@ -81,15 +83,20 @@ export class Chaser {
   }
 
   setCourse(course: string) {
-    const name: CreatureName | null = course === 'arctic' || course === 'couloir' ? 'yeti' : course === 'japan' ? 'oni' : null;
+    const name: CreatureName | null = course === 'arctic' ? 'yeti' : course === 'japan' ? 'oni' : course === 'couloir' ? 'samurai-oni' : null;
     for (const c of Object.values(this.creatures)) c.group.visible = false;
     this.creature = null;
     this.action = null;
     if (name) {
       let c = this.creatures[name];
       if (!c) {
-        // Oni: static sculpt (17.8 units tall), motion is procedural.
-        c = name === 'yeti' ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64) : buildCreature('oni', {}, 2.9, 17.76);
+        // Oni sculpts are static (heights measured offline), motion is procedural.
+        c =
+          name === 'yeti'
+            ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64)
+            : name === 'oni'
+              ? buildCreature('oni', {}, 2.9, 17.76)
+              : buildCreature('samurai-oni', {}, 2.7, 7.71, -2.71, 0);
         curveTree(c.group);
         this.creatures[name] = c;
         this.root.add(c.group);
@@ -128,7 +135,7 @@ export class Chaser {
       monster.mixer.update(dt);
     } else if (monster) {
       const stride = reducedMotion ? 0 : Math.abs(Math.sin(this.t * 7));
-      monster.model.position.y = this.caught ? 0 : stride * 0.35;
+      monster.model.position.y = monster.base + (this.caught ? 0 : stride * 0.35);
       monster.model.rotation.x = this.caught ? 0.45 : 0.12 + stride * 0.08;
       monster.model.rotation.z = reducedMotion ? 0 : Math.sin(this.t * 7) * 0.08;
     } else {

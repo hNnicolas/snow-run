@@ -270,6 +270,8 @@ body.is-locked dialog { touch-action: pan-y; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .choice__art { display: grid; place-items: center; height: 64px; color: var(--gold); }
 .choice__art svg { height: 56px; width: 56px; }
+.choice__art--shot { height: 150px; border-radius: 12px; background: radial-gradient(ellipse at 50% 85%, rgba(255, 255, 255, 0.22), transparent 65%); }
+.choice__art--shot img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .choice__name { font-weight: 800; font-size: 1.1rem; }
 .choice__desc { color: var(--muted); font-size: 0.9rem; }
 
@@ -473,6 +475,7 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
   .logo { font-size: clamp(2.4rem, 9vh, 4rem); }
   .sheet { padding: 12px; }
   .choice__art { height: 40px; }
+  .choice__art--shot { height: 96px; }
   .course-card .preview { height: 56px; }
   .btn--play { min-height: 54px; }
 }
