@@ -462,7 +462,7 @@ export class Game {
     this.savePending = false;
     this.gifts = 0;
     this.banked = false;
-    this.chaser.setCourse(this.course);
+    this.chaser.setCourse(this.course, this.discipline);
     profile.startRun();
     this.ui.letters(booklet.lettersFound);
     this.ui.multiplier(booklet.multiplier);

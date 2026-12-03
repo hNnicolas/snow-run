@@ -1,4 +1,4 @@
-import { AnimationMixer, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction } from 'three';
+import { AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/Assets';
 import { damp } from '../util/math';
@@ -16,9 +16,12 @@ const YETI_COLORS: Record<string, number> = {
   Tongue: 0xb8435f,
 };
 
-type CreatureName = 'yeti' | 'oni' | 'samurai-oni';
+type CreatureName = 'yeti' | 'oni' | 'samurai-oni' | 'snowboarder';
 
-function buildCreature(name: CreatureName, colors: Record<string, number>, height: number, modelHeight: number, minY = 0, yaw = Math.PI) {
+const CLIPS = { run: 'Run', punch: 'Punch', idle: 'Idle' };
+
+/** `modelHeight` 0: measured on the posed skeleton (skinned Box3 needs the precise pass). */
+function buildCreature(name: CreatureName, colors: Record<string, number>, height: number, modelHeight: number, minY = 0, yaw = Math.PI, clips = CLIPS) {
   const asset = assets.creature(name);
   const model = cloneSkinned(asset.scene);
   model.traverse((o) => {
@@ -37,7 +40,13 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     });
     mesh.material = Array.isArray(mesh.material) ? recolored : recolored[0];
   });
-  // Height measured offline: Box3 on a fresh skinned clone returns 0.
+  if (!modelHeight) {
+    model.updateMatrixWorld(true);
+    model.traverse((o) => (o as SkinnedMesh).isSkinnedMesh && (o as SkinnedMesh).skeleton.update());
+    const box = new Box3().setFromObject(model, true);
+    modelHeight = box.max.y - box.min.y || 1;
+    minY = box.min.y;
+  }
   model.scale.setScalar(height / modelHeight);
   model.position.y = -minY * (height / modelHeight);
   model.rotation.y = yaw;
@@ -45,10 +54,10 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
   group.add(model);
   const mixer = new AnimationMixer(model);
   const clip = (n: string) => {
-    const c = asset.clips.find((a) => a.name.endsWith(`|${n}`));
+    const c = asset.clips.find((a) => a.name === n || a.name.endsWith(`|${n}`));
     return c ? mixer.clipAction(c) : null;
   };
-  return { group, model, mixer, base: model.position.y, run: clip('Run'), punch: clip('Punch'), idle: clip('Idle') };
+  return { group, model, mixer, base: model.position.y, run: clip(clips.run), punch: clip(clips.punch), idle: clip(clips.idle) };
 }
 
 type Creature = ReturnType<typeof buildCreature>;
@@ -82,8 +91,10 @@ export class Chaser {
     this.action = action;
   }
 
-  setCourse(course: string) {
-    const name: CreatureName | null = course === 'arctic' ? 'yeti' : course === 'japan' ? 'oni' : course === 'couloir' ? 'samurai-oni' : null;
+  /** Snowboarders are chased by the snowboard instructor once his model has loaded. */
+  setCourse(course: string, discipline: 'ski' | 'board' = 'ski') {
+    const monster: CreatureName | null = course === 'arctic' ? 'yeti' : course === 'japan' ? 'oni' : course === 'couloir' ? 'samurai-oni' : null;
+    const name: CreatureName | null = monster ?? (discipline === 'board' && assets.hasCreature('snowboarder') ? 'snowboarder' : null);
     for (const c of Object.values(this.creatures)) c.group.visible = false;
     this.creature = null;
     this.action = null;
@@ -96,7 +107,9 @@ export class Chaser {
             ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64)
             : name === 'oni'
               ? buildCreature('oni', {}, 2.9, 17.76)
-              : buildCreature('samurai-oni', {}, 2.7, 7.71, -2.71, 0);
+              : name === 'samurai-oni'
+                ? buildCreature('samurai-oni', {}, 2.7, 7.71, -2.71, 0)
+                : buildCreature('snowboarder', {}, 1.75, 0, 0, Math.PI, { run: 'Idle', punch: 'Victory', idle: 'Idle' });
         curveTree(c.group);
         this.creatures[name] = c;
         this.root.add(c.group);

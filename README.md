@@ -97,7 +97,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 ### Living slopes
 - **Weather** from clear skies to heavy snow and fog, picked at random each run.
 - **Avalanches** pour down the valley side and leave deep powder across the piste. One lane always stays open.
-- **Chasers**: after a hit, the ski instructor, a yeti (Arctic), an oni (Japan) or a samurai oni (Himalaya) closes in until you recover.
+- **Chasers**: after a hit, the ski or snowboard instructor (matching your discipline), a yeti (Arctic), an oni (Japan) or a samurai oni (Himalaya) closes in until you recover.
 - **Snowcats** to ride over, rope bridges, chairlifts, lit chalets and steaming onsen.
 - **Hazard markers** before low obstacles at high speed.
 - **Off-piste forks** on Himalayan Peaks: a line of rocks and markers splits the run. A sign in the corner counts down to the split, then shows your side is locked until the lanes merge. Commit to the groomed piste, or take the powder corridor with more flakes, logs to jump and a higher avalanche risk.

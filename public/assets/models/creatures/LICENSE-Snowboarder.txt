@@ -1,0 +1,3 @@
+snowboarder.glb — "Snowboarder Onirix" by onirix — https://sketchfab.com/3d-models/snowboarder-onirix-b8a85b8427c64d098ca598188baca93c
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: textures resized to 256 px WebP, compressed.

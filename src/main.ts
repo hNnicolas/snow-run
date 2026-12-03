@@ -40,6 +40,7 @@ async function main() {
   const game = new Game(engine);
   game.boot();
   engine.start();
+  void assets.loadSnowboarder();
   (window as unknown as { __game: Game }).__game = game;
 }
 

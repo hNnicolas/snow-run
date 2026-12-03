@@ -136,7 +136,16 @@ class AssetStore {
     return this.protos.has(name);
   }
 
-  creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni'): CharacterAsset {
+  hasCreature(name: string) {
+    return this.characters.has(`creature:${name}`);
+  }
+
+  /** Snowboard instructor: fetched in the background after startup (0.4 MB). */
+  loadSnowboarder() {
+    return this.loadCharacter('snowboarder', 'creatures', 'creature:snowboarder').catch(() => undefined);
+  }
+
+  creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni' | 'snowboarder'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
