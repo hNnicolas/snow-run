@@ -419,9 +419,10 @@ export class Game {
   }
 
   private ensureCourse(c: CourseId) {
-    if (c !== 'japan') return Promise.resolve();
+    const job = c === 'japan' ? assets.loadJapan() : c === 'couloir' ? assets.loadHimalaya() : null;
+    if (!job) return Promise.resolve();
     this.ui.setBusy(true);
-    return assets.loadJapan().finally(() => this.ui.setBusy(false));
+    return job.finally(() => this.ui.setBusy(false));
   }
 
   private beginCountdown() {

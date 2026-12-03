@@ -1,0 +1,8 @@
+Models in pack-himalaya.glb and everest.glb are licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: simplified, textures resized to WebP, meshopt-compressed; prayer wheel stood upright; tents extracted and recoloured; snow added in a shader on Everest.
+
+Mount Everest - Himalaya by dijix009 - https://sketchfab.com/3d-models/mount-everest-himalaya-80d588d076a24019b7708d43e670a631
+Buddhist Stupa Shrine Realistic Low Poly by Semantic Creation - https://sketchfab.com/3d-models/buddhist-stupa-shrine-realistic-low-poly-bf73366362cb42bba9d10fd96568741a
+Prayer Wheel by Özlem Çandır - https://sketchfab.com/3d-models/prayer-wheel-8da83b65c713447586d7e6182d78dd06
+yak by toro ardido modelos 3d - https://sketchfab.com/3d-models/yak-f04e827e94d048d2a72116faf0f67988
+Low Poly Tents Collection (V1) by CircuitZ - https://sketchfab.com/3d-models/low-poly-tents-collection-v1-3381abbe9aa0401ea6c6a2bea05f2f9a

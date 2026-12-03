@@ -1,6 +1,6 @@
 const MUSIC = `${import.meta.env.BASE_URL}assets/music/`;
 /** Courses sharing another course's track. */
-const TRACK_FILE: Record<string, string> = { couloir: 'arctic' };
+const TRACK_FILE: Record<string, string> = {};
 const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 0.55;
 

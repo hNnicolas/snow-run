@@ -42,10 +42,10 @@ Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, du
 |---|---|---|---|---|
 | 🟢 | **Christmas Village** | Easy | 1.9 km | Sunset over lit chalets, chairlift and festive decorations |
 | 🔵 | **Frozen Forest** | Medium | 2.5 km | Clear day, pine forest, rope bridges |
-| 🔴 | **Arctic Extreme** | Hard | 3.0 km | Night, blizzard, aurora, igloos, tunnels through the mountain |
-| ⚫ | **Himalayan Peaks** | Expert | 3.4 km | Steep, narrow couloir with forks: stay on the marked piste or drop into the ungroomed off-piste corridor |
-| 🔴 | **North Pole** | Endless | ∞ | Three looping zones: Candy Lane, Pine Valley, Ice Ridge |
 | 🔵 | **Japan Powder** | Endless | ∞ | Mount Fuji, torii shrine path, onsen village with snow macaques, bamboo forest |
+| 🔴 | **Arctic Extreme** | Hard | 3.0 km | Night, blizzard, aurora, igloos, tunnels through the mountain |
+| 🔴 | **North Pole** | Endless | ∞ | Three looping zones: Candy Lane, Pine Valley, Ice Ridge |
+| ⚫ | **Himalayan Peaks** | Expert | 3.4 km | Steep couloir under Everest, stupas, prayer wheels and flags, yak herds, base camps; forks between the marked piste and an ungroomed off-piste corridor |
 
 Slope markers and run cards use the ski-resort color code, with a shape for each level (circle, square, diamond, double diamond) so the difficulty never relies on color alone.
 
@@ -127,7 +127,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | Rendering | Three.js r187, TypeScript, Vite. No game framework. |
 | World | Track and terrain streamed in 80 m chunks; a vertex-shader "curved world" bend for the rolling horizon (`?curve=0.001` to tweak) |
 | Physics | Fixed 1/120 s sub-steps: identical trajectories at any frame rate |
-| Models | glTF packs compressed with meshopt + quantization (`assets-src/` → `public/assets/models/`), Japan pack loaded on demand |
+| Models | glTF packs compressed with meshopt + quantization (`assets-src/` → `public/assets/models/`), Japan and Himalaya packs loaded on demand |
 | Lighting | Real HDR panoramas for reflections, photographed skies rotated to the sun, bloom limited to actual lights |
 | Performance | Instanced scenery and pickups, object pools, no allocation per frame, adaptive quality tiers |
 | Audio | One streamed music track per map; soft synthesized sound effects (Web Audio) |
@@ -166,4 +166,4 @@ Requires Node 20+. For GitHub Pages, build with `BASE_PATH=/snow-run/`. Pushes t
 - **3D models**: Kenney, Quaternius, Gobkit and many Sketchfab and Poly Pizza artists, under CC0 or CC-BY. Every model, author and license is listed in [ASSETS_CREDITS.md](ASSETS_CREDITS.md) and in the in-game Credits dialog.
 - **Skies and textures**: Poly Haven and ambientCG (CC0); particles by Kenney (CC0).
 - **Font**: Luckiest Guy by Astigmatic (Apache 2.0).
-- **Music**: tracks supplied by the project owner.
+- **Music**: tracks supplied by the project owner; Himalayan Peaks: “Electro Summer Positive Party” by Alex Kizenkov (Pixabay Content License).

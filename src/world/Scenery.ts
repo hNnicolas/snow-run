@@ -248,6 +248,10 @@ export interface Onsen {
   d: number;
 }
 
+const HIMALAYA_DECOR: ProtoName[] = ['snow-pile', 'log_large', 'stump_old', 'snow-pile'];
+/** Tibetan prayer flag order: blue, white, red, green, yellow. */
+const PRAYER_COLORS = [0x2f6fd0, 0xf4f4f0, 0xd8322e, 0x2f9a4c, 0xf2c230];
+
 const CHALETS: [ProtoName, number][] = [
   ['chalet-alpine', 12],
   ['cottage', 8],
@@ -327,6 +331,7 @@ export class Scenery {
       const arch = BIOME_ARCH[b];
       if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1], archFrame(def.pisteHalf * 2 + 2, new Color(arch[1]).getHex())), true);
     }
+    if (def.id === 'couloir') this.registerHimalaya();
     if (def.id === 'japan') {
       this.scatter.register('hot-spring', assets.proto('hot-spring').parts.map((p) => {
         const name = (p.material as MeshStandardMaterial).name;
@@ -412,8 +417,9 @@ export class Scenery {
     const dens = this.density;
     const biome = biomeAt(def.id, s0 + CHUNK_LENGTH / 2);
     const mix = biome ? BIOME_MIX[biome] : { forest: 1, chalets: 1, decor: 1, rocks: 1 };
-    const decorSet = biome ? BIOME_DECOR[biome] : DECOR;
+    const decorSet = biome ? BIOME_DECOR[biome] : def.id === 'couloir' ? HIMALAYA_DECOR : DECOR;
     if (biome) this.buildBiome(chunk, biome, s0, s1, r, zones);
+    if (def.id === 'couloir') this.buildHimalaya(chunk, s0, s1, r, zones);
 
     if (s0 <= 8 && 8 < s1) {
       this.put(chunk, 'start', 8, 0, this.yawAlong(8), 1);
@@ -638,6 +644,70 @@ export class Scenery {
   }
 
   
+
+  private registerHimalaya() {
+    const reg = (name: ProtoName, recolor: Record<string, number> = {}) =>
+      this.scatter.register(name, assets.fitted(name, 1, 1, 1).map((p) => {
+        const c = recolor[p.material.name];
+        if (c === undefined) return p;
+        const m = (p.material as MeshStandardMaterial).clone();
+        m.color.setHex(c);
+        return { geometry: p.geometry, material: m };
+      }), true);
+    reg('stupa');
+    reg('prayer-wheel');
+    reg('yak');
+    reg('tent-a', { TentBedding: 0xe8641c });
+    reg('tent-b', { Green: 0xf0b428 });
+    PRAYER_COLORS.forEach((c, i) => this.scatter.register(`prayer-flag-${i}`, pisteFlag(c), true));
+  }
+
+  /** Mani shrines (stupa, prayer wheels, flag poles), yak herds and expedition base camps. */
+  private buildHimalaya(chunk: number, s0: number, s1: number, r: Rng, zones: Zone[]) {
+    const ph = this.def.pisteHalf;
+    const flag = (s: number, d: number, i: number) => this.put(chunk, `prayer-flag-${i % PRAYER_COLORS.length}`, s, d, this.yawAlong(s) + Math.PI / 2, 2.1, 0.2);
+    for (let s = Math.ceil((s0 - 70) / 240) * 240 + 70; s < s1; s += 240) {
+      const side = Math.round(s / 240) % 2 ? 1 : -1;
+      const d = side * (ph + 9);
+      if (this.inTunnel(s) || !zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 6)) continue;
+      this.putModel(chunk, 'stupa', s, d, this.yawAlong(s) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), 5.5, 0.2);
+      for (let k = 0; k < 4; k++) this.putModel(chunk, 'prayer-wheel', s - 9 - k * 1.3, side * (ph + 4.2), this.yawAlong(s) + (side > 0 ? -Math.PI / 2 : Math.PI / 2), 1.5, 0.1);
+      flag(s + 5, side * (ph + 5.5), r.int(0, 4));
+      flag(s + 6.5, side * (ph + 12), r.int(0, 4));
+      zones.push({ s, d, r: 5 }, { s: s - 11, d: side * (ph + 4.2), r: 3.5 });
+    }
+    for (let s = Math.ceil(s0 / 56) * 56 + 28; s < s1; s += 56) {
+      if (this.inTunnel(s) || s < 40) continue;
+      const side = r.chance(0.5) ? 1 : -1;
+      const d = side * (ph + r.range(3, 6));
+      if (!zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 1)) continue;
+      flag(s, d, Math.round(s / 56));
+      zones.push({ s, d, r: 1 });
+    }
+    if (r.chance(0.55)) {
+      const s = r.range(s0 + 10, s1 - 10);
+      const side = r.chance(0.5) ? 1 : -1;
+      const d = side * (ph + r.range(14, 28));
+      if (!this.inTunnel(s) && zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 8)) {
+        const n = r.int(2, 4);
+        for (let k = 0; k < n; k++) this.putModel(chunk, 'yak', s + r.range(-6, 6), d + r.range(-5, 5), r.range(0, Math.PI * 2), r.range(1.5, 1.8), 0.05);
+        zones.push({ s, d, r: 9 });
+      }
+    }
+    for (let s = Math.ceil((s0 - 380) / 600) * 600 + 380; s < s1; s += 600) {
+      const side = Math.round(s / 600) % 2 ? -1 : 1;
+      const d = side * (ph + 15);
+      if (this.inTunnel(s) || !zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 12)) continue;
+      for (let k = 0; k < 5; k++) {
+        const ts = s + (k - 2) * 5.5 + r.range(-1, 1);
+        const td = d + side * r.range(-1, 3);
+        this.putModel(chunk, k % 2 ? 'tent-b' : 'tent-a', ts, td, this.yawAlong(ts) + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + r.range(-0.4, 0.4), 2.1, 0.15);
+      }
+      flag(s - 15, d - side * 6, 0);
+      flag(s + 15, d - side * 6, 2);
+      zones.push({ s, d, r: 16 });
+    }
+  }
 
   private putModel(chunk: number, name: ProtoName, s: number, d: number, yaw: number, height: number, sink = 0.1) {
     this.put(chunk, name, s, d, yaw, height / assets.proto(name).size.y, sink);

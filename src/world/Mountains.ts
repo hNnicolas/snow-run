@@ -16,7 +16,7 @@ export class Mountains {
   private peakMaterial: MeshLambertMaterial;
   private haze = { value: new Color() };
   private hazeAmount = { value: 0 };
-  private fuji: {
+  private summit: {
     holder: Group;
     tint: { value: Color };
     haze: { value: Color };
@@ -123,7 +123,7 @@ export class Mountains {
     return floor;
   }
 
-  setFuji(model: Object3D, span: number, height: number, distance: number) {
+  setSummit(model: Object3D, span: number, height: number, distance: number) {
     const root = model.clone(true);
     root.updateMatrixWorld(true);
     const box = new Box3().setFromObject(root);
@@ -179,7 +179,7 @@ export class Mountains {
             diffuseColor.rgb = mix(diffuseColor.rgb, uHaze, foot);`,
           );
       };
-      mat.customProgramCacheKey = () => 'fuji-snow';
+      mat.customProgramCacheKey = () => 'summit-snow';
       mesh.material = mat;
       mesh.frustumCulled = false;
       mesh.renderOrder = -6;
@@ -192,13 +192,13 @@ export class Mountains {
     // Recomputed every frame (ranges follow the camera).
     top.value = (peak.y - box.min.y) * kv;
     this.group.add(holder);
-    this.fuji = { holder, tint, haze, center, top, bottom, rise: top.value };
+    this.summit = { holder, tint, haze, center, top, bottom, rise: top.value };
   }
 
   apply(a: Ambiance) {
-    if (this.fuji) {
-      this.fuji.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
-      this.fuji.haze.value.copy(a.fog);
+    if (this.summit) {
+      this.summit.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
+      this.summit.haze.value.copy(a.fog);
     }
     this.haze.value.copy(a.fog);
     this.hazeAmount.value = a.haze * 0.45;
@@ -206,11 +206,11 @@ export class Mountains {
 
   setFog(color: Color) {
     this.haze.value.copy(color);
-    this.fuji?.haze.value.copy(color);
+    this.summit?.haze.value.copy(color);
   }
 
   setVeil(v: number) {
-    this.fuji?.holder.traverse((o) => {
+    this.summit?.holder.traverse((o) => {
       const m = (o as Mesh).material as MeshBasicMaterial | undefined;
       if (!m || !(o as Mesh).isMesh) return;
       m.transparent = v > 0.01;
@@ -224,10 +224,10 @@ export class Mountains {
 
   update(camPos: Vector3) {
     this.group.position.set(camPos.x, camPos.y - 70, camPos.z);
-    if (this.fuji) {
-      this.fuji.bottom.value = this.group.position.y + this.fuji.holder.position.y;
-      this.fuji.top.value = this.fuji.bottom.value + this.fuji.rise;
-      this.fuji.center.value.set(camPos.x + this.fuji.holder.position.x, camPos.z + this.fuji.holder.position.z);
+    if (this.summit) {
+      this.summit.bottom.value = this.group.position.y + this.summit.holder.position.y;
+      this.summit.top.value = this.summit.bottom.value + this.summit.rise;
+      this.summit.center.value.set(camPos.x + this.summit.holder.position.x, camPos.z + this.summit.holder.position.z);
     }
   }
 }

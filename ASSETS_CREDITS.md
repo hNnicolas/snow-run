@@ -38,6 +38,12 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Low-Poly Freeride Skis | Romainhj | https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5 | CC-BY 4.0 | Shop: Powder white, Sunset and Sakura skis (textures resized to WebP, compressed) |
 | Oni | Mardukblake | https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f | CC-BY 4.0 | Oni chasing you on Japan Powder (simplified, textures resized) |
 | Mount Fuji (terrain with satellite texture) | bimadwiananto | https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3 | CC-BY 4.0 | Mount Fuji on the Japan horizon (diorama base removed, texture resized to WebP, snow added in a shader) |
+| Mount Everest - Himalaya | dijix009 | https://sketchfab.com/3d-models/mount-everest-himalaya-80d588d076a24019b7708d43e670a631 | CC-BY 4.0 | Mount Everest on the Himalayan Peaks horizon (terrain only, simplified, texture resized to WebP, snow added in a shader) |
+| Buddhist Stupa Shrine Realistic Low Poly | Semantic Creation | https://sketchfab.com/3d-models/buddhist-stupa-shrine-realistic-low-poly-bf73366362cb42bba9d10fd96568741a | CC-BY 4.0 | Himalayan Peaks: stupas along the run (simplified, texture resized to WebP) |
+| Prayer Wheel | Özlem Çandır | https://sketchfab.com/3d-models/prayer-wheel-8da83b65c713447586d7e6182d78dd06 | CC-BY 4.0 | Himalayan Peaks: rows of prayer wheels by the stupas (stood upright, texture resized to WebP) |
+| yak | toro ardido modelos 3d | https://sketchfab.com/3d-models/yak-f04e827e94d048d2a72116faf0f67988 | CC-BY 4.0 | Himalayan Peaks: yak herds (simplified, texture resized to WebP) |
+| Low Poly Tents Collection (V1) | CircuitZ | https://sketchfab.com/3d-models/low-poly-tents-collection-v1-3381abbe9aa0401ea6c6a2bea05f2f9a | CC-BY 4.0 | Himalayan Peaks: expedition base camps (two tents extracted, recoloured orange and yellow) |
+| Electro Summer Positive Party | Alex Kizenkov | https://pixabay.com/music/ | Pixabay Content License | Himalayan Peaks music |
 | Japanese hot springs (andon lantern, wooden bucket) | seirogan | https://sketchfab.com/3d-models/01109a50c608456e8162ce48e709b3d2 | CC-BY 4.0 | Onsen accessories (extracted, simplified, textures baked) |
 | Snow 02 (colour) | Rob Tuytel / Poly Haven | https://polyhaven.com/a/snow_02 | CC0 | Snow grain on the ground |
 | Snowy Field, Winter Lake 01, Kloppenheim 02 (tonemapped panoramas) | Poly Haven | https://polyhaven.com/hdris | CC0 | Environment lighting for day, sunset and night |

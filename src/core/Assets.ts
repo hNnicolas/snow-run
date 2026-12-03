@@ -70,6 +70,7 @@ const MODELS = {
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring',
   ],
+  himalaya: ['stupa', 'prayer-wheel', 'yak', 'tent-a', 'tent-b'],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
 
@@ -85,7 +86,7 @@ const NATURE_PALETTE: Record<string, number> = {
   stone: 0x8a8f96,
 };
 
-export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number];
+export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number] | (typeof MODELS.himalaya)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
 /** Dequantize: meshopt-quantized attributes break once transformed. */
@@ -299,6 +300,8 @@ class AssetStore {
 
   private japanJob: Promise<void> | null = null;
   private fuji: Group | null = null;
+  private himalayaJob: Promise<void> | null = null;
+  private everest: Group | null = null;
 
   /** Recenter xz, base at y=0, scale, optional quarter turn. Ready for InstancedMesh. */
   fitted(name: ProtoName, sx: number, sy: number, sz: number, quarter = false): ProtoPart[] {
@@ -316,6 +319,19 @@ class AssetStore {
 
   fujiModel() {
     return this.fuji;
+  }
+
+  everestModel() {
+    return this.everest;
+  }
+
+  /** Himalayan Peaks pack: loaded on demand. */
+  loadHimalaya() {
+    this.himalayaJob ??= Promise.all([
+      this.loadPack('himalaya', MODELS.himalaya, false),
+      this.loader.loadAsync(`${BASE}models/everest.glb`).then((g) => (this.everest = g.scene)),
+    ]).then(() => undefined);
+    return this.himalayaJob;
   }
 
   /** Japan pack: loaded on demand. */
@@ -375,7 +391,7 @@ class AssetStore {
         color: group === 'nature' && NATURE_PALETTE[m.name] !== undefined ? new Color(NATURE_PALETTE[m.name]) : m.color,
         roughness: Math.max(m.roughness ?? 0.8, 0.65),
         metalness: 0,
-        flatShading: !textured,
+        flatShading: !textured && !(group === 'himalaya' && m.map),
         vertexColors: vc,
         transparent: m.transparent,
         opacity: m.opacity,
@@ -383,7 +399,8 @@ class AssetStore {
       mat.name = m.name;
       // Resort models: original colors, no snow cover.
       // Japan: light snow only, else bamboo leaves turn into white quads.
-      if (group !== 'resort') snowCover(mat, textured ? 0.25 : group === 'japan' ? 0.35 : 1);
+      // Yak fur stays dark: no snow.
+      if (group !== 'resort' && m.name !== 'Yak') snowCover(mat, textured ? 0.25 : group === 'japan' || group === 'himalaya' ? 0.35 : 1);
       shared = mat;
       this.materials.set(key, shared);
     }

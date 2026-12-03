@@ -148,10 +148,8 @@ export class World {
       this.root.add(this.lift.group);
     }
     this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' || def.id === 'couloir' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
-    if (def.id === 'japan') {
-      const fuji = assets.fujiModel();
-      if (fuji) this.mountains.setFuji(fuji, 1900, 420, 1450);
-    }
+    const summit = def.id === 'japan' ? assets.fujiModel() : def.id === 'couloir' ? assets.everestModel() : null;
+    if (summit) this.mountains.setSummit(summit, def.id === 'japan' ? 1900 : 2600, def.id === 'japan' ? 420 : 720, def.id === 'japan' ? 1450 : 1500);
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
     curveTree(this.root);

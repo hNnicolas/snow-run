@@ -252,7 +252,7 @@ export function courseProgress(def: CourseDef, s: number) {
   return Math.max(0, Math.min(1, s / (def.endless ? ENDLESS_RAMP : def.length)));
 }
 
-export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic", "couloir", "endless", "japan"];
+export const COURSE_ORDER: CourseId[] = ["village", "forest", "japan", "arctic", "endless", "couloir"];
 
 export const OFF_PISTE_LANE = 1;
 
