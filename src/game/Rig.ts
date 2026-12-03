@@ -17,7 +17,6 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { assets, type CharacterName } from "../core/Assets";
-import { buildSkiPole, propMaterialNoSnow } from "../world/props";
 import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
@@ -118,6 +117,23 @@ function heroMaterial(src: MeshStandardMaterial) {
   return mat;
 }
 
+/** Bâton de ski importé (KylePCT) : poignée à l'origine, 1,15 m jusqu'à la rondelle. */
+function skiPole() {
+  const g = new Group();
+  for (const p of assets.proto("ski-pole").parts) {
+    const mesh = new Mesh(p.geometry, p.material);
+    mesh.castShadow = true;
+    g.add(mesh);
+  }
+  const size = assets.proto("ski-pole").size;
+  const k = 1.15 / size.y;
+  g.children.forEach((m) => {
+    m.scale.setScalar(k);
+    m.position.y = -(size.y - 0.14) * k;
+  });
+  return g;
+}
+
 /** Article par défaut recoloré (skis, planche ou bonnet des figurants). */
 function withColor(item: GearItem, color: number | null, tint = false): GearItem {
   if (color === null) return item;
@@ -204,8 +220,7 @@ export class Rig {
       }
       if (profile.kind === "kenney")
         for (const arm of [this.bones.armL, this.bones.armR]) {
-          const pole = new Mesh(buildSkiPole(), propMaterialNoSnow);
-          pole.castShadow = true;
+          const pole = skiPole();
           pole.scale.setScalar(1 / CHARACTER_SCALE);
           pole.position.set(0, -0.13, 0.03);
           arm.add(pole);
@@ -215,8 +230,7 @@ export class Rig {
         // Autres squelettes : bâton tenu en main, orienté en espace monde à chaque frame.
         this.model.updateMatrixWorld(true);
         for (const hand of [this.bones.handL, this.bones.handR]) {
-          const pole = new Mesh(buildSkiPole(), propMaterialNoSnow);
-          pole.castShadow = true;
+          const pole = skiPole();
           // Mains basses (personnages trapus) : bâton plus court, sinon il plonge dans la neige.
           pole.scale.setScalar(0.65 / hand.getWorldScale(tmpV).x);
           hand.add(pole);

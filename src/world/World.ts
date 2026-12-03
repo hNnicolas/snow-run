@@ -279,6 +279,7 @@ export class World {
     this.lamp.position.set(playerPos.x, playerPos.y + 3.2, playerPos.z - 2.5);
     this.sky.update(time, camPos);
     this.mountains.update(camPos);
+    this.scenery.updateBore(s);
     this.snow.update(time, camPos);
     this.lift?.update(s, time);
     this.troop?.update(dt, s);

@@ -1,4 +1,5 @@
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
@@ -19,19 +20,17 @@ import {
   Vector3,
   type Material,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { assets, type ProtoName } from "../core/Assets";
 import { lerp, rng, type Rng } from "../util/math";
 import { CHUNK_LENGTH } from "../world/Terrain";
 import { LANE_WIDTH, type Track } from "../world/Track";
 import { Scatter } from "../world/Scatter";
 import {
-  buildBanner,
-  buildBoostPad,
   bulbGeometry,
   bulbMaterials,
   goldMaterial,
   iceMaterial,
-  propMaterial,
 } from "../world/props";
 import { courseProgress, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
@@ -170,6 +169,39 @@ function starParts() {
     p.geometry.translate(0, -(bb.max.y + bb.min.y) / 2, 0);
     return { geometry: p.geometry, material: goldMaterial as Material };
   });
+}
+
+/** Plaque d'accélération : deux chevrons importés (Dragos Circa) à plat sur la neige, lumineux. */
+function chevronParts(glow: Material) {
+  const size = assets.proto("chevron").size;
+  return assets.fitted("chevron", 2.2 / size.x, 0.08 / size.y, 1 / size.z).map((p) => ({
+    geometry: mergeGeometries([p.geometry.clone().translate(0, 0, -0.45), p.geometry.clone().translate(0, 0, 0.7)], false)!,
+    material: glow,
+  }));
+}
+
+/** Banderole à passer en se baissant : portique de départ importé (Zsky), toile au-dessus de BANNER_CLEAR, guirlande devant. */
+const BANNER_CLEAR = 1.6;
+function bannerParts(width: number) {
+  const proto = assets.proto("race-banner");
+  const cloth = new Box3();
+  for (const p of proto.parts) {
+    if ((p.material as MeshStandardMaterial).name !== "Write_BeginFlag") continue;
+    p.geometry.computeBoundingBox();
+    cloth.union(p.geometry.boundingBox!);
+  }
+  const ky = BANNER_CLEAR / cloth.min.y;
+  // Modèle tourné d'un quart : sa largeur (z) devient la largeur de piste (x).
+  const parts = assets.fitted("race-banner", 0.25 / proto.size.x, ky, width / proto.size.z, true).map((p) => {
+    if ((p.material as MeshStandardMaterial).name !== "Write_BeginFlag") return p;
+    // Toile rouge de Noël : bien visible de loin, il faut se baisser.
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.color.set(0xc8202f);
+    return { ...p, material: mat as Material };
+  });
+  const mid = ((cloth.min.y + cloth.max.y) / 2) * ky;
+  const bulbs = Array.from({ length: 13 }, (_, i) => new Vector3(-width / 2 + (i * width) / 12, mid, 0.2));
+  return { parts, bulbs };
 }
 
 const HAZARD_HEIGHT = 2.2;
@@ -387,16 +419,10 @@ export class Spawner {
       iceMaterial.needsUpdate = true;
     }
     ICE_SHAPES.forEach((shape, i) => this.scatter.register(`ice${i}`, iceParts(shape), true));
-    const banner = buildBanner(LANE_WIDTH * 3 + 1);
+    const banner = bannerParts(LANE_WIDTH * 3 + 1);
     this.bannerBulbs = banner.bulbs;
-    this.scatter.registerGeometry("banner", banner.frame, propMaterial, true);
-    const bannerSingle = buildBanner(LANE_WIDTH - 0.2);
-    this.scatter.registerGeometry(
-      "banner1",
-      bannerSingle.frame,
-      propMaterial,
-      true,
-    );
+    this.scatter.register("banner", banner.parts, true);
+    this.scatter.register("banner1", bannerParts(LANE_WIDTH - 0.2).parts, true);
     bulbMaterials.forEach((m, i) =>
       this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m),
     );
@@ -542,7 +568,7 @@ export class Spawner {
       roughness: 0.4,
     });
     boostMat.userData.baseIntensity = 1.6;
-    const boost = [{ geometry: buildBoostPad(), material: boostMat }];
+    const boost = chevronParts(boostMat);
     const mk = (
       parts: { geometry: Mesh["geometry"]; material: Mesh["material"] }[],
       cap: number,

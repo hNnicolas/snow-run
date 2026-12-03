@@ -1,9 +1,10 @@
-import { CircleGeometry, Color, Matrix4, MeshStandardMaterial, type Material, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
+import { Color, Matrix4, MeshStandardMaterial, Vector2, type Material, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PISTE_COLOR, type CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
+import { snowCover } from './materials';
 
 /** Filet de sécurité : tronçons de barrière importée (okystik) bout à bout le long de z, orange signalisation. */
 function safetyNet(length: number, sections: number) {
@@ -32,6 +33,57 @@ function bridgeBulbs(span: number, height: number) {
   return Array.from({ length: 15 }, (_, i) => {
     const t = i / 14;
     return new Vector3(-span / 2 + t * span, height - 0.7 - Math.sin(t * Math.PI) * 0.6, 1.6);
+  });
+}
+
+const TUNNEL_LENGTH = 72;
+/** Onsen importé : largeur posée, dessus du socle, surface de l'eau et centre du bassin (unités du modèle). */
+const ONSEN_WIDTH = 7.5;
+const ONSEN_STAGE = 0.96;
+const ONSEN_SURFACE = 0.82;
+const ONSEN_WATER = [2.15, 1.78];
+const bore = {
+  uBore: { value: Array.from({ length: 6 }, () => new Vector3()) },
+  uBoreCount: { value: 0 },
+  uBoreSize: { value: new Vector2() },
+};
+
+/** Montagne au-dessus d'un tunnel : neige sur les replats, roche évidée dans l'enveloppe du tube (demi-ellipse). */
+function tunnelMountain(boreWidth: number) {
+  bore.uBoreSize.value.set(boreWidth, boreWidth * 1.15);
+  return assets.fitted('tunnel-mountain', 1, 1, 1).map((p) => {
+    const mat = snowCover((p.material as MeshStandardMaterial).clone(), 0.7);
+    const snow = mat.onBeforeCompile;
+    mat.onBeforeCompile = (shader, renderer) => {
+      snow.call(mat, shader, renderer);
+      Object.assign(shader.uniforms, bore);
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform vec3 uBore[6];
+          uniform float uBoreCount;
+          uniform vec2 uBoreSize;
+          bool inBore(vec3 p) {
+            for (int i = 0; i < 2; i++) {
+              if (float(i) >= uBoreCount) break;
+              for (int k = 0; k < 2; k++) {
+                vec3 a = uBore[i * 3 + k];
+                vec3 b = uBore[i * 3 + k + 1];
+                vec2 ab = b.xz - a.xz;
+                float t = clamp(dot(p.xz - a.xz, ab) / dot(ab, ab), 0.0, 1.0);
+                float lat = length(p.xz - (a.xz + ab * t)) / uBoreSize.x;
+                float up = (p.y - mix(a.y, b.y, t)) / uBoreSize.y;
+                if (up > -0.3 && lat * lat + max(up, 0.0) * max(up, 0.0) < 1.0) return true;
+              }
+            }
+            return false;
+          }`,
+        )
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (inBore(vSnowP)) discard;');
+    };
+    mat.customProgramCacheKey = () => 'tunnel-mountain';
+    return { geometry: p.geometry, material: mat as Material };
   });
 }
 
@@ -80,13 +132,12 @@ import { Scatter } from './Scatter';
 import type { MonkeySlot } from './Monkeys';
 import {
   buildArch,
-  buildOnsenWall,
   onsenMaterial,
   buildTunnelSegment,
+  doubleSideProp,
   bulbGeometry,
   bulbMaterials,
   lampMaterial,
-  propMaterial,
   windowMaterial,
 } from './props';
 
@@ -247,8 +298,11 @@ export class Scenery {
       if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1], archFrame(def.pisteHalf * 2 + 2, new Color(arch[1]).getHex())), true);
     }
     if (def.id === 'japan') {
-      this.scatter.registerGeometry('onsen-water', new CircleGeometry(1, 20).rotateX(-Math.PI / 2), onsenMaterial);
-      this.scatter.registerGeometry('onsen-wall', buildOnsenWall(), propMaterial, true);
+      // Onsen importé (horse_water), sans son érable d'automne : eau et lanterne aux matériaux du jeu.
+      this.scatter.register('hot-spring', assets.proto('hot-spring').parts.map((p) => {
+        const name = (p.material as MeshStandardMaterial).name;
+        return { geometry: p.geometry, material: name === 'Water' ? onsenMaterial : name === 'LightBox' ? lampMaterial : p.material };
+      }), true);
     }
     // Passerelle de cordes importée (Arigura) posée sur deux grands rochers (Kenney) de part et d'autre de la piste.
     const span = def.pisteHalf * 2 + 9;
@@ -260,7 +314,9 @@ export class Scenery {
     for (const p of deck) p.geometry.translate(0, 6.6, 0);
     this.scatter.register('bridge-deck', deck, true);
     const tunnel = buildTunnelSegment(def.pisteHalf * 2 + 2, 10.4, def.seed);
-    this.scatter.registerGeometry('tunnel', tunnel.body, propMaterial, true);
+    // Galerie qui traverse une montagne importée (adventurer) : la roche est évidée dans le shader autour du tube.
+    this.scatter.register('tunnel-mountain', tunnelMountain(def.pisteHalf + 4.3), true);
+    this.scatter.registerGeometry('tunnel', tunnel.body, doubleSideProp, true);
     this.scatter.registerGeometry('tunnel-light', tunnel.lights, lampMaterial);
     this.planLandmarks();
   }
@@ -277,8 +333,20 @@ export class Scenery {
         this.landmarks.push({ kind, s0: s, s1: s + len });
       }
     };
-    place('tunnel', Math.round(this.def.scenery.tunnels * km), 52);
+    place('tunnel', Math.round(this.def.scenery.tunnels * km), TUNNEL_LENGTH);
     place('bridge', Math.round(this.def.scenery.bridges * km), 4);
+  }
+
+  /** Axes des deux tunnels les plus proches, pour évider la montagne qui les recouvre. */
+  updateBore(s: number) {
+    const near = this.landmarks
+      .filter((l) => l.kind === 'tunnel')
+      .sort((a, b) => Math.abs((a.s0 + a.s1) / 2 - s) - Math.abs((b.s0 + b.s1) / 2 - s))
+      .slice(0, 2);
+    near.forEach((l, i) => {
+      [l.s0 - 2, (l.s0 + l.s1) / 2, l.s1 + 2].forEach((ss, k) => this.track.toWorld(ss, 0, bore.uBore.value[i * 3 + k]));
+    });
+    bore.uBoreCount.value = near.length;
   }
 
   /** Place un modèle sur la neige en coordonnées piste. */
@@ -291,7 +359,7 @@ export class Scenery {
     let low = groundHeight(this.track, s, d);
     for (const [ds, dd] of FOOT) low = Math.min(low, groundHeight(this.track, s + ds * rad, d + dd * rad));
     p.y = low - sink;
-    this.q.setFromEuler(this.e.set(tilt, yaw, 0));
+    this.q.setFromEuler(this.e.set(tilt, yaw, 0, 'YXZ'));
     if (typeof scale === 'number') this.sc.set(scale, scale, scale);
     else this.sc.copy(scale);
     this.tmp.compose(p, this.q, this.sc);
@@ -351,11 +419,24 @@ export class Scenery {
         });
         zones.push({ s: l.s0, d: ph + 6, r: 6 }, { s: l.s0, d: -ph - 6, r: 6 });
       } else {
+        // Tronçons inclinés selon la pente et qui se chevauchent : voûte continue, sans marche ni jour.
         for (let s = l.s0; s < l.s1; s += 10.4) {
-          this.put(chunk, 'tunnel', s + 5.2, 0, this.yawAlong(s + 5.2), 1, 0.4);
-          this.put(chunk, 'tunnel-light', s + 5.2, 0, this.yawAlong(s + 5.2), 1, 0.4);
+          const c = s + 5.2;
+          const slope = Math.atan((this.track.base(c + 1) - this.track.base(c - 1)) / 2);
+          const stretch = new Vector3(1, 1, 1.14);
+          this.put(chunk, 'tunnel', c, 0, this.yawAlong(c), stretch, 0.4, slope);
+          this.put(chunk, 'tunnel-light', c, 0, this.yawAlong(c), stretch, 0.4, slope);
         }
-        zones.push({ s: (l.s0 + l.s1) / 2, d: 0, r: 40 });
+        const mid = (l.s0 + l.s1) / 2;
+        // Montagne inclinée selon la pente de la piste, pied 3 m sous la neige au milieu du tunnel.
+        const size = assets.proto('tunnel-mountain').size;
+        const slope = Math.atan((this.track.base(mid + 1) - this.track.base(mid - 1)) / 2);
+        const p = this.track.toWorld(mid, 0, new Vector3());
+        p.y -= 3;
+        this.q.setFromEuler(this.e.set(slope, this.yawAlong(mid), 0, 'YXZ'));
+        this.tmp.compose(p, this.q, this.sc.set(64 / size.x, 48 / size.y, (TUNNEL_LENGTH - 2) / size.z));
+        this.scatter.add(chunk, 'tunnel-mountain', this.tmp);
+        zones.push({ s: mid, d: 0, r: 40 });
       }
     }
 
@@ -628,10 +709,10 @@ export class Scenery {
       }
       for (let s = Math.ceil(s0 / 110) * 110 + 55; s < s1; s += 110) {
         const side = Math.round(s / 110) % 2 ? 1 : -1;
-        const d = side * (ph + 5.5);
-        if (this.inTunnel(s) || !free(s, d, 4)) continue;
-        this.buildOnsen(chunk, s, d, side, r);
-        zones.push({ s, d, r: 5 });
+        const d = side * (ph + 6.5);
+        if (this.inTunnel(s) || !free(s, d, 4.5)) continue;
+        this.buildOnsen(chunk, s, d, r);
+        zones.push({ s, d, r: 5.5 });
       }
       for (let s = Math.ceil(s0 / 20) * 20; s < s1; s += 20) {
         for (const side of [-1, 1]) {
@@ -673,8 +754,10 @@ export class Scenery {
   }
 
   /** Rotenburo : bassin d'eau chaude cerné de rochers, macaques des neiges au bord et dans l'eau. */
-  private buildOnsen(chunk: number, s: number, d: number, side: number, r: Rng) {
-    const R = 2.9;
+  private buildOnsen(chunk: number, s: number, d: number, r: Rng) {
+    const size = assets.proto('hot-spring').size;
+    const k = ONSEN_WIDTH / size.x;
+    const R = ONSEN_WIDTH / 2;
     let low = Infinity;
     let high = -Infinity;
     for (let a = 0; a < 8; a++) {
@@ -682,31 +765,22 @@ export class Scenery {
       low = Math.min(low, h);
       high = Math.max(high, h);
     }
-    // Bassin de pierre au niveau.
+    // Socle de pierre au niveau, creusé à mi-pente ; bassin tourné vers la piste.
     const c = this.track.toWorld(s, d, new Vector3());
-    // Creusé à mi-pente : la margelle affleure côté amont et dépasse un peu côté aval.
     c.y = (low + high) / 2 + 0.2;
-    const wall = c.y - low + 0.8;
-    this.scatter.add(chunk, 'onsen-wall', new Matrix4().compose(new Vector3(c.x, c.y - 0.03 - wall / 2, c.z), this.q.identity(), this.sc.set(R + 0.3, wall, R + 0.3)));
-    this.scatter.add(chunk, 'onsen-water', new Matrix4().compose(c, this.q.identity(), this.sc.set(R, 1, R)));
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2 + r.range(-0.1, 0.1);
-      const p = this.track.toWorld(s + Math.cos(a) * (R + 0.2), d + Math.sin(a) * (R + 0.2), new Vector3());
-      p.y = c.y - 0.15;
-      const name: ProtoName = r.chance(0.5) ? 'rocks-medium' : 'rocks-small';
-      this.scatter.add(chunk, name, new Matrix4().compose(p, this.q.setFromEuler(this.e.set(0, r.range(0, 6.28), 0)), this.sc.setScalar(r.range(0.9, 1.3))));
-    }
+    const toPiste = this.track.toWorld(s, 0, new Vector3()).sub(c);
+    const yaw = Math.atan2(toPiste.x, toPiste.z) - Math.PI / 4;
+    this.q.setFromEuler(this.e.set(0, yaw, 0, 'YXZ'));
+    const base = new Vector3(c.x, c.y - ONSEN_STAGE * k, c.z);
+    this.scatter.add(chunk, 'hot-spring', new Matrix4().compose(base, this.q, this.sc.setScalar(k)));
+    const water = new Vector3(ONSEN_WATER[0] * k, 0, ONSEN_WATER[1] * k).applyQuaternion(this.q).add(c);
+    const surface = c.y - (ONSEN_STAGE - ONSEN_SURFACE) * k;
     // Macaques animés : deux qui se prélassent dans l'eau, un qui grelotte sur la margelle.
-    for (const [ds, dd, inWater] of [[-0.8, 0.6, true], [1.1, -0.9, true], [R + 0.35, -side * 0.8, false]] as const) {
-      const pos = this.track.toWorld(s + ds, d + dd, new Vector3());
-      pos.y = inWater ? c.y - 0.22 : c.y - 0.05;
-      const toCenter = this.track.toWorld(s, d, new Vector3()).sub(pos);
-      this.monkeys.push({ s: s + ds, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
-    }
-    // Accessoires de bain importés : lanterne andon allumée et seaux en bois sur la margelle.
-    this.putModel(chunk, 'andon', s - R - 1.1, d + side * 0.8, r.range(0, 6.28), 1.6, 0.05);
-    for (const [ds, dd] of [[R * 0.7, -side * (R + 0.6)], [R * 0.7 + 0.55, -side * (R + 0.7)]]) {
-      this.putModel(chunk, 'oke', s + ds, d + dd, r.range(0, 6.28), 0.42, 0.02);
+    for (const [dx, dz, inWater] of [[-0.6, 0.5, true], [0.8, -0.6, true], [-1.9, -1.4, false]] as const) {
+      const pos = new Vector3(dx, 0, dz).applyQuaternion(this.q).add(water);
+      pos.y = inWater ? surface - 0.22 : c.y - 0.05;
+      const toCenter = water.clone().sub(pos);
+      this.monkeys.push({ s, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
     }
     this.onsens.push({ s, d });
   }

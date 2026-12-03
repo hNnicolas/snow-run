@@ -8,11 +8,9 @@ import {
   CylinderGeometry,
   DoubleSide,
   Euler,
-  ExtrudeGeometry,
   Matrix4,
   MeshStandardMaterial,
   Quaternion,
-  Shape,
   SphereGeometry,
   SRGBColorSpace,
   Vector3,
@@ -78,10 +76,6 @@ function merge(parts: BufferGeometry[]) {
 const WOOD_DARK = 0x4f2f1c;
 const SNOW = 0xf6f9ff;
 
-export function buildOnsenWall() {
-  return merge([part(new CylinderGeometry(1, 1.05, 1, 14), 0x77736d)]);
-}
-
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -136,8 +130,8 @@ export function buildArch(label: string, width: number, accent: string, framePar
 
 export function buildTunnelSegment(width: number, length: number, seed: number) {
   const g = new CylinderGeometry(width / 2 + 1.6, width / 2 + 1.6, length, 18, 6, true, -Math.PI / 2, Math.PI);
-  g.rotateX(Math.PI / 2);
-  g.rotateZ(0);
+  // Demi-cylindre retourné vers le haut : voûte au-dessus de la piste.
+  g.rotateX(-Math.PI / 2);
   const pos = g.getAttribute('position');
   const v = new Vector3();
   for (let i = 0; i < pos.count; i++) {
@@ -150,7 +144,7 @@ export function buildTunnelSegment(width: number, length: number, seed: number) 
   g.computeVertexNormals();
   const rock = part(g, 0x6c7a8f);
   const outer = new CylinderGeometry(width / 2 + 3.2, width / 2 + 3.6, length + 0.4, 14, 1, true, -Math.PI / 2, Math.PI);
-  outer.rotateX(Math.PI / 2);
+  outer.rotateX(-Math.PI / 2);
   const snow = part(outer, SNOW, [0, 0.2, 0], [0, 0, 0], [1, 1.1, 1]);
   const body = merge([rock, snow]);
   const lights: BufferGeometry[] = [];
@@ -162,45 +156,7 @@ export function buildTunnelSegment(width: number, length: number, seed: number) 
 
 export const doubleSideProp = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: DoubleSide });
 
-export function buildBanner(width: number) {
-  const H = 1.55;
-  const frame = merge([
-    part(new CylinderGeometry(0.12, 0.12, H + 1.2, 8), 0xb52a2a, [-width / 2, (H + 1.2) / 2, 0]),
-    part(new CylinderGeometry(0.12, 0.12, H + 1.2, 8), 0xb52a2a, [width / 2, (H + 1.2) / 2, 0]),
-    part(new BoxGeometry(width, 0.5, 0.12), 0xf4f1ea, [0, H + 0.3, 0]),
-    part(new BoxGeometry(width, 0.1, 0.14), 0xb52a2a, [0, H + 0.04, 0]),
-    part(new BoxGeometry(width, 0.1, 0.14), 0xb52a2a, [0, H + 0.56, 0]),
-  ]);
-  const bulbs: Vector3[] = [];
-  for (let i = 0; i <= 12; i++) bulbs.push(new Vector3(-width / 2 + (i * width) / 12, H + 0.3, 0.1));
-  return { frame, bulbs, height: H };
-}
-
-export function buildSkiPole() {
-  return merge([
-    part(new CylinderGeometry(0.012, 0.012, 1.05, 5), 0xc9ccd2, [0, -0.5, 0]),
-    part(new CylinderGeometry(0.022, 0.022, 0.16, 6), 0x1b1b1f, [0, 0.04, 0]),
-    part(new CylinderGeometry(0.07, 0.07, 0.01, 8), 0x1b1b1f, [0, -0.92, 0]),
-  ]);
-}
-
 /** Ampoule de guirlande. */
 export const bulbGeometry = new SphereGeometry(0.09, 6, 4);
 
 /** Rampe de neige droite qui mène sur le toit d'une dameuse. */
-
-/** Plaque d'accélération : deux chevrons lumineux au ras de la neige. */
-export function buildBoostPad() {
-  const s = new Shape();
-  s.moveTo(-1.1, 0);
-  s.lineTo(0, -1.1);
-  s.lineTo(1.1, 0);
-  s.lineTo(1.1, 0.5);
-  s.lineTo(0, -0.6);
-  s.lineTo(-1.1, 0.5);
-  s.closePath();
-  const one = new ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false });
-  one.rotateX(-Math.PI / 2);
-  const parts = [0, 1].map((i) => one.clone().translate(0, 0.04, i * 1.1 - 0.4));
-  return merge(parts);
-}

@@ -55,10 +55,10 @@ const MODELS = {
     'rock_tallE', 'rock_tallH', 'rock_tallJ', 'log_large', 'log',
     'stump_old', 'fence_simple',
   ],
-  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine', 'lift-pylon'],
+  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine', 'lift-pylon', 'tunnel-mountain', 'ski-pole', 'chevron', 'race-banner'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
+    'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring',
   ],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
@@ -356,6 +356,7 @@ class AssetStore {
         transparent: m.transparent,
         opacity: m.opacity,
       });
+      mat.name = m.name;
       // Modèles du domaine (dameuse, télésiège, chalet texturé…) : couleurs d'origine, sans voile de neige.
       // Japon : neige légère, sinon les feuilles de bambou deviennent des plaques blanches.
       if (group !== 'resort') snowCover(mat, textured ? 0.25 : group === 'japan' ? 0.35 : 1);

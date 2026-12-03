@@ -63,6 +63,11 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Wood Cottage - Lowpoly | rkmorello | https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4 | CC-BY 4.0 | Chalets (windows lit at night) |
 | Alpine Chalet house | Gerhald | https://sketchfab.com/3d-models/alpine-chalet-house-2ac40506a2d74e60be6e9df6657a6367 | CC-BY 4.0 | Chalets |
 | Chair Lift | Kagelok | https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236 | CC-BY 4.0 | Chairlift line pylons (one pylon extracted from the model) |
+| Mountain low poly For distant mountains | adventurer | https://sketchfab.com/3d-models/mountain-low-poly-for-distant-mountains-cb7f28b5ee0e4ddfb12700ff9d9d35c8 | CC-BY 4.0 | Mountains the tunnels go through (hollowed out around the tube) |
+| Chevron | Dragos Circa | https://sketchfab.com/3d-models/chevron-f4a277b8d9cd47e0bea272eb58c1c5b0 | CC-BY 4.0 | Boost pad chevrons |
+| HorkidUI Custom Ski Pole Concept | KylePCT | https://sketchfab.com/3d-models/horkidui-custom-ski-pole-concept-7adec51aeab34cb39b89ccc687502e7b | CC-BY 4.0 | Ski poles |
+| Race Flag | Zsky | https://poly.pizza/m/sOBfmF9nEY | CC-BY 3.0 | Banners to duck under (cloth recoloured red) |
+| Miniature Hot Spring Autumn | horse_water | https://sketchfab.com/3d-models/miniature-hot-spring-autumn-d552a6f0112b480181f13ea4633a22bf | CC-BY 4.0 | Onsen of the Japan Powder map (autumn foliage removed) |
 | Low-Poly Gold Coin | BillieBones | https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9 | CC-BY 4.0 | Double-points coin (engraving texture removed) |
 | Arch Sports Arco | One Up Game Assets | https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917 | CC-BY 4.0 | Start, finish and zone arches (advertising texture removed, recoloured) |
 | Three.js | three.js authors | https://threejs.org | MIT | Rendering |
