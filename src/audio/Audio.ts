@@ -1,11 +1,10 @@
 const MUSIC = `${import.meta.env.BASE_URL}assets/music/`;
+/** Courses sharing another course's track. */
+const TRACK_FILE: Record<string, string> = { couloir: 'arctic' };
 const MUSIC_LEVEL = 0.5;
 const SFX_LEVEL = 0.55;
 
-/**
- * Musique : une piste mp3 par parcours, lue en flux (une seule chargée à la fois).
- * Effets : synthèse Web Audio douce, filtrée dans les aigus, sans onde carrée ni dent de scie.
- */
+/** Music: one streamed mp3 per course. SFX: soft Web Audio synth (sine/triangle, lowpassed). */
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -31,7 +30,7 @@ export class AudioEngine {
     return this.ctx !== null;
   }
 
-  /** À appeler dans un gestionnaire de clic / touche. */
+  /** Call from a user gesture (autoplay policy). */
   unlock() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
@@ -52,7 +51,7 @@ export class AudioEngine {
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = this.musicOn ? MUSIC_LEVEL : 0;
     this.musicBus.connect(this.master);
-    // Effets adoucis : aigus coupés au-dessus de 6 kHz.
+    // SFX bus lowpass at 6 kHz: no harsh highs.
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxOn ? SFX_LEVEL : 0;
     const soft = ctx.createBiquadFilter();
@@ -70,7 +69,6 @@ export class AudioEngine {
     this.playTrack(this.wanted);
   }
 
-  /** Musique du parcours (village, forest, arctic, endless, japan) avec fondu enchaîné. */
   playTrack(id: string) {
     this.wanted = id;
     if (!this.ctx || id === this.current) return;
@@ -83,7 +81,7 @@ export class AudioEngine {
     }
     let track = this.tracks.get(id);
     if (!track) {
-      const el = new Audio(`${MUSIC}${id}.mp3`);
+      const el = new Audio(`${MUSIC}${TRACK_FILE[id] ?? id}.mp3`);
       el.loop = true;
       el.preload = 'auto';
       const gain = this.ctx.createGain();
@@ -118,7 +116,6 @@ export class AudioEngine {
     if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? SFX_LEVEL : 0, this.ctx.currentTime, 0.1);
   }
 
-  /** Mise en sourdine pendant la pause / onglet masqué. */
   suspend(on: boolean) {
     if (!this.ctx) return;
     const track = this.tracks.get(this.current);
@@ -163,7 +160,6 @@ export class AudioEngine {
     this.discipline = d;
   }
 
-  /** Glisse discrète sous la musique : souffle, grondement et carres. */
   updateMotion(speed: number, grounded: boolean, carve: number, wind: number) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -187,7 +183,6 @@ export class AudioEngine {
     this.wind.gain.gain.setTargetAtTime(0.01, t, 0.5);
   }
 
-  /** Note douce : attaque de 10 ms, sinus ou triangle uniquement. */
   private tone(freq: number, dur: number, type: 'sine' | 'triangle', vol: number, when = 0, glide?: number) {
     const ctx = this.ctx!;
     const t = ctx.currentTime + when;
@@ -204,7 +199,6 @@ export class AudioEngine {
     o.stop(t + dur + 0.05);
   }
 
-  /** Souffle filtré (neige, vent), jamais dans les aigus durs. */
   private whoosh(dur: number, from: number, to: number, vol: number, when = 0) {
     const ctx = this.ctx!;
     const t = ctx.currentTime + when;
@@ -223,7 +217,6 @@ export class AudioEngine {
     src.stop(t + dur + 0.05);
   }
 
-  /** Flocon : petit tintement qui monte d'un ton en série, comme les pièces d'un runner. */
   flake() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
@@ -267,7 +260,6 @@ export class AudioEngine {
     this.whoosh(0.2, this.discipline === 'board' ? 900 : 1300, 500, 0.05);
   }
 
-  /** Grondement sourd qui enfle puis s'éteint. */
   avalanche() {
     if (!this.ctx) return;
     const ctx = this.ctx;
@@ -314,7 +306,6 @@ export class AudioEngine {
     this.whoosh(0.3, 1800, 500, 0.05);
   }
 
-  /** Remontée mécanique : silencieuse (le cliquetis était agressif). */
   lift() {}
 
   countdown(final: boolean) {

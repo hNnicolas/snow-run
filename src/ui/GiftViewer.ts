@@ -12,10 +12,6 @@ import {
 } from 'three';
 import { assets } from '../core/Assets';
 
-/**
- * Boîte mystère en 3D dans le dialogue des cadeaux : le modèle glTF du jeu,
- * qu'on fait tourner au doigt ou à la souris, et qui saute à l'ouverture.
- */
 export class GiftViewer {
   private renderer: WebGLRenderer | null = null;
   private scene = new Scene();
@@ -41,7 +37,7 @@ export class GiftViewer {
     this.camera.lookAt(0, 0.05, 0);
   }
 
-  /** Crée le rendu ; false si WebGL ou le modèle manquent (la boîte CSS reste affichée). */
+  /** false without WebGL or model: the CSS box stays. */
   start() {
     const parts = assets.mystery();
     if (!parts.length) return false;
@@ -92,7 +88,6 @@ export class GiftViewer {
     this.renderer?.domElement.remove();
   }
 
-  /** Nouveau cadeau : boîte fermée au centre. */
   reset() {
     this.popT = -1;
     this.onDone = null;
@@ -101,7 +96,6 @@ export class GiftViewer {
     this.box.position.set(0, 0, 0);
   }
 
-  /** Animation d'ouverture : secousse, bond, puis la boîte s'efface. */
   pop(done: () => void) {
     if (this.reducedMotion()) {
       this.box.visible = false;

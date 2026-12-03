@@ -26,7 +26,6 @@ function letterTexture(ch: string) {
   return tex;
 }
 
-/** Jeton de lettre du mot du jour : pièce d'or importée (BillieBones), lettre blanche sur fond rouge des deux côtés. */
 export class LetterToken {
   readonly group = new Group();
   private face: MeshStandardMaterial;

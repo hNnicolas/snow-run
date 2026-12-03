@@ -41,8 +41,6 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return t;
 }
 
-/** Banderole de départ / d'arrivée en arche. */
-/** Arche de départ / d'arrivée : cadre importé (gonflable) si fourni, banderole de texte dessous. */
 export function buildArch(label: string, width: number, accent: string, frameParts: ProtoPart[]) {
   const tex = canvasTexture(1024, 160, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 1024, 0);
@@ -73,8 +71,5 @@ export function buildArch(label: string, width: number, accent: string, framePar
   ] satisfies ProtoPart[];
 }
 
-
-/** Ampoule de guirlande. */
 export const bulbGeometry = new SphereGeometry(0.09, 6, 4);
 
-/** Rampe de neige droite qui mène sur le toit d'une dameuse. */

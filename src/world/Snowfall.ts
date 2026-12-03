@@ -56,7 +56,6 @@ export class Snowfall {
         uniform vec3 uColor; uniform float uOpacity; uniform sampler2D uMap;
         varying float vFade;
         void main() {
-          // Flocon : disque doux du Particle Pack de Kenney.
           float a = texture2D(uMap, gl_PointCoord).a;
           gl_FragColor = vec4(uColor, a * uOpacity * vFade);
           if (gl_FragColor.a < 0.01) discard;
@@ -67,7 +66,7 @@ export class Snowfall {
     this.points.name = 'snowfall';
   }
 
-  /** intensité 0..1 ; vent en m/s. */
+  /** intensity 0..1; wind in m/s. */
   configure(count: number, intensity: number, wind: Vector3, color: Color, night: boolean, pixelRatio: number) {
     this.geo.setDrawRange(0, Math.min(this.max, Math.floor(count * intensity * 1.6)));
     this.mat.uniforms.uWind.value.copy(wind);

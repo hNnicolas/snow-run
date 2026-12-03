@@ -1,12 +1,8 @@
-/**
- * Achats intégrés. Le web n'en propose pas : l'app iOS (Capacitor) fournira une implémentation
- * StoreKit via `setStore`, et Apple impose l'IAP pour tout contenu numérique.
- */
+/** In-app purchases. None on web; the iOS app (Capacitor) plugs StoreKit via `setStore`. Apple requires IAP for digital goods. */
 export interface GemPack {
-  /** Identifiant produit, identique dans App Store Connect. */
+  /** Same id as App Store Connect. */
   id: string;
   gems: number;
-  /** Pourcentage de gemmes offertes, affiché sur la carte. */
   extra: number;
 }
 
@@ -18,11 +14,11 @@ export const GEM_PACKS: GemPack[] = [
 
 export interface StoreProvider {
   readonly available: boolean;
-  /** Prix localisé renvoyé par la boutique (ex. « 0,99 € »), ou null hors ligne. */
+  /** Localized price, null offline. */
   price(id: string): string | null;
-  /** Résout avec les gemmes à créditer après validation du reçu, 0 si annulé. */
+  /** Resolves with gems to credit after receipt validation, 0 if cancelled. */
   buy(id: string): Promise<number>;
-  /** Restauration des achats non consommables (exigée par Apple). */
+  /** Restore non-consumables (Apple requirement). */
   restore(): Promise<void>;
 }
 

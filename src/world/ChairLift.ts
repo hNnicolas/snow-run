@@ -39,7 +39,6 @@ export class ChairLift {
 
   constructor(private track: Track, side = 1) {
     this.side = side * (track.def.pisteHalf + 26);
-    // Pylône de ligne extrait du télésiège de Kagelok : bras de 5 m, mât à la hauteur du câble.
     const tower = assets.proto('lift-pylon').size;
     this.pylons = assets.fitted('lift-pylon', 5 / tower.x, (TOWER + 0.6) / tower.y, 5 / tower.x).map((p) => {
       const m = new InstancedMesh(p.geometry, p.material, this.maxPylons);
@@ -48,7 +47,6 @@ export class ChairLift {
       m.frustumCulled = false;
       return m;
     });
-    // Siège importé (jaimerog) : suspente comprise, 3 m de haut, accroché au câble par le haut.
     const size = assets.proto('chair').size;
     const k = 3 / size.y;
     const chair = assets.fitted('chair', k, k, k)[0];
@@ -66,7 +64,6 @@ export class ChairLift {
     this.group.name = 'chairlift';
   }
 
-  /** Sommet du pylône n (position monde). */
   private top(n: number, out: Vector3) {
     const s = n * SPACING;
     const d = this.side + Math.sin(n * 1.7) * 2;
@@ -95,7 +92,7 @@ export class ChairLift {
       const n = first + i;
       if (n < 1) continue;
       this.top(n, p);
-      // Pied enfoncé de 60 cm : le mât ne flotte pas sur la pente.
+      // Sunk 0.6 m so the mast never floats on slopes.
       this.dummy.position.set(p.x, p.y - TOWER - 0.6, p.z);
       this.dummy.rotation.set(0, 0, 0);
       this.dummy.updateMatrix();

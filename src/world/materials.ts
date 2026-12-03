@@ -49,7 +49,7 @@ export function createGroundMaterial(normalMap: Texture | null, sparkle: boolean
     map,
   });
   if (normalMap) mat.normalScale.set(0.55, 0.55);
-  // La neige est déjà éclairée par le ciel et le soleil : le panorama d'ambiance la surexposerait.
+  // Snow is already lit by sky and sun: the env map would overexpose it.
   mat.envMapIntensity = 0;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = sharedUniforms.uTime;

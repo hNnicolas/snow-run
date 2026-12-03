@@ -40,6 +40,7 @@ const WEATHER_ODDS: Record<CourseDef['id'], Record<WeatherLevel, number>> = {
   village: { clear: 3, light: 3, moderate: 2, heavy: 1 },
   forest: { clear: 2, light: 3, moderate: 3, heavy: 2 },
   arctic: { clear: 0.5, light: 1, moderate: 3, heavy: 4 },
+  couloir: { clear: 1, light: 2, moderate: 3, heavy: 3 },
   endless: { clear: 2, light: 3, moderate: 3, heavy: 2 },
   japan: { clear: 2, light: 4, moderate: 3, heavy: 1 },
 };
@@ -74,9 +75,7 @@ export class World {
   private lightInv = new Matrix4();
   private tmpL = new Vector3();
   relaxed = false;
-  /** Bonus de visibilité des masques (0..1). */
   clarity = 0;
-  /** Météo tirée au sort pendant une descente ; null hors course (valeurs du parcours). */
   private weather: { level: WeatherLevel; target: number; value: number; timer: number; cover: number; coverTarget: number; wind: number } | null = null;
 
   constructor(private scene: Scene, quality: QualityProfile) {
@@ -95,7 +94,7 @@ export class World {
     if (q.shadows > 0) {
       this.sun.shadow.mapSize.set(q.shadows, q.shadows);
       const cam = this.sun.shadow.camera;
-      // Zone d'ombre centrée devant le joueur : plus d'ombres qui surgissent à 25 m.
+      // Shadow box centered ahead of the player: no shadows popping at 25 m.
       cam.left = -34;
       cam.right = 34;
       cam.top = 34;
@@ -110,7 +109,7 @@ export class World {
     }
   }
 
-  /** Cale le centre de l'ombre sur la grille de texels : pas de scintillement en mouvement. */
+  /** Snap the shadow center to the texel grid: no shimmer. */
   private snapShadow(L: Vector3) {
     const size = this.quality.shadows;
     if (!size) return;
@@ -148,7 +147,7 @@ export class World {
       this.lift = new ChairLift(this.track, def.id === 'forest' ? -1 : 1);
       this.root.add(this.lift.group);
     }
-    this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
+    this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' || def.id === 'couloir' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
     if (def.id === 'japan') {
       const fuji = assets.fujiModel();
       if (fuji) this.mountains.setFuji(fuji, 1900, 420, 1450);
@@ -180,13 +179,11 @@ export class World {
       m.emissiveIntensity = base * (m === glowMaterials[2] || m === glowMaterials[3] ? 1 : a.glow) * (this.softLights ? 0.6 : 1);
     }
     this.lamp.intensity = id === 'night' ? 18 : id === 'sunset' ? 4 : 0;
-    // Éclairage d'ambiance par panorama réel (Poly Haven) : reflets et ombres propres sur les modèles PBR.
     this.scene.environment = assets.textures.env[id] ?? null;
     this.scene.environmentIntensity = id === 'night' ? 0.35 : 0.42;
     this.applyWeather(0);
   }
 
-  /** Lance une météo aléatoire pour la descente. */
   randomizeWeather() {
     const level = this.pickWeather();
     const v = WEATHER_INTENSITY[level];
@@ -194,7 +191,6 @@ export class World {
     this.weather = { level, target: v, value: v, timer: 20 + Math.random() * 25, cover, coverTarget: cover, wind: 0.6 + Math.random() * 0.9 };
   }
 
-  /** Ciel bleu presque dégagé ou voilé, au hasard. */
   private randomCover(level: WeatherLevel) {
     return level === 'clear' ? 0.15 + Math.random() * 0.7 : 0.7 + Math.random() * 0.6;
   }
@@ -210,7 +206,6 @@ export class World {
     return odds[0][0];
   }
 
-  /** Fait évoluer la météo ; renvoie le nouveau niveau quand il change. */
   tickWeather(dt: number): WeatherLevel | null {
     const w = this.weather;
     if (!w) return null;
@@ -236,16 +231,13 @@ export class World {
     const w = this.def.weather;
     const a = this.ambiance;
     const snow = this.weather ? this.weather.value : lerp(w.snow[0], w.snow[1], progress);
-    // Masques de qualité : la brume recule (visibilité accrue par neige et blizzard).
     const fogK = lerp(w.fog[0], w.fog[1], progress) * (this.weather ? lerp(1.15, 0.4, snow) : 1) * (1 + this.clarity * 0.8);
     this.fog.near = a.fogNear * fogK;
     this.fog.far = Math.min(a.fogFar * fogK, this.quality.viewDistance);
     const gust = w.wind * (this.weather ? (0.5 + snow * 1.1) * this.weather.wind : 1);
     const wind = this.wind.set(gust * 1.4, 0, gust * 0.6);
     this.snow.configure(this.quality.snowflakes, snow, wind, this.flakeColor.setHex(a.id === 'night' ? 0xdfe8ff : 0xffffff), a.id === 'night', this.quality.pixelRatio);
-    // Ciel couvert sous la neige : moins de soleil, d'étoiles et d'aurore.
     const overcast = this.weather ? snow : 0;
-    // Brouillard laiteux et gris quand il neige fort.
     const grey = a.fog.r * 0.3 + a.fog.g * 0.59 + a.fog.b * 0.11;
     this.fog.color.copy(a.fog).lerp(this.tmpColor.setScalar(Math.min(1, grey * 1.08)), overcast * 0.55);
     this.sun.intensity = a.sunIntensity * (1 - overcast * 0.45);
@@ -255,13 +247,12 @@ export class World {
     this.sky.setWeather(overcast, this.weather?.cover ?? 1, this.weather ? Math.max(0, 1 - snow * 4) * (1 - Math.min(1, this.weather.cover)) : 0);
   }
 
-  /** Construit / libère les tronçons autour du joueur. */
   update(dt: number, time: number, s: number, playerPos: Vector3, camPos: Vector3, speed: number) {
     const ahead = Math.min(this.quality.viewDistance, this.fog.far) + 40;
     const first = Math.max(0, Math.floor((s - 50) / CHUNK_LENGTH));
     const last = Math.floor((s + ahead) / CHUNK_LENGTH);
     if (first !== this.chunkRange.first || last !== this.chunkRange.last) {
-      // Deux tronçons de neige en amont, même avant le départ : les caméras qui tournent ne voient jamais le vide.
+      // Two snow chunks upstream: rotating cameras never see the void.
       this.terrain.update((first - 2) * CHUNK_LENGTH, last * CHUNK_LENGTH + 1);
       for (let i = this.chunkRange.first; i < first; i++) {
         this.scenery.release(i);

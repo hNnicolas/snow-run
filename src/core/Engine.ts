@@ -27,7 +27,6 @@ export class Engine {
   private last = 0;
   private time = 0;
   private running = false;
-  /** Moniteur de framerate pour la qualité adaptative. */
   private fpsAcc = 0;
   private fpsFrames = 0;
   onSlowFrames: (() => void) | null = null;
@@ -68,7 +67,7 @@ export class Engine {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const size = this.renderer.getSize(new Vector2());
-      // Seuil haut : seules les vraies lumières (lampes, guirlandes, étincelles) rayonnent, pas la neige au soleil.
+      // High threshold: only real lights bloom, not sunlit snow.
       this.bloomPass = new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), strength, 0.45, 0.97);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());

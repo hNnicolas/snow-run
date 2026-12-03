@@ -16,10 +16,6 @@ import { boardModel, gogglesModel, hatModel, skiModel, vestModel } from '../game
 
 const SIZE = 192;
 
-/**
- * Vignettes 3D de l'équipement, rendues une fois par objet dans un petit renderer dédié.
- * Snowboard, masque et veste : modèles glTF CC0 ; skis et bonnet : les modèles portés en jeu.
- */
 class GearPreview {
   private cache = new Map<string, string>();
 
@@ -31,12 +27,10 @@ class GearPreview {
     return this.cache.get(id) ?? null;
   }
 
-  /** Modèles déjà chargés au démarrage (pack-gear.glb). */
   load() {
     return Promise.resolve();
   }
 
-  /** Rend toutes les vignettes manquantes ; renvoie true si de nouvelles images sont prêtes. */
   renderAll(items: GearItem[]) {
     const todo = items.filter((g) => !this.cache.has(g.id));
     if (!todo.length) return false;
@@ -64,11 +58,9 @@ class GearPreview {
     return true;
   }
 
-  /** Mêmes modèles que ceux portés en jeu. */
   private build(g: GearItem): Object3D {
     const root = new Group();
     if (g.slot === 'skis') {
-      // Paire debout, semelles vers l'arrière : on voit le dessus coloré.
       for (const x of [-0.16, 0.16]) {
         const ski = skiModel(g, 1.9);
         ski.position.x = x;
@@ -93,7 +85,6 @@ class GearPreview {
   }
 }
 
-/** Cadre l'objet au centre de la vignette. */
 export function fit(obj: Object3D, camera: PerspectiveCamera) {
   obj.updateMatrixWorld(true);
   const box = new Box3().setFromObject(obj);

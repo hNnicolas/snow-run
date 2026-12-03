@@ -3,7 +3,7 @@ import type { Material, Mesh, Object3D } from 'three';
 const params = new URLSearchParams(location.search);
 const urlCurve = params.has('curve') ? Number(params.get('curve')) : NaN;
 
-/** Courbure de l'horizon, réglable sans recompiler via ?curve=0.001. */
+/** Horizon curvature, tweak without rebuild via ?curve=0.001. */
 export const curveUniforms = {
   uCurve: { value: Number.isFinite(urlCurve) ? urlCurve : 0.00075 },
   uCurveStart: { value: 18 },
@@ -11,7 +11,7 @@ export const curveUniforms = {
 
 export const CURVE_DECL = 'uniform float uCurve;\nuniform float uCurveStart;';
 
-/** À insérer après le calcul de mvPosition (espace caméra). */
+/** Insert after mvPosition (view space). */
 export const CURVE_APPLY = `{
   float curveD = max(0.0, -mvPosition.z - uCurveStart);
   mvPosition.y -= uCurve * curveD * curveD;
@@ -28,7 +28,7 @@ const CURVABLE = new Set([
 ]);
 const curved = new WeakSet<Material>();
 
-/** Ajoute la courbure en chaînant le patch existant (snowCover, sol, héros). */
+/** Chains the existing patch (snowCover, ground, hero). */
 export function curveMaterial<T extends Material>(mat: T): T {
   if (curved.has(mat) || !CURVABLE.has(mat.type) || mat.userData.noCurve) return mat;
   curved.add(mat);

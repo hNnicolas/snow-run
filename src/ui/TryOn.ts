@@ -11,11 +11,9 @@ import {
 } from 'three';
 import type { Pose, Rig } from '../game/Rig';
 
-/** Trois-quarts face : le rider regarde vers -z en jeu. */
 const FRONT = Math.PI - 0.35;
 const POSE: Pose = { lean: 0, tuck: 0, crouch: 0, air: false, speed: 0, spin: 0 };
 
-/** Essayage en boutique : le rider équipé de l'article, à tourner au doigt, à la souris ou aux flèches. */
 export class TryOn {
   private renderer: WebGLRenderer | null = null;
   private scene = new Scene();
@@ -39,7 +37,7 @@ export class TryOn {
     });
   }
 
-  /** false si WebGL manque : le dialogue reste utilisable sans aperçu. */
+  /** false without WebGL: the dialog still works, no preview. */
   start(rig: Rig) {
     if (!this.renderer) {
       try {

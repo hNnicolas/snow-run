@@ -19,7 +19,6 @@ export class Track {
     this.ph2 = (def.seed % 53) * 0.29;
   }
 
-  /** Décalage latéral (X monde) de l'axe de la piste. */
   cx(s: number) {
     const { a1, w1, a2, w2 } = this.def.curve;
     const ease = smoothstep(0, 140, s);
@@ -44,7 +43,7 @@ export class Track {
     let h = this.base(s);
     if (ad > ph) {
       const e = ad - ph;
-      // Flancs de la vallée jusqu'à 140 m, puis plateau en pente douce vers les montagnes lointaines.
+      // Valley sides up to 140 m, then a gentle plateau toward the far mountains.
       const near = Math.min(e, 140);
       h += 0.9 * smoothstep(0, 3, e) + Math.pow(near, 1.35) * 0.11 + Math.max(0, e - 140) * 0.06;
       h += fbm(this.noise, s * 0.018, d * 0.022, 3) * smoothstep(2, 30, e) * (3 + near * 0.12);
@@ -52,13 +51,11 @@ export class Track {
     return h;
   }
 
-  /** Hauteur d'un point monde (x, z) quelconque. */
   heightAtWorld(x: number, z: number) {
     const s = -z;
     return this.height(s, x - this.cx(s));
   }
 
-  /** Normale du terrain en un point monde (différences centrées). */
   normalAtWorld(x: number, z: number, out = new Vector3()) {
     const e = 0.6;
     const hx = this.heightAtWorld(x + e, z) - this.heightAtWorld(x - e, z);
@@ -66,7 +63,6 @@ export class Track {
     return out.set(-hx, 2 * e, -hz).normalize();
   }
 
-  /** Point monde d'une coordonnée piste (s, d), posé sur la neige. */
   toWorld(s: number, d: number, out = new Vector3()) {
     const x = this.cx(s) + d;
     return out.set(x, this.height(s, d), -s);

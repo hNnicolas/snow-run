@@ -17,6 +17,7 @@ const en = {
   'course.village': 'Christmas Village',
   'course.forest': 'Frozen Forest',
   'course.arctic': 'Arctic Extreme',
+  'course.couloir': 'Black Couloir',
   'course.endless': 'North Pole',
   'course.endlessMeta': 'Endless · no finish line',
   'course.japan': 'Japan Powder',
@@ -319,7 +320,7 @@ export type Key = keyof typeof en;
 
 export const t = (k: Key) => en[k] ?? k;
 
-/** Texte avec variables : fmt('toast.levelUp', { level: '2nd Star', mult: 3 }). */
+/** fmt('toast.levelUp', { level: '2nd Star', mult: 3 }). */
 export const fmt = (k: Key, vars: Record<string, string | number>) =>
   t(k).replace(/\{(\w+)\}/g, (_, v: string) => String(vars[v] ?? ''));
 export const getLang = () => 'en';

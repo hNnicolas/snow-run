@@ -40,7 +40,6 @@ export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Vignette de piste : vraie capture du jeu (640 × 256, ~25 Ko). */
 const previewUrl = (id: CourseId) => `${import.meta.env.BASE_URL}assets/previews/${id}.jpg`;
 
 function difficultySvg(level: Difficulty) {
@@ -72,7 +71,6 @@ export interface UIHandlers {
   courseChange: (c: CourseId) => void;
   settingsChange: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
   interact: () => void;
-  /** Achète ou équipe un article ; false si pas assez de flocons. */
   buy: (id: string) => boolean;
   openAdvent: () => AdventReward | null;
   chooseRider: (id: string) => Promise<boolean>;
@@ -81,10 +79,8 @@ export interface UIHandlers {
   swapGems: () => boolean;
   buyPack: (id: string) => Promise<boolean>;
   headstart: () => void;
-  /** Bouton tactile à l'écran, même effet qu'un balayage. */
   action: (a: Action) => void;
   claimStreak: () => AdventReward | null;
-  /** Rider habillé de l'équipement porté, l'article essayé à la place du sien. */
   dress: (id: string) => Rig;
 }
 
@@ -171,7 +167,7 @@ export class UI {
       this.renderShop();
       if (ok) $<HTMLDialogElement>('dlg-tryon').close();
     });
-    // Boutons tactiles : au contact pour la réactivité, au clic pour le clavier.
+    // pointerdown for latency, click for keyboard.
     $('touchpad').querySelectorAll<HTMLButtonElement>('[data-action]').forEach((b) => {
       const a = b.dataset.action as Action;
       b.addEventListener('pointerdown', (e) => {
@@ -180,7 +176,7 @@ export class UI {
       });
       b.addEventListener('click', (e) => e.detail === 0 && h.action(a));
     });
-    // iPhone : Safari refuse le plein écran d'une page, l'écran d'accueil le permet.
+    // iOS Safari: no page fullscreen, home-screen app instead.
     $('btn-install').hidden = !isIOS || isStandalone;
     $('btn-install').addEventListener('click', () => this.openDialog('dlg-install'));
     $('btn-install-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-install').close());
@@ -240,7 +236,6 @@ export class UI {
       this.renderShop();
       $('shop-list').querySelector<HTMLButtonElement>(selector)?.focus();
     });
-    // Onglets : clic, flèches gauche / droite, Début / Fin.
     const tabs = $('shop-tabs');
     tabs.addEventListener('click', (e) => {
       const tab = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
@@ -304,7 +299,6 @@ export class UI {
     $('touchpad').hidden = !(settings.get().touchButtons && this.screen === 'hud');
   }
 
-  /** Pictogrammes des gestes à la première descente, sans texte ; la consigne va aux lecteurs d'écran. */
   tutorial(ms: number) {
     const el = $('tutorial');
     el.hidden = false;
@@ -340,7 +334,6 @@ export class UI {
     }
   }
 
-  /** Chargement d'une carte à la demande : curseur d'attente et état annoncé. */
   setBusy(on: boolean) {
     document.body.classList.toggle('is-busy', on);
     document.body.setAttribute('aria-busy', String(on));
@@ -435,7 +428,7 @@ export class UI {
     $('hud-shield').hidden = !on;
   }
 
-  /** Événement en jeu : texte réservé aux lecteurs d'écran, à l'écran seulement les points gagnés. */
+  /** On screen: points only; event text goes to screen readers. */
   toast(key: Key, points?: number) {
     this.announce(key);
     if (!points) return;
@@ -448,7 +441,6 @@ export class UI {
     setTimeout(() => el.remove(), 1150);
   }
 
-  /** Bouton de départ anticipé, visible quelques secondes après le GO. */
   showHeadstart(count: number) {
     const b = $<HTMLButtonElement>('btn-headstart');
     b.hidden = count <= 0;
@@ -461,7 +453,6 @@ export class UI {
     $('hud-mult').textContent = `x${m}`;
   }
 
-  /** Les 7 lettres sous la barre de progression, en rouge une fois trouvées. */
   letters(found: number) {
     if (found === this.lettersCache) return;
     this.lettersCache = found;
@@ -497,7 +488,6 @@ export class UI {
     return $<HTMLDialogElement>('dlg-saveme').open;
   }
 
-  /** « Save me » : 5 secondes pour dépenser des luges de secours. */
   openSaveMe(cost: number, have: number, done: (yes: boolean) => void) {
     const dlg = $<HTMLDialogElement>('dlg-saveme');
     $('saveme-text').textContent = fmt('saveme.text', { have });
@@ -520,7 +510,6 @@ export class UI {
     dlg.showModal();
   }
 
-  /** Cadeaux mystère à ouvrir un par un avant le bilan. */
   openGifts(count: number, open: () => Reward, done: () => void) {
     const dlg = $<HTMLDialogElement>('dlg-gift');
     const btn = $('btn-gift');
@@ -620,7 +609,6 @@ export class UI {
     this.openDialog('dlg-booklet');
   }
 
-  /** Bouton du calendrier : visible en décembre, pastille si la case du jour est fermée. */
   refreshHome() {
     const day = profile.adventDay;
     $('btn-advent').hidden = day === null;
@@ -632,7 +620,6 @@ export class UI {
     $('btn-shop').setAttribute('aria-label', shop ? `${t('shop.open')}, ${t('shop.badge')}` : t('shop.open'));
   }
 
-  /** Récompense de connexion : proposée une fois par jour, au premier passage sur l'accueil. */
   private maybeStreak() {
     const day = new Date().toDateString();
     if (profile.streakClaimed || this.streakAsked === day || document.querySelector('dialog[open]')) return;
@@ -795,7 +782,6 @@ export class UI {
         </ul>`;
       return;
     }
-    // Équipement : vignettes 3D chargées à la première ouverture, puis rendu de l'onglet.
     if (!gearPreview.ready) void gearPreview.load().then(() => gearPreview.renderAll(GEAR) && this.refreshShop());
     else gearPreview.renderAll(GEAR);
     const total = profile.bonus(this.discipline());
@@ -831,7 +817,6 @@ export class UI {
     </li>`;
   }
 
-
   private buyLabel(g: GearItem) {
     if (profile.equipped(g.slot).id === g.id) return t('shop.worn');
     if (profile.owns(g.id)) return t('shop.wear');
@@ -842,7 +827,6 @@ export class UI {
     return wallet >= g.price ? fmt('shop.buy', { n: cost }) : fmt('shop.need', { n: cost });
   }
 
-  /** Pictogramme d'avalanche du côté d'où vient la coulée. */
   avalancheWarning(side: number) {
     const el = $('hud-avalanche');
     el.dataset.side = side > 0 ? 'right' : 'left';
@@ -854,7 +838,6 @@ export class UI {
     this.avalancheTimer = window.setTimeout(() => (el.hidden = true), 2400);
   }
 
-  /** Toast libre ; « big » pour les passages de niveau du carnet. */
   toastText(text: string, big = false) {
     const box = $('toasts');
     const el = document.createElement('div');
@@ -882,7 +865,7 @@ export class UI {
     $('sr-live').textContent = text;
   }
 
-  /** Annonce pour lecteurs d'écran, limitée pour ne pas saturer. */
+  /** Throttled so screen readers aren't flooded. */
   announce(key: Key, force = false) {
     const now = performance.now();
     if (!force && now - this.srTimer < 2500) return;
@@ -932,7 +915,6 @@ export class UI {
     this.buildCourseCards();
   }
 
-  /** Gains de la descente, carnet et prochain déblocage : de quoi relancer une partie. */
   private goals(r: Results) {
     const chips = [`<li class="goal goal--flakes">+${r.earnedFlakes.toLocaleString('en')} <span>${t('home.bank')}</span></li>`];
     if (r.earnedGems) chips.push(`<li class="goal goal--gems">+${r.earnedGems} <span>${t('shop.tab.gems')}</span></li>`);
@@ -942,7 +924,6 @@ export class UI {
       const done = level.missions.filter((_, i) => booklet.isDone(i)).length;
       lines.push(fmt('results.booklet', { level: t(`level.${level.id}` as Key), n: done }));
     }
-    // Prochain objectif : le déblocage en flocons le moins cher pas encore acquis.
     const targets = [
       ...RIDERS.filter((x) => !profile.ownsRider(x.id) && x.price > 0).map((x) => ({ name: t(`rider.${x.id}` as Key), price: x.price })),
       ...GEAR.filter((g) => g.currency === 'flakes' && g.price > 0 && !g.advent && !profile.owns(g.id)).map((g) => ({ name: t(`gear.${g.id}` as Key), price: g.price })),
@@ -980,13 +961,11 @@ function rewardLabel(r: AdventReward) {
   return r.kind === 'item' ? t(`gear.${r.id}` as Key) : fmt(`reward.${r.kind}` as Key, { n: r.n });
 }
 
-/** Cotes du cadeau mystère, affichées en clair. */
 const giftOdds = () =>
   fmt('gift.odds', { item: Math.round(GIFT_ODDS.item * 100), gems: Math.round(GIFT_ODDS.gems * 100), rescue: Math.round(GIFT_ODDS.rescue * 100), flakes: Math.round(GIFT_ODDS.flakes * 100) });
 
 const giftsLeft = (n: number) => (n > 1 ? fmt('gift.left', { n }) : n === 1 ? t('gift.leftOne') : '');
 
-/** Petit signal sonore d'ouverture, sans dépendre du moteur audio du jeu. */
 function audioCue() {
   document.dispatchEvent(new CustomEvent('snowrun:gift'));
 }

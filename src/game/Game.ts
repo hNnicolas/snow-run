@@ -32,9 +32,7 @@ import type { Obstacle } from './Spawner';
 
 type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 'crashed' | 'finished';
 
-
 const PLAYER_HALF_W = 0.45;
-// Lumière propre à chaque zone du Pôle Nord.
 const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night', shrine: 'day', onsen: 'sunset', bamboo: 'night' } as const;
 const NIGHT_TRAIL = new Color(0x6c7fb0);
 const DAY_TRAIL = new Color(0xb4c2da);
@@ -46,7 +44,6 @@ const PLAYER_HALF_L = 0.55;
 
 const TUTORIAL_KEY = 'snow-run:tutorial:v1';
 
-/** Vrai si les pictogrammes de prise en main ont déjà été montrés ; les marque comme vus. */
 function tutorialSeen() {
   try {
     if (localStorage.getItem(TUTORIAL_KEY)) return true;
@@ -98,7 +95,6 @@ export class Game {
   private sleigh: { group: Group; deer: Group };
   private lock = new MobileLock();
   private powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
-  /** Relances « Save me » utilisées dans la descente (coût 1 puis 2 luges). */
   private saves = 0;
   private savePending = false;
   private gifts = 0;
@@ -107,7 +103,6 @@ export class Game {
   private bankedFlakes = 0;
   private gemsAtStart = 0;
   private headstartWindow = 0;
-  /** Bonus de l'équipement porté (boutique). */
   private bonus = profile.bonus('ski');
 
   constructor(private engine: Engine) {
@@ -116,7 +111,7 @@ export class Game {
     this.camera.ground = (s, d) => this.world.track.height(s, d);
     this.input = new Input(engine.canvas);
     this.input.on((a) => this.onAction(a));
-    // Balayage « retour » : pause ou retour au menu, jamais de sortie du jeu.
+    // Back gesture: pause or menu, never leave the game.
     this.lock.onBack = () => {
       if (this.state === 'playing' || this.state === 'countdown') this.pause();
       else if (this.state === 'paused') return;
@@ -238,14 +233,12 @@ export class Game {
     });
   }
 
-  /** Premier affichage, une fois les assets chargés. */
   boot() {
     this.loadCourse();
     this.goto('menu');
     void this.selectRider(profile.rider);
   }
 
-  /** Charge le rider choisi si besoin (Gobkit, à la demande), puis le met en piste. */
   private async selectRider(id: string) {
     const def = riderDef(id);
     if (!def.kenney) await assets.loadRider(def.id);
@@ -312,7 +305,6 @@ export class Game {
     this.updateBloom();
   }
 
-  /** Rider choisi et équipement porté ; `tried` remplace l'article de son emplacement. */
   private outfit(discipline: Discipline, tried?: GearItem) {
     const def = riderDef(profile.rider);
     const loaded = def.kenney ? null : assets.rider(def.id);
@@ -425,7 +417,6 @@ export class Game {
     });
   }
 
-  /** Modèles propres à une carte, téléchargés seulement quand on la choisit. */
   private ensureCourse(c: CourseId) {
     if (c !== 'japan') return Promise.resolve();
     this.ui.setBusy(true);
@@ -483,7 +474,6 @@ export class Game {
     return 18 + Math.random() * 30;
   }
 
-  /** Avalanche : alerte, puis coulée qui se pose sur la piste devant le joueur. */
   private tickAvalanche(dt: number, progress: number) {
     const p = this.player;
     this.avalancheShake = Math.max(0, this.avalancheShake - dt);
@@ -512,10 +502,7 @@ export class Game {
     }
   }
 
-  /**
-   * Neige d'avalanche : on s'y enfonce et on perd de la vitesse (jamais de chute).
-   * Un saut l'évite ; ralentissement limité (~20 %) pour garder l'équilibre.
-   */
+  /** Avalanche powder: slows (~20%), never crashes; jumping avoids it. */
   private tickPowder(dt: number) {
     const p = this.player;
     const patch = p.heightAboveSnow < 0.25 && !p.flying ? this.world.spawner.powderAt(p.s, p.d) : null;
@@ -539,7 +526,6 @@ export class Game {
     }
   }
 
-  /** Vapeur des onsen proches : quelques volutes lentes, plus denses quand il fait froid. */
   private tickSteam(dt: number) {
     const onsens = this.world.scenery.onsens;
     if (!onsens.length) return;
@@ -564,7 +550,6 @@ export class Game {
     const track = this.world.track;
     const ph = COURSES[this.course].pisteHalf;
     const density = this.engine.quality.density;
-    // Nuage de poudreuse sur tout le versant, plus dense autour de chaque coulée.
     const n = Math.round(60 * dt * 60 * density) / 10;
     for (let i = 0; i < n; i++) {
       const d = c.side * (ph + 4 + Math.random() * 34);
@@ -733,7 +718,6 @@ export class Game {
     if (this.state !== 'paused') {
       p.animate(dt, reduced, def.speed[1]);
       this.updateSleigh();
-      // Clignote pendant l'invulnérabilité qui suit la luge de secours.
       p.rig.root.visible = this.powers.rescue <= 0 || reduced || Math.floor(time * 12) % 2 === 0;
       const chasing = this.state === 'playing' && p.wobble > 0;
       if (this.state === 'menu' || this.state === 'rider' || this.state === 'course') this.chaser.reset();
@@ -749,7 +733,6 @@ export class Game {
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
   }
 
-  /** Cartes infinies : la lumière suit la zone traversée. */
   private tickEndless(s: number) {
     const biome = biomeAt(this.course, s);
     if (!biome) return;
@@ -869,7 +852,7 @@ export class Game {
       if (ds > o.halfL + PLAYER_HALF_L) continue;
       const dd = Math.abs(o.d - p.d);
       if (dd > o.halfW + PLAYER_HALF_W) continue;
-      // Sur le toit d'une dameuse garée : on roule dessus, pas dedans.
+      // Parked groomer: ride on the roof, not inside.
       if (o.ramp?.roof) {
         const top = surfaceY(o.ramp.roof, p.position.x, p.position.z, p.y);
         if (top && p.y >= top.y - 0.5) continue;
@@ -971,7 +954,6 @@ export class Game {
   private showResults(finished: boolean) {
     this.resultsShown = true;
     if (this.gifts > 0) {
-      // Cadeaux mystère d'abord, comme une boîte à prix, puis le bilan.
       const n = this.gifts;
       this.gifts = 0;
       this.ui.openGifts(n, () => profile.openGift(), () => this.showResults(finished));
@@ -998,7 +980,6 @@ export class Game {
   private checkPickups() {
     const p = this.player;
     const alt = p.heightAboveSnow;
-    // Le traîneau aspire les flocons comme un aimant, au sol comme en l'air.
     if (this.powers.sleigh > 0) this.pullFlakes(alt, 32, 14);
     else if (this.powers.magnet > 0) this.pullFlakes(alt, 18, 10);
     for (const k of this.world.spawner.pickups) {
@@ -1060,7 +1041,6 @@ export class Game {
     }
   }
 
-  /** Fin de descente : flocons versés à la banque, carnet sauvegardé (une seule fois). */
   private endRun() {
     booklet.save();
     if (this.banked || this.state === 'menu') return;
@@ -1069,7 +1049,6 @@ export class Game {
     profile.deposit(this.bankedFlakes);
   }
 
-  /** « Save me » : la luge de secours remet le joueur en piste, invulnérable un instant. */
   private revive() {
     const p = this.player;
     this.saves++;
@@ -1134,7 +1113,6 @@ export class Game {
     if (sum() !== before) this.ui.powers(w);
   }
 
-  /** Aimant : les flocons proches glissent vers le joueur, tous couloirs confondus. */
   private pullFlakes(alt: number, range: number, rate: number) {
     const p = this.player;
     const k = 1 - Math.exp(-rate * this.lastDt);
@@ -1197,7 +1175,6 @@ export class Game {
         target.add(m);
       }
     };
-    // Traîneau du Père Noël importé (amogusstrikesback2), 2,8 m de long, tiré par les rennes.
     const size = assets.proto('santa-sleigh').size;
     const k = 2.8 / size.z;
     for (const part of assets.fitted('santa-sleigh', k, k, k)) {
@@ -1229,7 +1206,6 @@ export class Game {
     this.ui.toast(toast, this.points(points));
   }
 
-  /** Ajoute des points multipliés par le carnet ; renvoie le gain réel. */
   private points(n: number) {
     const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1) * (1 + this.bonus.score);
     this.score += gain;
@@ -1237,7 +1213,7 @@ export class Game {
     return Math.round(gain);
   }
 
-  /** Les missions ne comptent qu'en descente, jamais sous l'autopilote du menu. */
+  /** Missions only count in real runs, not under menu autopilot. */
   private stat(s: Stat, n = 1) {
     if (this.state !== 'playing') return;
     booklet.track(s, n, this.course);
@@ -1255,7 +1231,6 @@ export class Game {
     }
   }
 
-  /** Bouquet final : fusées tirées devant la caméra orbitale, derrière le joueur. */
   private fireworks(dt: number) {
     if (settings.get().softLights) return;
     this.fireworksTimer -= dt;
@@ -1271,7 +1246,6 @@ export class Game {
     const x = p.position.x + (dx / len) * far - (dz / len) * side;
     const z = p.position.z + (dz / len) * far + (dx / len) * side;
     const ground = this.world.track.heightAtWorld(x, z);
-    // Éclate 5 à 8 m au-dessus des yeux du joueur : dans le champ de la caméra d'arrivée.
     this.fw.launch(this.tmpAt.set(x, ground, z), Math.max(4, p.position.y - ground) + 5 + Math.random() * 3);
     if (Math.random() < 0.3) this.fw.launch(this.tmpAt.set(x + (dz / len) * 8, ground, z - (dx / len) * 8), Math.max(4, p.position.y - ground) + 6 + Math.random() * 3);
   }

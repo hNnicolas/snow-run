@@ -20,7 +20,7 @@ export class Scatter {
     for (const p of parts) curveMaterial(p.material);
     const b: Batch = { parts, meshes: [], capacity: 0, chunks: new Map(), dirty: false, castShadow };
     this.batches.set(key, b);
-    // Capacité réservée au chargement : pas de nouveau mesh pendant la descente dans le cas courant.
+    // Reserved capacity: no new mesh during a run in the common case.
     this.grow(b, 24);
   }
 

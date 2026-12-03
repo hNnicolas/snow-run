@@ -4,15 +4,12 @@ export type RiderId = 'alex' | 'mia' | 'nina' | 'bjorn' | 'lily' | 'rudy';
 export type BoneKey = 'root' | 'torso' | 'head' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR';
 export type ClipName = 'idle' | 'jump' | 'fall' | 'crouch' | 'die' | 'emote-yes' | 'sprint' | 'drive' | 'sit' | 'static';
 
-/** Famille de squelette : noms d'os, clips et réglages propres à chaque pack. */
 export interface RigProfile {
   kind: 'kenney' | 'gobkit';
   bones: Record<BoneKey, string>;
-  /** Clip du pack pour chaque geste du jeu ; absent = on garde le clip courant. */
+  /** Pack clip per game action; missing = keep the current clip. */
   clips: Partial<Record<ClipName, string>>;
-  /** Hauteur visée en mètres. */
   height: number;
-  /** Bonnet et masque ajoutés (les riders Gobkit ont déjà leur couvre-chef). */
   hats: boolean;
 }
 
@@ -34,7 +31,7 @@ export const KENNEY: RigProfile = {
   hats: true,
 };
 
-/** Pack « marché de Noël » de Gobkit : 13 os aux noms générés, identifiés par leur position. */
+/** Gobkit Christmas pack: 13 generated bone names, matched by position. */
 export const GOBKIT: RigProfile = {
   kind: 'gobkit',
   bones: {
@@ -56,7 +53,6 @@ export const GOBKIT: RigProfile = {
 export interface RiderDef {
   id: RiderId;
   price: number;
-  /** Modèle Kenney chargé au démarrage, ou fichier de public/assets/models/riders chargé à la demande. */
   kenney?: CharacterName;
   beanie: number | null;
 }

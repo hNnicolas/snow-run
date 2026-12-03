@@ -49,7 +49,6 @@ class SettingsStore {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.state));
     } catch {
-      /* ignoré */
     }
     this.listeners.forEach((l) => l(this.state, key));
   }
@@ -77,7 +76,6 @@ export function saveBest(id: string, score: number) {
   try {
     localStorage.setItem(BEST_KEY, JSON.stringify(best));
   } catch {
-    /* ignoré */
   }
   return true;
 }

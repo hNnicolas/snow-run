@@ -128,7 +128,6 @@ body.is-locked dialog { touch-action: pan-y; }
 }
 @media (pointer: coarse) { .help { display: none; } }
 
-
 .btn {
   appearance: none;
   border: 2px solid var(--line);
@@ -473,13 +472,13 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
   animation-duration: 2.2s;
 }
 
-/* Accueil : carnet, boutique, méta */
+/* Home: booklet, shop, meta */
 .home__row { display: flex; flex-wrap: wrap; gap: 10px; }
 .home__row .btn svg { width: 22px; height: 22px; }
 .btn--booklet { background: #c8202f; border-color: #c8202f; color: #fff; }
 .btn--booklet:hover { background: #a91a27; border-color: #fff; }
 
-/* HUD : multiplicateur, lettres, bonus */
+/* HUD: multiplier, letters, powers */
 .stat--mult { background: #c8202f; padding: 6px 12px; font-size: 1rem; }
 .hud-letters {
   width: fit-content;
@@ -515,7 +514,7 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
 .power--magnet { border-color: #ff6b6b; }
 .power--double { border-color: #3dff8b; }
 
-/* Carnet de ski : livret papier */
+/* Ski booklet */
 dialog.booklet {
   padding: 0;
   width: min(94vw, 520px);
@@ -615,7 +614,7 @@ dialog.booklet h2 { margin: 2px 0 4px; font-size: 1.8rem; color: #fff; }
 .booklet__close { width: 100%; margin-top: 16px; }
 dialog.booklet :focus-visible { outline: 3px solid #1f4fb8; outline-offset: 2px; }
 
-/* Boutique */
+/* Shop */
 .shop__bank { margin: 0 0 6px; font-weight: 800; }
 .shop__bank b { color: var(--gold); }
 .shop__group h3 { margin: 12px 0 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
@@ -649,7 +648,7 @@ dialog.booklet :focus-visible { outline: 3px solid #1f4fb8; outline-offset: 2px;
 #dlg-saveme[open] .saveme__timer i { animation: saveme 5s linear forwards; }
 @keyframes saveme { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-/* Cadeau mystère */
+/* Mystery gift */
 dialog.gift {
   text-align: center;
   background:
@@ -709,7 +708,7 @@ dialog.gift .btn--primary { width: 100%; }
 }
 .headstart:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-/* Boutique : onglets, riders, améliorations */
+/* Shop tabs, riders, upgrades */
 #dlg-shop { width: min(96vw, 640px); }
 .shop__tabs {
   display: grid;
@@ -796,7 +795,7 @@ dialog.gift .btn--primary { width: 100%; }
 .shop__icon--gift { background: linear-gradient(135deg, #c8202f 50%, #f2c230 50%); }
 .shop__icon--gift::after { content: '?'; }
 
-/* Équipement : cartes par emplacement, rareté, bonus */
+/* Gear cards */
 .shop__gems { margin-left: 12px; }
 .shop__gems b { color: #9fe0ff; }
 .shop__hint { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
@@ -913,7 +912,7 @@ dialog.gift .btn--primary { width: 100%; }
 }
 .gear-card__bonus:empty { display: none; }
 
-/* Calendrier de l'Avent */
+/* Advent calendar */
 .btn--advent { position: relative; background: #1f7a45; border-color: #1f7a45; color: #fff; }
 .btn--advent svg { width: 22px; height: 22px; fill: currentColor; }
 .badge {
@@ -984,12 +983,12 @@ dialog.advent { width: min(96vw, 620px); }
 
 body.is-busy, body.is-busy * { cursor: progress !important; }
 
-/* Badge boutique */
+/* Shop badge */
 #btn-shop { position: relative; }
 .shop__icon--flakes { background: #4a7dff; }
 .shop__icon--flakes::after { content: '✻'; }
 
-/* Récompense de connexion */
+/* Daily reward */
 .streak__grid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .streak__cell {
   position: relative;
@@ -1017,7 +1016,7 @@ body.is-busy, body.is-busy * { cursor: progress !important; }
   .streak__cell.is-big { grid-column: auto; }
 }
 
-/* Essayage */
+/* Try-on */
 .gear-card { position: relative; }
 .gear-card__try {
   position: absolute;
@@ -1041,7 +1040,7 @@ dialog.tryon { width: min(94vw, 420px); }
 .tryon__canvas:active { cursor: grabbing; }
 .tryon__hint { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
 
-/* Boutons tactiles (option d'accessibilité) */
+/* Touch buttons (accessibility option) */
 .touchpad {
   position: absolute;
   left: 0; right: 0;
@@ -1070,7 +1069,7 @@ dialog.tryon { width: min(94vw, 420px); }
 .touchpad__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .touchpad__btn svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Prise en main : pictogrammes sans texte */
+/* Tutorial pictograms */
 .tutorial {
   position: absolute;
   left: 50%;
@@ -1125,7 +1124,7 @@ dialog.tryon { width: min(94vw, 420px); }
 }
 @media (prefers-reduced-motion: reduce) { .tut, .tut__hand { animation: none !important; } }
 
-/* Police d'affichage : Luckiest Guy (Apache 2.0), comme les textes peints en jeu */
+/* Display font: Luckiest Guy (Apache 2.0) */
 @font-face {
   font-family: 'Luckiest Guy';
   src: url('/assets/fonts/LuckiestGuy-Regular.ttf') format('truetype');

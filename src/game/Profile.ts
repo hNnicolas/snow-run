@@ -3,14 +3,13 @@ import type { Mission, Stat } from './Booklet';
 import { defaultGear, GEAR, gearItem, onSale, SLOTS, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
 
 export const RESCUE_PRICE = 250;
-/** Échange de gemmes contre des flocons, pour qui en a trop. */
 export const SWAP_GEMS = 10;
 export const SWAP_FLAKES = 1000;
 
-/** Cotes publiques du cadeau mystère (affichées, comme l'exige l'App Store pour les tirages). */
+/** Gift odds shown publicly (App Store rule for paid random items). */
 export const GIFT_ODDS = { item: 0.12, gems: 0.08, rescue: 0.2, flakes: 0.6 } as const;
 
-/** Défis tirés selon la date : tout le monde a le même ce jour-là. */
+/** Daily challenge seeded by date: same for everyone. */
 const DAILY: Mission[] = [
   { stat: 'flakes', goal: 60, scope: 'run' },
   { stat: 'close', goal: 4, scope: 'run' },
@@ -23,7 +22,6 @@ const DAILY: Mission[] = [
 export const DAILY_REWARD = 300;
 export const DAILY_GEMS = 2;
 
-/** Bonus améliorables : chaque niveau allonge leur durée. */
 export type Power = 'magnet' | 'sleigh' | 'boots' | 'double';
 export const POWER_BASE: Record<Power, number> = { magnet: 8, sleigh: 6, boots: 10, double: 10 };
 export const POWER_STEP: Record<Power, number> = { magnet: 2, sleigh: 1, boots: 2, double: 2 };
@@ -36,7 +34,7 @@ export type AdventReward =
   | { kind: 'flakes' | 'gems' | 'rescue' | 'headstart'; n: number }
   | { kind: 'item'; id: string };
 
-/** Une case par jour du 1er au 25 décembre ; les exclusivités tombent le 8, le 16 et le 24. */
+/** One cell per day, Dec 1-25; exclusives on the 8th, 16th and 24th. */
 export const ADVENT: AdventReward[] = [
   { kind: 'flakes', n: 200 }, { kind: 'rescue', n: 1 }, { kind: 'flakes', n: 300 }, { kind: 'gems', n: 3 },
   { kind: 'headstart', n: 1 }, { kind: 'flakes', n: 400 }, { kind: 'gems', n: 5 }, { kind: 'item', id: 'goggles-star' },
@@ -47,7 +45,6 @@ export const ADVENT: AdventReward[] = [
   { kind: 'gems', n: 25 },
 ];
 
-/** Série de connexion : une récompense par jour consécutif, le 7e jour est le plus gros. */
 export const STREAK: AdventReward[] = [
   { kind: 'flakes', n: 100 }, { kind: 'flakes', n: 150 }, { kind: 'rescue', n: 1 }, { kind: 'flakes', n: 250 },
   { kind: 'gems', n: 3 }, { kind: 'headstart', n: 1 }, { kind: 'gems', n: 10 },
@@ -66,9 +63,7 @@ interface ProfileData {
   riders: string[];
   upgrades: Record<Power, number>;
   headstarts: number;
-  /** Jours du calendrier de l'Avent déjà ouverts (1..25), par année. */
   advent: { year: number; opened: number[] };
-  /** Dernier jour réclamé et sa place dans la série (1..7). */
   streak: { day: string; n: number };
 }
 
@@ -104,7 +99,7 @@ function load(): ProfileData {
       const saved = JSON.parse(raw);
       const base = fresh();
       const data: ProfileData = { ...base, ...saved, upgrades: { ...base.upgrades, ...saved.upgrades }, equip: { ...base.equip, ...saved.equip } };
-      // Anciennes sauvegardes : bonnet équipé à part, catalogue sans emplacements.
+      // Legacy saves: separate beanie, slot-less catalog.
       if (typeof saved.beanie === 'string' && gearItem(saved.beanie)) data.equip.beanie = saved.beanie;
       data.owned = [...new Set([...base.owned, ...(saved.owned ?? [])])].filter((id) => gearItem(id));
       return data;
@@ -137,7 +132,6 @@ export class Profile {
     return gearItem(this.data.equip[slot]) ?? defaultGear(slot);
   }
 
-  /** Bonus cumulés de l'équipement porté ; skis ou planche selon la discipline. */
   bonus(discipline: 'ski' | 'board'): Required<Bonus> {
     const total: Required<Bonus> = { score: 0, flakes: 0, agility: 0, tricks: 0, clarity: 0 };
     for (const slot of SLOTS) {
@@ -147,7 +141,6 @@ export class Profile {
     return total;
   }
 
-  /** Achète (si besoin) puis équipe. */
   buyGear(id: string) {
     const item = gearItem(id);
     if (!item) return false;
@@ -194,7 +187,6 @@ export class Profile {
     return this.data.riders.includes(id);
   }
 
-  /** Achète (si besoin) puis choisit un rider. */
   chooseRider(id: string, price: number) {
     if (!this.ownsRider(id)) {
       if (this.data.bank < price) return false;
@@ -210,7 +202,6 @@ export class Profile {
     return this.data.upgrades[p] ?? 0;
   }
 
-  /** Durée du bonus au niveau acheté. */
   duration(p: Power) {
     return POWER_BASE[p] + POWER_STEP[p] * this.level(p);
   }
@@ -252,7 +243,6 @@ export class Profile {
     return true;
   }
 
-  /** Jour du calendrier ouvrable aujourd'hui (1..25 en décembre), sinon null. */
   get adventDay(): number | null {
     const d = new Date();
     return d.getMonth() === 11 && d.getDate() <= 25 ? d.getDate() : null;
@@ -264,7 +254,6 @@ export class Profile {
     return this.data.advent.opened;
   }
 
-  /** Ouvre la case du jour et crédite sa récompense. */
   openAdvent(): AdventReward | null {
     const day = this.adventDay;
     if (day === null || this.adventOpened.includes(day)) return null;
@@ -275,7 +264,7 @@ export class Profile {
     return reward;
   }
 
-  /** Place du jour dans la série (1..7) ; la série repart à 1 après un jour manqué ou le 7e jour. */
+  /** Streak resets after a missed day or after day 7. */
   get streakDay() {
     const { day, n } = this.data.streak;
     if (day === today()) return n;
@@ -304,14 +293,12 @@ export class Profile {
     if (r.kind === 'item' && !this.owns(r.id)) this.data.owned.push(r.id);
   }
 
-  /** Un achat est-il possible avec les flocons et gemmes en poche ? */
   get canBuySomething() {
     const gear = GEAR.some((g) => onSale(g) && g.price > 0 && !this.owns(g.id) && g.price <= (g.currency === 'gems' ? this.data.gems : this.data.bank));
     const upgrade = (Object.keys(this.data.upgrades) as Power[]).some((p) => (UPGRADE_COSTS[this.level(p)] ?? Infinity) <= this.data.bank);
     return gear || upgrade;
   }
 
-  /** Tire et crédite le contenu d'un cadeau mystère, selon GIFT_ODDS. */
   openGift(): Reward {
     const r = Math.random();
     const locked = GEAR.filter((g) => onSale(g) && g.currency === 'flakes' && g.price > 0 && !this.owns(g.id));
@@ -361,7 +348,6 @@ export class Profile {
     this.dailyRun = 0;
   }
 
-  /** Renvoie true quand le défi du jour vient d'être réussi. */
   trackDaily(stat: Stat, n: number) {
     if (this.dailyDone || stat !== this.daily.stat) return false;
     this.dailyRun += n;

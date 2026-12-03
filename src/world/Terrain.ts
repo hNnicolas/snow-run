@@ -7,15 +7,12 @@ export const CHUNK_LENGTH = 80;
 const S_STEP = 2;
 
 const D_SAMPLES = (() => {
-  // Jusqu’au pied des montagnes lointaines : aucun bord de terrain visible, même en vue rasante.
+  // Extends to the far mountains: no terrain edge at grazing angles.
   const half = [0, 1.5, 3, 4.5, 6, 7.5, 8.5, 9.5, 10.5, 12, 14, 17, 21, 26, 33, 42, 54, 70, 90, 115, 145, 190, 250, 330, 440, 580];
   return [...half.slice(1).reverse().map((d) => -d), ...half];
 })();
 
-/**
- * Hauteur du sol tel qu'il est affiché (triangles du maillage), et non la hauteur analytique :
- * loin de la piste les points sont espacés et la surface passe sous la courbe théorique.
- */
+/** Height of the rendered mesh, not the analytic one: far from the piste samples are sparse. */
 export function groundHeight(t: Track, s: number, d: number) {
   const r0 = Math.floor(s / S_STEP) * S_STEP;
   const v = (s - r0) / S_STEP;
@@ -42,7 +39,7 @@ const tmpNormal = new Vector3();
 export class Terrain {
   readonly group = new Group();
   private chunks = new Map<number, Mesh>();
-  /** Tronçons libérés, réutilisés tels quels (géométrie réécrite en place). */
+  /** Released chunks are reused (geometry rewritten in place). */
   private spare: Mesh[] = [];
   private index: BufferAttribute | null = null;
   private colorNoise = createNoise2D(77);
@@ -51,7 +48,6 @@ export class Terrain {
     this.group.name = 'terrain';
   }
 
-  /** Garde à jour les tronçons entre `from` et `to` (en s). */
   update(from: number, to: number) {
     const first = Math.floor(from / CHUNK_LENGTH);
     const last = Math.floor(to / CHUNK_LENGTH);

@@ -14,11 +14,10 @@ export const FLY_HEIGHT = 6.5;
 const JUMP_BUFFER = 0.14;
 const COYOTE_TIME = 0.09;
 const CREST_CAP = 0.8;
-/** Plafond hors traîneau : un tremplin suivi d'une crête envoyait à plus de 30 m. */
+/** Jump height cap: kicker + crest used to launch over 30 m. */
 const MAX_AIR = 4;
-/** Gravité appliquée à la descente d'un saut manuel. */
 export const FALL_BOOST = 1.5;
-/** Raideur du ressort latéral : départ et arrivée en douceur, ≈ 0,3 s par couloir. */
+/** Lateral spring: ~0.3 s per lane. */
 const LANE_STIFFNESS = 12;
 
 export type PlayerState = 'idle' | 'ride' | 'crash' | 'finish';
@@ -28,20 +27,17 @@ export interface Kicker {
   lane: number;
   length: number;
   height: number;
-  /** Toit plat après une rampe droite (dameuse) ; absent pour un tremplin. */
+  /** Flat roof after a straight ramp (groomer); none on kickers. */
   flat?: number;
-  /** Repères des meshes posés : la surface physique est lue dedans. */
   ramp: RampFrame;
   roof?: RampFrame;
 }
 
-/** Vitesse verticale au décollage d'un tremplin, relative à la pente. */
 export function kickerLaunchV(k: Kicker, speed: number) {
   if (k.flat) return 1.5;
   return (2 * k.height / k.length) * speed * 0.45 + 3;
 }
 
-/** Durée de vol depuis le rebord jusqu'au retour sur la neige. */
 export function kickerFlightTime(k: Kicker, speed: number) {
   const v = kickerLaunchV(k, speed);
   return (v + Math.sqrt(v * v + 2 * GRAVITY * k.height)) / GRAVITY;
@@ -74,11 +70,8 @@ export class Player {
   private coyoteV = 0;
   private manualJump = false;
   private flyTimer = 0;
-  /** Bottes à ressort : multiplie la poussée du saut. */
   jumpScale = 1;
-  /** Skis agiles : ressort latéral plus raide, couloir rejoint plus vite. */
   agility = 1;
-  /** En l'air après une bosse : on reste près de la neige et on peut encore sauter. */
   private crestAir = false;
   private lastGroundV = 0;
   wobble = 0;
@@ -139,7 +132,6 @@ export class Player {
     return this.crouchTimer > 0 && (this.grounded || this.heightAboveSnow < 0.6);
   }
 
-  /** Hauteur au-dessus de la neige (pour les collisions). */
   get altitude() {
     return this.y - this.groundAt(this.s, this.d);
   }
@@ -161,7 +153,6 @@ export class Player {
     else this.jumpBuffer = JUMP_BUFFER;
   }
 
-  /** Relatif à la neige : en pente, le sol se dérobe déjà à groundV. */
   private launchJump(groundV: number) {
     this.vy = groundV + JUMP_V * this.jumpScale;
     this.grounded = false;
@@ -180,10 +171,7 @@ export class Player {
     if (!this.grounded) this.vy = Math.min(this.vy, -16);
   }
 
-  /**
-   * Hauteur de rampe ou de toit sous (s, d), lue dans le repère du mesh réellement posé :
-   * la piste ondule et tourne, le mesh est rigide, seule sa surface fait foi.
-   */
+  /** Ramp/roof height read in the placed mesh frame: the track curves, the mesh is rigid. */
   private kickerOffset(s: number, d: number) {
     const t = this.track;
     const base = t.height(s, d);
@@ -192,18 +180,16 @@ export class Player {
       if (s < k.s - 3 || s > k.s + k.length + (k.flat ?? 0) + 3) continue;
       const ramp = surfaceY(k.ramp, x, -s, base + 1);
       let roof = k.roof ? surfaceY(k.roof, x, -s, base + k.height) : null;
-      // Le toit se rejoint par la rampe ou par le dessus, pas en escaladant le flanc.
+      // Roof reachable via the ramp or from above, not by climbing the side.
       if (roof && this.y < roof.y - 1) roof = null;
       const top = Math.max(ramp?.y ?? -Infinity, roof?.y ?? -Infinity);
       if (top === -Infinity) continue;
-      // Bout de piste : au-delà, on décolle (tremplin) ou on retombe du toit (dameuse).
       const end = roof ? roof.y >= (ramp?.y ?? -Infinity) && roof.lz < -(k.flat ?? 0) / 2 + 0.6 : !!ramp && ramp.lz < -k.length + 0.6;
       return { k, h: Math.max(0, top - base), end };
     }
     return null;
   }
 
-  /** Hauteur au-dessus de la neige, rampes et toits non compris (collisions, bonus). */
   get heightAboveSnow() {
     return this.y - this.track.height(this.s, this.d);
   }
@@ -212,7 +198,6 @@ export class Player {
     return this.flyTimer > 0;
   }
 
-  /** Traîneau volant : survole la piste pendant `duration` secondes. */
   fly(duration: number) {
     this.flyTimer = duration;
     this.grounded = false;
@@ -226,7 +211,7 @@ export class Player {
     return this.track.height(s, d) + (this.kickerOffset(s, d)?.h ?? 0);
   }
 
-  /** Sous-pas d'environ 1/120 s : même trajectoire quel que soit le framerate. */
+  /** Fixed ~1/120 s substeps: framerate-independent trajectory. */
   update(dt: number, targetSpeed: number, autopilot: boolean) {
     const n = Math.max(1, Math.ceil(dt / STEP));
     for (let i = 0; i < n; i++) this.step(dt / n, targetSpeed, autopilot);
@@ -272,20 +257,19 @@ export class Player {
     this.lastGroundV = groundV;
     if (this.grounded) {
       if (kick) {
-        // Arrivée latérale sur une rampe déjà haute : on y monte en souplesse au lieu d'y être téléporté.
+        // Side entry onto a raised ramp: climb smoothly, no teleport.
         const rise = ground - this.y;
         this.onKicker = kick.k;
         this.kickEnd = kick.end;
         this.y = rise > 0.3 ? this.y + rise * Math.min(1, dt * 22) : ground;
         this.vy = groundV;
       } else if (this.onKicker && !this.kickEnd) {
-        // Sortie par le côté de la rampe ou du toit : simple chute, pas de décollage.
         this.onKicker = null;
         this.grounded = false;
         this.manualJump = false;
         this.vy = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
       } else if (this.onKicker) {
-        // Décolle depuis le rebord, avec la pente de la piste et non la chute du sol derrière la rampe.
+        // Launch from the lip with the track slope, not the drop behind the ramp.
         const k = this.onKicker;
         this.onKicker = null;
         const slopeV = (ground - this.track.height(this.s - this.speed * dt, this.d)) / Math.max(dt, 1e-4);
@@ -302,7 +286,6 @@ export class Player {
         const nextGround = this.track.height(this.s + this.speed * dt, this.d);
         const nextV = (nextGround - ground) / Math.max(dt, 1e-4);
         if (nextV - groundV < -GRAVITY * dt * 1.6 && this.speed > 18) {
-          // Décollage sur une bosse : on peut encore sauter un court instant.
           this.grounded = false;
           this.manualJump = false;
           this.crestAir = true;
@@ -314,18 +297,18 @@ export class Player {
     }
     if (!this.grounded) {
       this.airTime += dt;
-      // Saut manuel plus sec : chute accélérée une fois l'apex (relatif à la pente) passé.
+      // Manual jump: faster fall after the (slope-relative) apex.
       const g = this.manualJump && this.vy < groundV ? GRAVITY * FALL_BOOST : GRAVITY;
       this.vy -= g * dt;
       this.y += this.vy * dt;
-      // Pas de vol plané en sortie de bosse : à pleine vitesse, la pente se dérobe de plusieurs mètres.
+      // No gliding off bumps: at full speed the slope drops several meters.
       const cap = this.crestAir ? CREST_CAP : MAX_AIR;
       if (this.y > ground + cap) {
         this.y = ground + cap;
         this.vy = Math.min(this.vy, groundV);
       }
       if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
-      // Une rampe qui monte sous un saut de bosse le rattrape : on la gravit au lieu de la survoler.
+      // A ramp rising under a bump jump catches the player.
       if (this.y <= ground || (this.crestAir && kick && this.y - ground < CREST_CAP + 0.05)) {
         const air = this.airTime;
         const spin = this.spin;
@@ -334,7 +317,6 @@ export class Player {
         this.grounded = true;
         this.manualJump = false;
         this.crestAir = false;
-        // Atterrir sur une rampe ou un toit : on y reste accroché, décollage compris.
         if (kick) {
           this.onKicker = kick.k;
           this.kickEnd = kick.end;

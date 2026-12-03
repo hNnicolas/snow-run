@@ -10,25 +10,19 @@ export interface GearItem {
   rarity: Rarity;
   price: number;
   currency: Currency;
-  /** Couleur principale (skis, planche, combinaison, verre du masque, bonnet). */
   color: number;
-  /** Bande du dossard ou motif. */
   accent?: number;
-  /** Exclusivité du calendrier de l'Avent : ne s'achète pas. */
+  /** Advent exclusive: not purchasable. */
   advent?: boolean;
-  /** Exclusivité de décembre : en vente seulement du 1er au 31 décembre. */
+  /** December only. */
   december?: boolean;
-  /** Modèle glTF de pack-gear.glb (sinon le modèle par défaut de l'emplacement). */
+  /** glTF from pack-gear.glb (else slot default). */
   model?: string;
-  /** Recoloration par nom de matériau du modèle. */
+  /** Recolor by material name. */
   tint?: Record<string, number>;
   bonus: Bonus;
 }
 
-/**
- * Catalogue : un objet gratuit par emplacement, puis rare et épique en flocons,
- * légendaire en gemmes (gagnables en jouant, achetables plus tard sur l'App Store).
- */
 export const GEAR: GearItem[] = [
   { id: 'skis-classic', slot: 'skis', rarity: 'common', price: 0, currency: 'flakes', color: 0xd8282f, bonus: {} },
   { id: 'skis-carver', slot: 'skis', rarity: 'rare', price: 1200, currency: 'flakes', color: 0x1d5fd1, bonus: { agility: 0.15 } },
@@ -87,7 +81,6 @@ export const SLOTS: Slot[] = ['skis', 'board', 'suit', 'goggles', 'beanie'];
 export const RARITY_COLOR: Record<Rarity, string> = { common: '#9fb3cc', rare: '#4ab6ff', epic: '#c27dff', legendary: '#ffcf4d' };
 
 export const gearItem = (id: string) => GEAR.find((g) => g.id === id);
-/** Mois de décembre : exclusivités en vente. */
 export const isDecember = () => new Date().getMonth() === 11;
 export const onSale = (g: GearItem) => !g.advent && (!g.december || isDecember());
 

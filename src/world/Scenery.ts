@@ -6,7 +6,6 @@ import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
 import { snowCover } from './materials';
 
-/** Filet de sécurité : tronçons de barrière importée (okystik) bout à bout le long de z, orange signalisation. */
 function safetyNet(length: number, sections: number) {
   const size = assets.proto('net-fence').size;
   const step = length / sections;
@@ -28,7 +27,6 @@ function bridgePiers(span: number, height: number) {
   });
 }
 
-/** Guirlande sous le tablier de la passerelle. */
 function bridgeBulbs(span: number, height: number) {
   return Array.from({ length: 15 }, (_, i) => {
     const t = i / 14;
@@ -37,7 +35,7 @@ function bridgeBulbs(span: number, height: number) {
 }
 
 const TUNNEL_LENGTH = 72;
-/** Onsen importé : largeur posée, dessus du socle, surface de l'eau et centre du bassin (unités du modèle). */
+/** Model units: placed width, stage top, water surface, pool center. */
 const ONSEN_WIDTH = 7.5;
 const ONSEN_STAGE = 0.96;
 const ONSEN_SURFACE = 0.82;
@@ -48,7 +46,6 @@ const bore = {
   uBoreSize: { value: new Vector2() },
 };
 
-/** Voûte de galerie : section de mine importée (3dAssetsForGames), à la largeur de la piste, visible de l'intérieur. */
 const TUNNEL_HEIGHT = 11;
 const TUNNEL_STEP = 8;
 function tunnelRock(pisteHalf: number) {
@@ -60,7 +57,7 @@ function tunnelRock(pisteHalf: number) {
   });
 }
 
-/** Montagne au-dessus d'un tunnel : neige sur les replats, roche évidée dans l'enveloppe du tube (demi-ellipse). */
+/** Rock hollowed in the shader around the tube (half-ellipse). */
 function tunnelMountain(boreWidth: number) {
   bore.uBoreSize.value.set(boreWidth, boreWidth * 1.15);
   return assets.fitted('tunnel-mountain', 1, 1, 1).map((p) => {
@@ -99,7 +96,6 @@ function tunnelMountain(boreWidth: number) {
   });
 }
 
-/** Halo de lampe : masque de lumière Kenney sur un carré toujours tourné vers la caméra ; discret le jour. */
 export const lampHalo = { opacity: 1 };
 const haloMaterials = new Set<MeshBasicMaterial>();
 export function setHaloOpacity(v: number) {
@@ -126,7 +122,7 @@ function haloMaterial(daylight = true) {
         #ifdef USE_INSTANCING
           haloScale = length(instanceMatrix[0].xyz);
         #endif
-        // Rétréci tout près de la caméra : pas d'éblouissement en frôlant un lampadaire.
+        // Shrinks near the camera: no glare when passing a lamp.
         haloScale *= smoothstep(2.0, 10.0, -mvPosition.z);
         mvPosition.xy += haloOffset * haloScale;
         gl_Position = projectionMatrix * mvPosition;`,
@@ -137,7 +133,6 @@ function haloMaterial(daylight = true) {
   return mat;
 }
 
-/** Fanion de piste importé (marishka1611), mât à l'origine, tissu teinté à la couleur de difficulté. */
 function pisteFlag(color: number) {
   const size = assets.proto('piste-flag').size;
   const k = 2 / size.y;
@@ -162,10 +157,6 @@ function pisteFlag(color: number) {
   return parts;
 }
 
-/**
- * Arche gonflable importée (One Up Game Assets), sans sa texture publicitaire, à la couleur de l'arche.
- * Largeur intérieure `width`, 6,8 m de haut.
- */
 function archFrame(width: number, color: number) {
   const size = assets.proto('arch').size;
   const parts = assets.fitted('arch', 0.9 / size.x, 6.8 / size.y, (width + 1.4) / size.z, true);
@@ -173,7 +164,6 @@ function archFrame(width: number, color: number) {
   return parts.map((p) => ({ geometry: p.geometry, material: mat }));
 }
 
-/** Hauteur du lampadaire importé ; la lueur se place dans sa lanterne. */
 const LAMP_HEIGHT = 3.4;
 
 const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
@@ -193,14 +183,11 @@ const TREE_SETS: Record<CourseDef['id'], ProtoName[]> = {
   village: ['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree_pineTallD_detailed', 'tree_pineRoundA'],
   forest: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA', 'tree_pineRoundD', 'tree_pineDefaultA', 'tree_pineDefaultB', 'tree-snow-b'],
   arctic: ['tree-snow-a', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineGroundA'],
+  couloir: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineGroundA', 'tree-snow-c'],
   endless: ['tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree_pineTallA_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundA'],
   japan: ['tree_pineRoundA', 'tree_pineRoundD', 'tree-snow-c'],
 };
 
-/**
- * Cartes infinies à zones : la piste traverse en boucle trois zones au décor propre.
- * Pôle Nord : sucres d'orge, pinède, crête glacée. Japon : sanctuaire, village d'onsen, bambouseraie.
- */
 export type Biome = 'candy' | 'pines' | 'glacier' | 'shrine' | 'onsen' | 'bamboo';
 const BIOME_LENGTH = 900;
 const ZONES: Partial<Record<CourseDef['id'], Biome[]>> = {
@@ -223,7 +210,6 @@ const BIOME_DECOR: Record<Biome, ProtoName[]> = {
   onsen: ['vending', 'stone-lamp', 'snow-pile', 'bench'],
   bamboo: ['toro-red', 'stone-lamp', 'snow-pile'],
 };
-/** Densités relatives à `def.scenery` selon la zone. */
 const BIOME_MIX: Record<Biome, { forest: number; chalets: number; decor: number; rocks: number }> = {
   candy: { forest: 0.55, chalets: 2.2, decor: 2.4, rocks: 0.2 },
   pines: { forest: 1.6, chalets: 0.3, decor: 0.6, rocks: 0.7 },
@@ -237,7 +223,6 @@ const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
   pines: ['PINE VALLEY', '#1f7a3a'],
   glacier: ['ICE RIDGE', '#2a7bd6'],
 };
-/** Maisons japonaises importées : [modèle, hauteur réelle en m, distance au bord de piste]. */
 const HOUSES: [ProtoName, number, number][] = [
   ['gassho', 10, 14],
   ['machiya', 7.5, 16],
@@ -255,13 +240,11 @@ export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
   return zones ? zones[Math.floor(Math.max(0, s) / BIOME_LENGTH) % zones.length] : null;
 }
 
-/** Bassins d'onsen placés sur la carte (pour la vapeur). */
 export interface Onsen {
   s: number;
   d: number;
 }
 
-/** Chalets importés et leur largeur en mètres : chalet alpin (Gerhald), cottage (rkmorello), cabane (artel_3D). */
 const CHALETS: [ProtoName, number][] = [
   ['chalet-alpine', 12],
   ['cottage', 8],
@@ -310,7 +293,6 @@ export class Scenery {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
     reg('chalet-cabin', true);
-    // Ampoules de guirlande : vraie ampoule C9 importée (BehleCaleb) à la place des sphères.
     if (!bulbGeometry.userData.imported) {
       const bulb = assets.proto('xmas-bulb');
       const kb = 0.22 / bulb.size.y;
@@ -319,9 +301,7 @@ export class Scenery {
       bulbGeometry.copy(g);
       bulbGeometry.userData.imported = true;
     }
-    // Meubles glTF dans les pièces visibles derrière les vitres (pas en qualité basse).
     reg('chalet-alpine', true);
-    // Vitres du cottage : même verre que les fenêtres éclairées la nuit.
     this.scatter.register('cottage', assets.proto('cottage').parts.map((p) => ({
       geometry: p.geometry,
       material: (p.material as MeshStandardMaterial).color.b > 0.7 ? windowMaterial : p.material,
@@ -331,13 +311,12 @@ export class Scenery {
     const poleColor = PISTE_COLOR[def.difficulty];
     this.scatter.register('pole', pisteFlag(poleColor), true);
     this.scatter.register('net', safetyNet(12, 7), true);
-    // Panneau de bois sur rochers (ForevereQ) et lampadaire enneigé (stefanorivera), importés.
     const signSize = assets.proto('sign').size;
     this.scatter.register('sign', assets.fitted('sign', 1.9 / signSize.y, 1.9 / signSize.y, 1.9 / signSize.y), true);
     const lampSize = assets.proto('street-lamp').size;
     const klamp = LAMP_HEIGHT / lampSize.y;
     this.scatter.register('street-lamp', assets.fitted('street-lamp', klamp, klamp, klamp), true);
-    // Igloos : modèle décalé de 100 unités dans son fichier, recentré.
+    // Igloo model is offset 100 units in its file: recentered.
     this.scatter.register('igloo', assets.fitted('igloo', 1, 1, 1), true);
     this.scatter.register('start', buildArch('START', def.pisteHalf * 2 + 2, '#c8202f', archFrame(def.pisteHalf * 2 + 2, 0xc8202f)), true);
     this.scatter.register('finish', buildArch('FINISH', def.pisteHalf * 2 + 2, '#1d5fd1', archFrame(def.pisteHalf * 2 + 2, 0x1d5fd1)), true);
@@ -346,13 +325,11 @@ export class Scenery {
       if (arch) this.scatter.register(`arch-${b}`, buildArch(arch[0], def.pisteHalf * 2 + 2, arch[1], archFrame(def.pisteHalf * 2 + 2, new Color(arch[1]).getHex())), true);
     }
     if (def.id === 'japan') {
-      // Onsen importé (horse_water), sans son érable d'automne : eau et lanterne aux matériaux du jeu.
       this.scatter.register('hot-spring', assets.proto('hot-spring').parts.map((p) => {
         const name = (p.material as MeshStandardMaterial).name;
         return { geometry: p.geometry, material: name === 'Water' ? onsenMaterial : name === 'LightBox' ? lampMaterial : p.material };
       }), true);
     }
-    // Passerelle de cordes importée (Arigura) posée sur deux grands rochers (Kenney) de part et d'autre de la piste.
     const span = def.pisteHalf * 2 + 9;
     this.bridgeBulbs = bridgeBulbs(span, 6.8);
     this.scatter.register('bridge', bridgePiers(span, 6.8), true);
@@ -361,7 +338,6 @@ export class Scenery {
     const deck = assets.fitted('bridge-rope', kl, 0.75, kl * 0.8, true);
     for (const p of deck) p.geometry.translate(0, 6.6, 0);
     this.scatter.register('bridge-deck', deck, true);
-    // Galerie qui traverse une montagne importée (adventurer) : la roche est évidée dans le shader autour du tube.
     this.scatter.register('tunnel-mountain', tunnelMountain(def.pisteHalf + 4.3), true);
     this.scatter.register('tunnel', tunnelRock(def.pisteHalf), true);
     this.scatter.registerGeometry('tunnelGlow', new PlaneGeometry(1.7, 1.7), haloMaterial(false));
@@ -370,7 +346,7 @@ export class Scenery {
 
   private planLandmarks() {
     const r = rng(this.def.seed * 7 + 3);
-    // Mode infini : ponts et tunnels sur les 30 premiers kilomètres seulement.
+    // Endless: bridges and tunnels only in the first 30 km.
     const len = Math.min(this.def.length, 30_000);
     const km = len / 1000;
     const place = (kind: Landmark['kind'], count: number, len: number) => {
@@ -384,7 +360,7 @@ export class Scenery {
     place('bridge', Math.round(this.def.scenery.bridges * km), 4);
   }
 
-  /** Axes des deux tunnels les plus proches, pour évider la montagne qui les recouvre. */
+  /** Axes of the two nearest tunnels, to hollow their mountain. */
   updateBore(s: number) {
     const near = this.landmarks
       .filter((l) => l.kind === 'tunnel')
@@ -396,10 +372,9 @@ export class Scenery {
     bore.uBoreCount.value = near.length;
   }
 
-  /** Place un modèle sur la neige en coordonnées piste. */
   private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0) {
     const p = this.track.toWorld(s, d, this.v);
-    // Posé sur le point le plus bas du sol affiché sous son emprise : aucun vide visible, quel que soit l'angle.
+    // Sits on the lowest rendered ground under its footprint: no gap at any camera angle.
     const k = typeof scale === 'number' ? scale : Math.max(scale.x, scale.z);
     const size = assets.has(key) ? assets.proto(key as ProtoName).size : null;
     const rad = size ? (Math.max(size.x, size.z) / 2) * k * 0.7 : 0.4;
@@ -413,7 +388,6 @@ export class Scenery {
     this.scatter.add(chunk, key, this.tmp);
   }
 
-  /** Orientation pseudo-aléatoire stable pour un objet posé à l'abscisse s. */
   private r0(s: number) {
     return (Math.sin(s * 12.9898) * 43758.5453) % (Math.PI * 2);
   }
@@ -466,17 +440,15 @@ export class Scenery {
         });
         zones.push({ s: l.s0, d: ph + 6, r: 6 }, { s: l.s0, d: -ph - 6, r: 6 });
       } else {
-        // Tronçons inclinés selon la pente et qui se chevauchent : voûte continue, sans marche ni jour.
+        // Tilted, overlapping sections: continuous vault.
         for (let s = l.s0; s < l.s1; s += TUNNEL_STEP) {
           const c = s + TUNNEL_STEP / 2;
           const slope = Math.atan((this.track.base(c + 1) - this.track.base(c - 1)) / 2);
           const stretch = new Vector3(1, 1, 1.7);
           this.put(chunk, 'tunnel', c, 0, this.yawAlong(c), stretch, 0.4, slope);
-          // Éclairage de galerie : halos au plafond, un tous les 10 m.
           this.put(chunk, 'tunnelGlow', c, 0, 0, 1.6, -TUNNEL_HEIGHT * 0.86);
         }
         const mid = (l.s0 + l.s1) / 2;
-        // Montagne inclinée selon la pente de la piste, pied 3 m sous la neige au milieu du tunnel.
         const size = assets.proto('tunnel-mountain').size;
         const slope = Math.atan((this.track.base(mid + 1) - this.track.base(mid - 1)) / 2);
         const p = this.track.toWorld(mid, 0, new Vector3());
@@ -545,7 +517,6 @@ export class Scenery {
       }
     }
 
-    // Arctic : villages d'igloos importés (Pixel_Monster) sur les replats du versant.
     if (def.id === 'arctic') {
       for (let s = Math.ceil((s0 - 60) / 170) * 170 + 60; s < s1; s += 170) {
         const side = Math.round(s / 170) % 2 ? 1 : -1;
@@ -600,7 +571,6 @@ export class Scenery {
     }
   }
 
-  /** Décor signature de chaque zone du Pôle Nord. */
   private buildBiome(chunk: number, biome: Biome, s0: number, s1: number, r: Rng, zones: Zone[]) {
     const ph = this.def.pisteHalf;
     const gate = Math.ceil(s0 / BIOME_LENGTH) * BIOME_LENGTH;
@@ -614,7 +584,6 @@ export class Scenery {
       return;
     }
     if (biome === 'candy') {
-      // Bordure de sucres d'orge et guirlandes, casse-noisettes en sentinelles.
       for (let s = Math.ceil(s0 / 9) * 9; s < s1; s += 9) {
         if (this.inTunnel(s)) continue;
         for (const side of [-1, 1]) {
@@ -638,7 +607,6 @@ export class Scenery {
         zones.push({ s, d, r: 2 });
       }
     } else if (biome === 'pines') {
-      // Clôtures de bois le long de la piste et lisière dense.
       for (let s = Math.ceil(s0 / 3) * 3; s < s1; s += 3) {
         if (this.inTunnel(s) || Math.round(s / 3) % 9 < 2) continue;
         for (const side of [-1, 1]) {
@@ -648,7 +616,6 @@ export class Scenery {
         }
       }
     } else {
-      // Blocs rocheux enneigés qui encadrent la crête.
       for (let s = Math.ceil(s0 / 26) * 26; s < s1; s += 26) {
         for (const side of [-1, 1]) {
           const d = side * (ph + r.range(14, 30));
@@ -662,33 +629,28 @@ export class Scenery {
 
   
 
-  /** Modèle posé à une hauteur donnée (échelle uniforme d'après sa taille réelle). */
   private putModel(chunk: number, name: ProtoName, s: number, d: number, yaw: number, height: number, sink = 0.1) {
     this.put(chunk, name, s, d, yaw, height / assets.proto(name).size.y, sink);
   }
 
-  /** Portique qui enjambe toute la piste (torii) : piliers hors piste, linteau qui déborde. */
   private spanGate(chunk: number, name: ProtoName, s: number, posts: number) {
-    // Le grand torii est tourné de 45° dans son modèle : piliers à 0,255 unité l'un de l'autre en diagonale.
+    // Big torii is rotated 45 deg in its model: posts 0.255 units apart diagonally.
     const diag = name === 'torii-gate';
     const k = diag ? posts / 0.255 : posts / 0.66 / assets.proto(name).size.x;
-    // Posé sur le point le plus bas sous ses piliers : aucun pilier ne flotte au-dessus de la neige.
     const p = this.track.toWorld(s, 0, new Vector3());
     let low = p.y;
     for (const d of [-posts / 2, posts / 2]) for (const ds of [-1.5, 0, 1.5]) for (const dd of [-1.5, 0, 1.5]) low = Math.min(low, groundHeight(this.track, s + ds, d + dd));
-    // Maillage du terrain plus grossier que la hauteur analytique : pieds enfoncés d'un mètre.
+    // Terrain mesh is coarser than the analytic height: feet sunk 1 m.
     p.y = low - 1.2;
     this.q.setFromEuler(this.e.set(0, this.yawAlong(s) + (diag ? Math.PI / 4 : 0), 0));
     this.scatter.add(chunk, name, this.tmp.compose(p, this.q, this.sc.setScalar(k)));
   }
 
-  /** Japon : sanctuaire shinto, village d'onsen ou bambouseraie de nuit. */
   private buildJapan(chunk: number, biome: Biome, s0: number, s1: number, r: Rng, zones: Zone[]) {
     const ph = this.def.pisteHalf;
     const free = (s: number, d: number, rad: number) => zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + rad);
     const face = (side: number) => (side > 0 ? -Math.PI / 2 : Math.PI / 2);
     if (biome === 'shrine') {
-      // Senbon torii : allées de portiques rouges serrés le long des deux bords de la piste.
       const start = Math.floor(s0 / BIOME_LENGTH) * BIOME_LENGTH;
       for (let s = Math.ceil(s0 / 4) * 4; s < s1; s += 4) {
         const t = (s - start) % 300;
@@ -726,7 +688,6 @@ export class Scenery {
         }
       }
     } else if (biome === 'onsen') {
-      // Village thermal : fermes gassho au toit de chaume, rangées de machiya, ryokan ouvert sur sa pièce à tatamis.
       for (let s = Math.ceil(s0 / 90) * 90 + 25; s < s1; s += 90) {
         for (const side of [-1, 1]) {
           if (this.inTunnel(s) || !r.chance(0.85)) continue;
@@ -743,7 +704,6 @@ export class Scenery {
           for (const [ds, dd] of [[-hz, -hx], [hz, -hx], [-hz, hx], [hz, hx], [0, 0]]) low = Math.min(low, groundHeight(this.track, ss + ds, d + dd));
           const p = this.track.toWorld(ss, d, new Vector3());
           p.y = low - 0.15;
-          // Long côté le long de la piste ; le ryokan ouvre sa pièce vers les skieurs.
           const yaw = this.yawAlong(ss) + (name === 'ryokan-room' ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
           this.q.setFromEuler(this.e.set(0, yaw, 0));
           this.scatter.add(chunk, name, new Matrix4().compose(p, this.q, this.sc.setScalar(k)));
@@ -771,13 +731,11 @@ export class Scenery {
         }
       }
     } else {
-      // Bambouseraie : murs de bambous, lanternes rouges allumées, pagode sombre au loin.
       for (let s = s0; s < s1; s += 1.6) {
         if (this.inTunnel(s)) continue;
         for (const side of [-1, 1]) {
           const d = side * (ph + 6 + r.range(0, 10));
           if (!free(s, d, 0.6)) continue;
-          // Bambous moso : 14 à 20 m comme à Arashiyama, tiges fines.
           const name: ProtoName = 'bamboo-a';
           const size = assets.proto(name).size;
           const k = r.range(14, 20) / size.y;
@@ -801,7 +759,6 @@ export class Scenery {
     }
   }
 
-  /** Rotenburo : bassin d'eau chaude cerné de rochers, macaques des neiges au bord et dans l'eau. */
   private buildOnsen(chunk: number, s: number, d: number, r: Rng) {
     const size = assets.proto('hot-spring').size;
     const k = ONSEN_WIDTH / size.x;
@@ -813,7 +770,6 @@ export class Scenery {
       low = Math.min(low, h);
       high = Math.max(high, h);
     }
-    // Socle de pierre au niveau, creusé à mi-pente ; bassin tourné vers la piste.
     const c = this.track.toWorld(s, d, new Vector3());
     c.y = (low + high) / 2 + 0.2;
     const toPiste = this.track.toWorld(s, 0, new Vector3()).sub(c);
@@ -823,7 +779,6 @@ export class Scenery {
     this.scatter.add(chunk, 'hot-spring', new Matrix4().compose(base, this.q, this.sc.setScalar(k)));
     const water = new Vector3(ONSEN_WATER[0] * k, 0, ONSEN_WATER[1] * k).applyQuaternion(this.q).add(c);
     const surface = c.y - (ONSEN_STAGE - ONSEN_SURFACE) * k;
-    // Macaques animés : deux qui se prélassent dans l'eau, un qui grelotte sur la margelle.
     for (const [dx, dz, inWater] of [[-0.6, 0.5, true], [0.8, -0.6, true], [-1.9, -1.4, false]] as const) {
       const pos = new Vector3(dx, 0, dz).applyQuaternion(this.q).add(water);
       pos.y = inWater ? surface - 0.22 : c.y - 0.05;

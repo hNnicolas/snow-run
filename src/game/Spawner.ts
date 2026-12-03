@@ -50,15 +50,12 @@ interface Pooled {
 type PoolKind = "sled" | "reindeer" | "skier" | "slide";
 const POOL_SIZE: Record<PoolKind, number> = { sled: 4, reindeer: 4, skier: 4, slide: 6 };
 
-/** Dameuse : rampe droite puis toit plat praticable. */
-/** Dameuse importée (antonmoek) : 5,4 m de long, toit de cabine à 3 m. */
 export const GROOMER_LEN = 5.4;
 export const GROOMER_ROOF = 3;
 const GROOMER_RAMP = 6;
 
 let coinMaterial: MeshStandardMaterial | null = null;
 
-/** Pièce « x2 » face caméra, texture dessinée une seule fois. */
 function doubleMaterial() {
   if (coinMaterial) return coinMaterial;
   const c = document.createElement("canvas");
@@ -79,7 +76,6 @@ function doubleMaterial() {
 
 let boxMaterial: MeshBasicMaterial | null = null;
 
-/** Point d'interrogation flottant au-dessus de la boîte mystère. */
 function mysteryMaterial() {
   if (boxMaterial) return boxMaterial;
   const c = document.createElement("canvas");
@@ -105,7 +101,6 @@ function mysteryMark() {
 
 const POWDER_LEN = 16;
 
-/** Nappe de neige bosselée, plus épaisse au centre, bords fondus dans la piste. */
 function buildPowder(width: number, length: number) {
   const g = new PlaneGeometry(width, length, 28, 10);
   g.rotateX(-Math.PI / 2);
@@ -121,7 +116,6 @@ function buildPowder(width: number, length: number) {
   return g;
 }
 
-/** Bonus traîneau : le traîneau du Père Noël en miniature (1,2 m). */
 function sleighIcon() {
   const size = assets.proto("santa-sleigh").size;
   const k = 1.2 / size.z;
@@ -130,19 +124,16 @@ function sleighIcon() {
 
 let groomerCache: ReturnType<typeof assets.fitted> | null = null;
 
-/** Dameuse à l'échelle du jeu : longueur GROOMER_LEN, haut de cabine à GROOMER_ROOF. */
 function groomerParts() {
   if (groomerCache) return groomerCache;
   const size = assets.proto("snowcat").size;
   const k = GROOMER_LEN / size.z;
-  // Haut de cabine (94 % de la hauteur, gyrophares au-dessus) calé sur le toit praticable,
-  // relevé de 40 cm pour que les chenilles ne s'enfoncent pas dans la neige.
+  // Cab top (94% of height, beacons above) at roof height, raised 0.4 m so the tracks don't sink.
   groomerCache = assets.fitted("snowcat", k, (GROOMER_ROOF + 0.1) / (size.y * 0.94), k);
   for (const p of groomerCache) p.geometry.translate(0, 0.4, 0);
   return groomerCache;
 }
 
-/** Blocs de glace (bilgehan.korkmaz) debout, sous la texture de glace ambientCG : largeur, hauteur, épaisseur, lacet. */
 const ICE_SHAPES: [number, number, number, number][] = [
   [2.1, 2.2, 1.6, 0],
   [1.8, 2.4, 1.4, 0.6],
@@ -160,7 +151,6 @@ function iceParts([w, h, depth, yaw]: [number, number, number, number]) {
   });
 }
 
-/** Bonus étoile : pièce étoilée de Quaternius (CC0), dorée et lumineuse comme les flocons. */
 function starParts() {
   const size = assets.proto("star-coin").size;
   const k = 1.1 / Math.max(size.x, size.y);
@@ -172,7 +162,6 @@ function starParts() {
   });
 }
 
-/** Plaque d'accélération : deux chevrons importés (Dragos Circa) à plat sur la neige, lumineux. */
 function chevronParts(glow: Material) {
   const size = assets.proto("chevron").size;
   return assets.fitted("chevron", 2.2 / size.x, 0.08 / size.y, 1 / size.z).map((p) => ({
@@ -181,7 +170,6 @@ function chevronParts(glow: Material) {
   }));
 }
 
-/** Banderole à passer en se baissant : portique de départ importé (Zsky), toile au-dessus de BANNER_CLEAR, guirlande devant. */
 const BANNER_CLEAR = 1.6;
 function bannerParts(width: number) {
   const proto = assets.proto("race-banner");
@@ -192,10 +180,9 @@ function bannerParts(width: number) {
     cloth.union(p.geometry.boundingBox!);
   }
   const ky = BANNER_CLEAR / cloth.min.y;
-  // Modèle tourné d'un quart : sa largeur (z) devient la largeur de piste (x).
+  // Quarter-turned model: its z width becomes the piste x.
   const parts = assets.fitted("race-banner", 0.25 / proto.size.x, ky, width / proto.size.z, true).map((p) => {
     if ((p.material as MeshStandardMaterial).name !== "Write_BeginFlag") return p;
-    // Toile rouge de Noël : bien visible de loin, il faut se baisser.
     const mat = (p.material as MeshStandardMaterial).clone();
     mat.color.set(0xc8202f);
     return { ...p, material: mat as Material };
@@ -208,14 +195,13 @@ function bannerParts(width: number) {
 const HAZARD_HEIGHT = 2.2;
 const HAZARD_SPEED = 32;
 
-/** Bonus bottes : bottes cartoon importées (vesty), 0,7 m de haut. */
 function bootsIcon() {
   const size = assets.proto("boots").size;
   const k = 0.7 / size.y;
   return assets.fitted("boots", k, k, k);
 }
 
-/** Tremplin en bois importé (bralunit) : droit pour la rampe de la dameuse, courbé sur h = H·u² pour les kickers. */
+/** Straight for the groomer ramp, bent to h = H*u^2 (physics profile) for kickers. */
 function kickerParts(width: number, length: number, height: number, curved = true) {
   const size = assets.proto("kicker").size;
   const parts = assets.fitted("kicker", width / size.x, height / size.y, length / size.z);
@@ -236,7 +222,7 @@ function kickerParts(width: number, length: number, height: number, curved = tru
   return parts;
 }
 
-/** Découpe les triangles trop longs en z pour qu'une déformation le long de z reste lisse. */
+/** Split long z triangles so the z bend stays smooth. */
 function splitAlongZ(geo: BufferGeometry, maxDz: number) {
   const names = Object.keys(geo.attributes);
   const src = names.map((n) => geo.attributes[n]);
@@ -276,7 +262,6 @@ function splitAlongZ(geo: BufferGeometry, maxDz: number) {
   return res;
 }
 
-/** Bonus aimant : aimant en fer à cheval importé (ArchieCGD), debout, 0,9 m. */
 function magnetIcon() {
   const size = assets.proto("magnet").size;
   const k = 0.9 / Math.max(size.x, size.z);
@@ -289,7 +274,6 @@ function magnetIcon() {
   return parts;
 }
 
-/** Bonus ×2 : pièce d'or en relief importée (BillieBones), sans sa gravure, marquée « ×2 » sur les deux faces. */
 function doubleIcon() {
   const size = assets.proto("gold-coin").size;
   const k = 1 / Math.max(size.x, size.y);
@@ -305,7 +289,6 @@ function doubleIcon() {
   return [...coin, { geometry: face, material: doubleMaterial() }, { geometry: back, material: doubleMaterial() }];
 }
 
-
 export interface Obstacle {
   kind: ObstacleKind;
   type: HitType;
@@ -319,9 +302,8 @@ export interface Obstacle {
   passed: boolean;
   obj?: Object3D;
   rig?: Rig;
-  /** Objet emprunté à un pool, rendu à la libération du tronçon. */
+  /** Pooled object, returned when its chunk is released. */
   pooled?: Pooled;
-  /** Dameuse garée : rampe et toit praticables. */
   ramp?: Kicker;
   move?: {
     from: number;
@@ -371,7 +353,6 @@ export class Spawner {
   readonly scatter = new Scatter();
   readonly group = new Group();
   obstacles: Obstacle[] = [];
-  /** Nappes de neige d'avalanche en travers de la piste : elles freinent, on peut les sauter. */
   powder: { s0: number; s1: number; side: number; t: number; mesh: Mesh; base: Matrix4 }[] = [];
   private powderPool: Mesh[] = [];
   pickups: Pickup[] = [];
@@ -410,7 +391,6 @@ export class Spawner {
         "tree_pineTallD_detailed",
       ] as ProtoName[]
     ).forEach(reg);
-    // Glace réelle (ambientCG Ice002) : couleur et relief sur les blocs d'Arctic.
     const ice = assets.textures.ice;
     if (ice && !iceMaterial.map) {
       iceMaterial.map = ice.color;
@@ -432,7 +412,6 @@ export class Spawner {
     this.scatter.register("kicker", kickerParts(LANE_WIDTH - 0.3, 7, 1.7), true);
     const hazard = assets.proto("hazard-pole").size;
     const hk = HAZARD_HEIGHT / hazard.y;
-    // Réfléchissant comme un vrai délinéateur : visible de loin, de nuit comme par brouillard.
     const hazardParts = assets.fitted("hazard-pole", hk, hk, hk).map((p) => {
       const mat = (p.material as MeshStandardMaterial).clone();
       mat.emissiveMap = mat.map;
@@ -584,7 +563,6 @@ export class Spawner {
         return m;
       });
     const powderGeo = buildPowder(this.def.pisteHalf * 2 + 4, POWDER_LEN);
-    // Poudreuse d'avalanche : neige ambientCG Snow007A, répétée environ tous les 3 m.
     const powderTex = assets.textures.powder;
     const tile = (t: Texture) => {
       const c = t.clone();
@@ -786,7 +764,6 @@ export class Spawner {
       });
   }
 
-  /** Dameuse garée (rampe + toit) ou qui descend lentement dans un couloir bloqué. */
   private addGroomer(chunk: number, s: number, p: number) {
     const r = this.r;
     const free = this.nextFree();
@@ -848,7 +825,6 @@ export class Spawner {
     this.nextRow += GROOMER_RAMP + GROOMER_LEN;
   }
 
-  /** Ligne de flocons en altitude pour le traîneau volant, en zigzag entre les couloirs. */
   airFlakes(from: number, to: number, alt: number) {
     let lane = 0;
     for (let s = from; s < to; s += 3) {
@@ -857,7 +833,6 @@ export class Spawner {
     }
   }
 
-  /** Couloir sans obstacle plein autour de s (pour la lettre du jour). */
   letterSpot(from: number, maxS: number): { s: number; lane: number } | null {
     for (let s = from; s < Math.min(from + 80, maxS); s += 6) {
       const lanes = this.r.chance(0.5) ? [0, -1, 1] : [1, 0, -1];
@@ -886,7 +861,6 @@ export class Spawner {
     }
   }
 
-  /** Flocons sur la trajectoire d'un saut manuel (descente plus rapide), apex au-dessus de l'obstacle. */
   private flakeArc(chunk: number, s: number, lane: number) {
     const v = this.expectedSpeed(s);
     const up = JUMP_V / GRAVITY;
@@ -930,10 +904,7 @@ export class Spawner {
   private yawAt(s: number) {
     return -Math.atan(this.track.dcx(s));
   }
-  /**
-   * Pose une pièce rigide sur la corde du terrain entre sA (amont, z local 0) et sB (aval, z local -length) :
-   * ses deux bouts touchent la neige même si la piste ondule ou tourne entre les deux.
-   */
+  /** Rigid piece on the terrain chord between sA (upstream, local z 0) and sB (downstream, local z -length): both ends touch the snow. */
   private chordMatrix(sA: number, sB: number, d: number, length: number, origin: "start" | "center", sink = 0.02) {
     const a = this.track.toWorld(sA, d, new Vector3());
     const b = this.track.toWorld(sB, d, new Vector3());
@@ -944,7 +915,6 @@ export class Spawner {
     o.y -= sink;
     return new Matrix4().makeBasis(x, y, z).setPosition(o);
   }
-
 
   private addStatic(
     chunk: number,
@@ -979,7 +949,6 @@ export class Spawner {
     });
   }
 
-  /** Délinéateurs en bord de piste avant un obstacle bas ou une banderole, quand la vitesse ne laisse plus le temps de le voir. */
   private addHazardPoles(chunk: number, s: number) {
     const v = this.expectedSpeed(s);
     if (v < HAZARD_SPEED) return;
@@ -1035,7 +1004,6 @@ export class Spawner {
     });
     const kicker = { s, lane, length: L, height: H, chunk, ramp };
     this.kickers.push(kicker);
-    // Flocons sur la vraie trajectoire : départ du rebord, terrain réel sous la parabole.
     const v = this.expectedSpeed(s);
     const sL = s + L;
     const lipY = this.track.height(sL, d) + H;
@@ -1050,8 +1018,7 @@ export class Spawner {
     }
   }
 
-
-  /** Objets mobiles créés au chargement de la piste, jamais pendant la descente. */
+  /** Moving objects created at load, never mid-run. */
   private buildPools() {
     const protoGroup = (items: [ProtoName, number, number, number, number, number][]) => {
       const g = new Group();
@@ -1196,7 +1163,6 @@ export class Spawner {
       const pooled = this.acquire("slide")!;
       const obj = pooled.obj;
       obj.visible = true;
-      // Départ haut sur le versant : on voit la coulée dévaler avant qu'elle n'atteigne la piste.
       const from = side * (ph + 30 + Math.abs(lane - side) * 3);
       this.obstacles.push({
         kind: "slide",
@@ -1365,7 +1331,6 @@ export class Spawner {
     }
   }
 
-  /** La nappe s'étale depuis le versant à la vitesse de la coulée, puis disparaît derrière le joueur. */
   private updatePowder(dt: number, ps: number) {
     const half = this.def.pisteHalf + 2;
     this.powder = this.powder.filter((p) => {
@@ -1383,7 +1348,6 @@ export class Spawner {
     });
   }
 
-  /** Nappe sous le joueur (s, d), une fois étalée jusqu'à lui. */
   powderAt(s: number, d: number) {
     const half = this.def.pisteHalf + 2;
     for (const p of this.powder) {

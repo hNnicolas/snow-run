@@ -41,14 +41,13 @@ export interface CharacterAsset {
   clips: AnimationClip[];
 }
 
-/** Police des textes peints (lettres, arches, « ? », « ×2 ») : Luckiest Guy, licence Apache 2.0. */
+/** Font for painted textures (letters, arches, ?, x2). Apache 2.0. */
 export const DISPLAY_FONT = '"Luckiest Guy", system-ui, sans-serif';
 async function loadFont() {
   try {
     const face = new FontFace('Luckiest Guy', `url(${BASE}fonts/LuckiestGuy-Regular.ttf)`);
     (document.fonts as unknown as Set<FontFace>).add(await face.load());
   } catch {
-    // Police de secours du système si le fichier manque.
   }
 }
 
@@ -74,7 +73,6 @@ const MODELS = {
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
 } as const;
 
-/** Teintes d'hiver pour le Nature Kit (feuillage cyan et écorce saumon d'origine). */
 const NATURE_PALETTE: Record<string, number> = {
   leafsDark: 0x2c5a3c,
   woodBarkDark: 0x5a3b2a,
@@ -90,10 +88,7 @@ const NATURE_PALETTE: Record<string, number> = {
 export type ProtoName = (typeof MODELS.holiday)[number] | (typeof MODELS.nature)[number] | (typeof MODELS.japan)[number] | (typeof MODELS.resort)[number];
 export type CharacterName = (typeof MODELS.characters)[number];
 
-/**
- * Attributs quantifiés (entiers normalisés) remis en flottants : on applique ensuite
- * des transformations qui sortiraient de leur plage [-1, 1].
- */
+/** Dequantize: meshopt-quantized attributes break once transformed. */
 export function toFloat(g: BufferGeometry) {
   for (const [name, attr] of Object.entries(g.attributes)) {
     const a = attr as BufferAttribute;
@@ -127,7 +122,6 @@ class AssetStore {
 
   constructor() {
     this.loader = new GLTFLoader(this.manager);
-    // Modèles compressés (meshopt + quantification) : -56 % de téléchargement.
     this.loader.setMeshoptDecoder(MeshoptDecoder);
   }
 
@@ -141,14 +135,13 @@ class AssetStore {
     return this.protos.has(name);
   }
 
-  /** Créatures animées hors Kenney (squelette et clips propres). */
   creature(name: 'yeti' | 'macaque' | 'oni'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;
   }
 
-  /** Riders supplémentaires chargés à la demande (2,8 Mo au total : pas au démarrage). */
+  /** Extra riders: loaded on demand (2.8 MB). */
   async loadRider(id: string): Promise<CharacterAsset> {
     const key = `rider:${id}`;
     const ready = this.characters.get(key);
@@ -161,15 +154,12 @@ class AssetStore {
     return pending;
   }
 
-  /** Équipement glTF de la boutique (snowboard, masque, veste). */
-  /** Équipement glTF de la boutique, depuis pack-gear.glb (snowboard, goggles, jacket, glasses-*, hat-*, board-surf). */
   gear(name: string): Group {
     const g = this.gearScenes.get(name);
     if (!g) throw new Error(`Équipement non chargé : ${name}`);
     return g;
   }
 
-  /** Boîte mystère (cadeau CC0 recoloré), centrée, 1 m de côté. */
   mystery(): ProtoPart[] {
     return this.mysteryParts;
   }
@@ -189,7 +179,6 @@ class AssetStore {
     const jobs: Array<() => Promise<void>> = [];
     for (const n of MODELS.characters) jobs.push(() => this.loadCharacter(n));
     jobs.push(() => this.loadCharacter('yeti', 'creatures', 'creature:yeti'));
-    // Un paquet glTF par famille : 3 requêtes au lieu d'une soixantaine.
     jobs.push(() => this.loadPack('holiday', MODELS.holiday, true));
     jobs.push(() => this.loadPack('nature', MODELS.nature, false));
     jobs.push(() => this.loadPack('resort', MODELS.resort, false));
@@ -248,8 +237,6 @@ class AssetStore {
     fw.generateMipmaps = true;
     this.textures.fireworks = fw;
     const load = (path: string) => new TextureLoader().loadAsync(`${BASE}textures/${path}`);
-    // Neige (Poly Haven Snow 02), glace (ambientCG Ice002), panoramas d'éclairage (Poly Haven).
-    // Particules (Kenney Particle Pack, Smoke Particles, Light Masks), poudreuse (ambientCG Snow007A), police des textes.
     const fxNames = ['snow', 'spark', 'puff', 'halo'] as const;
     const [fx, powderColor, powderNormal] = await Promise.all([
       Promise.all(fxNames.map((n) => load(`fx/${n}.png`))),
@@ -285,7 +272,6 @@ class AssetStore {
 
   private skyJobs = new Map<string, Promise<Texture>>();
 
-  /** Ciel photo de l'ambiance (Poly Haven), hémisphère haut seulement, chargé à la demande. */
   sky(id: 'day' | 'sunset' | 'night') {
     let job = this.skyJobs.get(id);
     if (!job) {
@@ -314,10 +300,7 @@ class AssetStore {
   private japanJob: Promise<void> | null = null;
   private fuji: Group | null = null;
 
-  /**
-   * Parties d'un modèle recentrées (x, z), base à y = 0, mises à l'échelle (sx, sy, sz) et
-   * éventuellement tournées d'un quart de tour : prêtes pour des InstancedMesh.
-   */
+  /** Recenter xz, base at y=0, scale, optional quarter turn. Ready for InstancedMesh. */
   fitted(name: ProtoName, sx: number, sy: number, sz: number, quarter = false): ProtoPart[] {
     const proto = this.proto(name);
     const box = new Box3();
@@ -331,12 +314,11 @@ class AssetStore {
     return proto.parts.map((p) => ({ geometry: p.geometry.clone().applyMatrix4(m), material: p.material }));
   }
 
-  /** Mont Fuji importé (Sketchfab, relief et photo satellite). */
   fujiModel() {
     return this.fuji;
   }
 
-  /** Paquet japonais à la demande (740 Ko) : pas au démarrage. */
+  /** Japan pack: loaded on demand. */
   loadJapan() {
     this.japanJob ??= Promise.all([
       this.loadPack('japan', MODELS.japan, false),
@@ -399,8 +381,8 @@ class AssetStore {
         opacity: m.opacity,
       });
       mat.name = m.name;
-      // Modèles du domaine (dameuse, télésiège, chalet texturé…) : couleurs d'origine, sans voile de neige.
-      // Japon : neige légère, sinon les feuilles de bambou deviennent des plaques blanches.
+      // Resort models: original colors, no snow cover.
+      // Japan: light snow only, else bamboo leaves turn into white quads.
       if (group !== 'resort') snowCover(mat, textured ? 0.25 : group === 'japan' ? 0.35 : 1);
       shared = mat;
       this.materials.set(key, shared);

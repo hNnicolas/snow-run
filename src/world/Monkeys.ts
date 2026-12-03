@@ -5,7 +5,6 @@ import { curveTree } from './CurvedWorld';
 
 export type MonkeyPose = 'Sitting' | 'Idling' | 'Freezing';
 
-/** Place d'un macaque autour d'un onsen (position monde, orientation, posture). */
 export interface MonkeySlot {
   s: number;
   pos: Vector3;
@@ -23,17 +22,12 @@ interface Monkey {
   slot: MonkeySlot | null;
 }
 
-/**
- * Macaques des neiges animés (modèle glTF skinné) : un petit groupe réutilisé,
- * posé sur les places des onsen les plus proches du joueur.
- */
 export class MonkeyTroop {
   readonly group = new Group();
   private pool: Monkey[] = [];
 
   constructor(private slots: MonkeySlot[]) {
     const asset = assets.creature('macaque');
-    // Fourrure en plaques à transparence (style PS1) : découpe alpha, éclairage de la scène plutôt qu'émissif plein.
     asset.scene.traverse((o) => {
       const mat = (o as Mesh).material as MeshStandardMaterial | undefined;
       if (!mat || !(o as Mesh).isMesh) return;
@@ -42,7 +36,7 @@ export class MonkeyTroop {
       mat.transparent = false;
       mat.emissiveIntensity = 0.35;
       mat.roughness = 0.9;
-      // Le fond des plaques de fourrure est noir dans la texture : on le découpe.
+      // Fur cards have a black background in the texture: discard it.
       mat.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
@@ -88,7 +82,6 @@ export class MonkeyTroop {
       free.root.visible = true;
       const action = free.actions.get(slot.pose) ?? free.actions.values().next().value;
       action?.reset().play();
-      // Décalage pour que les singes voisins ne bougent pas en même temps.
       free.mixer.setTime(Math.random() * 3);
     }
     for (const m of this.pool) if (m.slot) m.mixer.update(dt);

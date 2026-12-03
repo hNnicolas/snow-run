@@ -24,8 +24,6 @@ import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
 import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
-/** Modèle de rider hors Kenney : asset chargé et profil de squelette. */
-/** Équipement visible acheté en boutique. */
 export interface Outfit {
   board?: GearItem;
   goggles?: GearItem;
@@ -41,10 +39,7 @@ export interface RiderModel {
 
 const heights = new WeakMap<CharacterAsset, number>();
 
-/**
- * Hauteur d'origine, mesurée une fois sur un clone dont le squelette est calculé :
- * sans cela, la boîte d'un mesh skinné reprend l'espace de liaison et fausse l'échelle.
- */
+/** Measure on a clone with a computed skeleton: a skinned Box3 otherwise uses bind space. */
 function naturalHeight(asset: CharacterAsset, model: Object3D) {
   const known = heights.get(asset);
   if (known !== undefined) return known;
@@ -72,7 +67,6 @@ export interface Pose {
   speed: number;
   spin: number;
 }
-
 
 const heroMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
 
@@ -117,7 +111,6 @@ function heroMaterial(src: MeshStandardMaterial) {
   return mat;
 }
 
-/** Bâton de ski importé (KylePCT) : poignée à l'origine, 1,15 m jusqu'à la rondelle. */
 function skiPole() {
   const g = new Group();
   for (const p of assets.proto("ski-pole").parts) {
@@ -134,7 +127,6 @@ function skiPole() {
   return g;
 }
 
-/** Article par défaut recoloré (skis, planche ou bonnet des figurants). */
 function withColor(item: GearItem, color: number | null, tint = false): GearItem {
   if (color === null) return item;
   return { ...item, color, ...(tint ? { tint: { material: color } } : {}) };
@@ -227,11 +219,11 @@ export class Rig {
           this.poles.push(pole);
         }
       else {
-        // Autres squelettes : bâton tenu en main, orienté en espace monde à chaque frame.
+        // Non-Kenney rigs: pole held in hand, oriented in world space every frame.
         this.model.updateMatrixWorld(true);
         for (const hand of [this.bones.handL, this.bones.handR]) {
           const pole = skiPole();
-          // Mains basses (personnages trapus) : bâton plus court, sinon il plonge dans la neige.
+          // Low hands (stocky characters): shorter pole, else it digs into the snow.
           pole.scale.setScalar(0.65 / hand.getWorldScale(tmpV).x);
           hand.add(pole);
           this.poles.push(pole);
@@ -244,20 +236,17 @@ export class Rig {
       this.board.position.y = 0.03;
       this.body.add(this.board);
     }
-    // Figurants sans tenue : bonnet importé à leur couleur.
     const hatItem = outfit.hat?.model ? outfit.hat : profile.hats && beanieColor !== null ? withColor(defaultGear('beanie'), beanieColor, true) : null;
     const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95) : null;
     if (hatHead && hatItem) {
-      // Chapeau importé posé sur le haut du crâne, légèrement plus large que la tête.
       const size = hatHead.getSize(new Vector3());
       const hat = hatModel(hatItem, Math.max(size.x, size.z) * 1.15);
       hat.position.set((hatHead.min.x + hatHead.max.x) / 2, hatHead.max.y - size.y * 0.3, (hatHead.min.z + hatHead.max.z) / 2);
       this.model.add(hat);
       this.bones.head.attach(hat);
     }
-    // Masque et veste ajustés à la tête et au buste mesurés, puis accrochés aux os.
     if (outfit.goggles) {
-      // Percentiles serrés : cache-oreilles, cheveux et bois ne doivent pas élargir le masque.
+      // Tight percentiles: ear flaps, hair and antlers must not widen the goggles.
       const head = boneBox(this.model, this.bones.head, 0.15, 0.85);
       if (head) {
         const size = head.getSize(new Vector3());
@@ -300,7 +289,6 @@ export class Rig {
     this.oneShot = once ? name : null;
   }
 
-  /** Applique les clips puis la couche procédurale. */
   update(dt: number, pose: Pose, reducedMotion: boolean) {
     this.t += dt;
     for (const r of this.base) {
@@ -369,10 +357,7 @@ export class Rig {
     this.body.rotation.y += pose.spin;
   }
 
-  /**
-   * Pose des riders Gobkit : bras en T au repos, donc on les abaisse vers l'avant ;
-   * le reste (inclinaison, skis, planche) suit les mêmes réglages que les riders Kenney.
-   */
+  /** Gobkit idle is a T-pose: arms lowered forward. */
   private poseGobkit(pose: Pose, flex: number, wob: number) {
     const b = this.bones;
     const ski = this.discipline === "ski";
@@ -396,7 +381,6 @@ export class Rig {
       }
       this.body.rotation.z = this.lean * 0.38;
       this.body.rotation.y = this.lean * 0.12;
-      // Bâtons : pointe vers l'arrière et le bas dans le repère du corps, quelle que soit la main.
       this.root.updateMatrixWorld(true);
       this.body.getWorldQuaternion(tmpQ2);
       for (const [i, pole] of this.poles.entries()) {

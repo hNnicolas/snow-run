@@ -17,7 +17,7 @@ export type Stat =
 export interface Mission {
   stat: Stat;
   goal: number;
-  /** 'run' : en une seule descente ; 'total' : cumulé. */
+  /** 'run': single run, 'total': cumulative. */
   scope: 'run' | 'total';
   course?: CourseId;
 }
@@ -28,7 +28,6 @@ export interface Level {
   missions: [Mission, Mission, Mission];
 }
 
-/** Du plus simple (découvrir les gestes) au plus exigeant (Arctic, gros scores). */
 export const LEVELS: Level[] = [
   {
     id: 'snowflake',
@@ -99,7 +98,6 @@ interface SaveData {
 
 const KEY = 'snow-run:booklet:v1';
 
-
 const fresh = (): SaveData => ({
   level: 0,
   done: [false, false, false],
@@ -123,7 +121,6 @@ export interface BookletEvents {
 
 export class Booklet {
   private data = load();
-  /** Progression « en une descente », remise à zéro à chaque départ. */
   private run = [0, 0, 0];
   private dirty = false;
   events: BookletEvents = {};
@@ -148,7 +145,6 @@ export class Booklet {
     return this.data.done[i];
   }
 
-  /** Avancement affiché d'une mission du niveau en cours. */
   progress(i: number) {
     const m = this.current?.missions[i];
     if (!m) return 0;
@@ -188,13 +184,11 @@ export class Booklet {
     this.save();
   }
 
-  /** Lettres du mot du jour déjà trouvées (repart de zéro chaque jour). */
   get lettersFound() {
     if (this.data.letters.day !== today()) this.data.letters = { day: today(), found: 0 };
     return this.data.letters.found;
   }
 
-  /** Renvoie true quand le mot est complet. */
   foundLetter() {
     const found = this.lettersFound + 1;
     this.data.letters.found = Math.min(found, WORD.length);

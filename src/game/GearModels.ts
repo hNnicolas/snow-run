@@ -14,7 +14,6 @@ import {
 import { assets, toFloat } from '../core/Assets';
 import type { GearItem } from './Gear';
 
-/** Matériaux d'origine des glTF CC0 (poly.pizza) et rôle de chacun. */
 const BOARD_DECK = 'Material.002';
 const GOGGLES_LENS = 'Material.016';
 
@@ -34,7 +33,6 @@ function recolor(root: Object3D, pick: (name: string, current: number) => { colo
   });
 }
 
-/** Recentre un modèle sur l'origine et l'enveloppe dans un groupe (axe long ramené sur z si besoin). */
 function centered(src: Object3D, longZ = false) {
   const obj = src.clone(true);
   if (longZ) {
@@ -49,7 +47,6 @@ function centered(src: Object3D, longZ = false) {
   return { group: g, size: box.getSize(new Vector3()) };
 }
 
-/** Snowboard : planche le long de z, longueur `length`, dessous à y = 0. */
 export function boardModel(item: GearItem, length: number) {
   const { group, size } = centered(assets.gear(item.model ?? 'snowboard'), true);
   const accent = item.accent && item.accent !== item.color ? item.accent : 0x1b1b1f;
@@ -63,20 +60,14 @@ export function boardModel(item: GearItem, length: number) {
   return wrap;
 }
 
-/** Masque : verre face à +z, largeur `width`. */
 export function gogglesModel(item: GearItem, width: number) {
   const { group, size } = centered(assets.gear(item.model ?? 'goggles'));
-  // Lunettes importées : couleurs d'origine ; masque de base : verre teinté selon l'objet.
   if (item.model) recolor(group, (_n, c) => ({ color: c, roughness: 0.3 }), true);
   else recolor(group, (n) => (n === GOGGLES_LENS ? { color: item.color, roughness: 0.12 } : { color: 0x1b1b1f, roughness: 0.7 }));
   group.scale.setScalar(width / size.x);
   return group;
 }
 
-/**
- * Ski importé (freeride, CC-BY) : un seul ski du modèle, couché le long de z, semelle à y = 0.
- * Blanc et orange d'origine remplacés par les couleurs de l'objet.
- */
 export function skiModel(item: GearItem, length: number) {
   const src = assets.gear(item.model ?? 'freeride-skis').clone(true);
   const right: Object3D[] = [];
@@ -107,14 +98,13 @@ export function skiModel(item: GearItem, length: number) {
   return wrap;
 }
 
-/** Bonnet ou chapeau importé : largeur `width`, base à y = 0 (posée sur le crâne). */
-/** Orientation des chapeaux importés : leur face regarde +x dans le modèle d'origine. */
+/** Imported hats face +x in their source model. */
 const HAT_YAW: Record<string, number> = { 'hat-cat': -Math.PI / 2, 'hat-frog': -Math.PI / 2 };
-/** Point du modèle posé sur le haut du crâne (le chapka enveloppe la tête, oreillettes et cordelettes dessous). */
+/** Model point resting on top of the skull. */
 const HAT_RIM: Record<string, number> = { 'beanie-cap': 0.7 };
-/** Largeur relative : le chapka doit envelopper la tête, pas la coiffer. */
+/** Relative width: the chapka wraps the head. */
 const HAT_FIT: Record<string, number> = { 'beanie-cap': 1.2 };
-/** Écrasement vertical : calotte du chapka ramenée aux proportions des têtes rondes du jeu. */
+/** Vertical squash to fit the game's round heads. */
 const HAT_SQUASH: Record<string, number> = { 'beanie-cap': 0.6 };
 
 export function hatModel(item: GearItem, width: number) {
@@ -135,10 +125,7 @@ export function hatModel(item: GearItem, width: number) {
 
 let vestGeometry: { geo: BufferGeometry; size: Vector3 } | null = null;
 
-/**
- * Veste sans manches tirée du modèle « Jacket » : on garde les triangles du buste
- * (manches retirées, elles flotteraient autour des bras animés).
- */
+/** Sleeveless vest from 'Jacket': sleeves removed (would float around animated arms). */
 function vest() {
   if (vestGeometry) return vestGeometry;
   const src = assets.gear('jacket');
@@ -148,12 +135,10 @@ function vest() {
     if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh;
   });
   const geo = toFloat((mesh as unknown as Mesh).geometry.clone()).applyMatrix4((mesh as unknown as Mesh).matrixWorld);
-  // Manches le long de z dans le modèle d'origine : on remet les bras sur x.
   geo.applyMatrix4(new Matrix4().makeRotationY(Math.PI / 2));
   geo.computeBoundingBox();
   const bb = geo.boundingBox!;
   const pos = geo.getAttribute('position');
-  // Largeur du buste mesurée sur le bas de la veste, sous les manches.
   const bandTop = bb.min.y + (bb.max.y - bb.min.y) * 0.3;
   let body = 0;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < bandTop) body = Math.max(body, Math.abs(pos.getX(i)));
@@ -173,7 +158,6 @@ function vest() {
   return vestGeometry;
 }
 
-/** Veste ajustée à une boîte (largeur, hauteur, profondeur du buste). */
 export function vestModel(item: GearItem, fit: Vector3) {
   const { geo, size } = vest();
   const mat = new MeshStandardMaterial({ color: item.color, roughness: 0.6, metalness: 0.05 });
@@ -182,7 +166,6 @@ export function vestModel(item: GearItem, fit: Vector3) {
   mesh.scale.set(fit.x / size.x, fit.y / size.y, fit.z / size.z);
   const g = new Group();
   g.add(mesh);
-  // Bande de couleur au niveau de la poitrine.
   if (item.accent) {
     const band = new Mesh(geo, new MeshStandardMaterial({ color: item.accent, roughness: 0.6 }));
     band.scale.copy(mesh.scale).multiply(new Vector3(1.02, 0.14, 1.03));
@@ -192,10 +175,7 @@ export function vestModel(item: GearItem, fit: Vector3) {
   return g;
 }
 
-/**
- * Emprise d'un os dans l'espace du modèle : sommets dont l'os dominant est `bone`,
- * percentiles pour ignorer écharpes et accessoires.
- */
+/** Bone bounds in model space: vertices dominated by `bone`, percentiles skip scarves and props. */
 export function boneBox(model: Object3D, bone: Object3D, lo = 0.06, hi = 0.94): Box3 | null {
   model.updateMatrixWorld(true);
   const toModel = new Matrix4().copy(model.matrixWorld).invert();

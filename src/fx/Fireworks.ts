@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { CURVE_APPLY, CURVE_DECL, curveUniforms } from '../world/CurvedWorld';
 
-/** Cases de l'atlas (Kenney Particle Pack, CC0) : étoile, point doux, flash. */
+/** Atlas cells: star, soft dot, flash. */
 const STAR = 0;
 const DOT = 1;
 const FLASH = 2;
@@ -25,7 +25,6 @@ interface Rocket {
   color: Color;
 }
 
-/** Feux d'artifice : fusées avec traînée, puis gerbe d'étoiles, flash et crépitements. */
 export class Fireworks {
   readonly points: Points;
   private pos: Float32Array;
@@ -98,7 +97,6 @@ export class Fireworks {
     (this.points.material as ShaderMaterial).uniforms.uPixelRatio.value = r;
   }
 
-  /** Lance une fusée depuis `from` ; elle éclate en haut de sa course. */
   launch(from: Vector3, height: number) {
     const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
     const vy = Math.sqrt(2 * 9 * height);
@@ -131,7 +129,7 @@ export class Fireworks {
     const second = PALETTE[Math.floor(Math.random() * PALETTE.length)];
     const n = 70;
     for (let i = 0; i < n; i++) {
-      // Directions réparties sur la sphère (spirale de Fibonacci) : gerbe bien ronde.
+      // Fibonacci sphere: evenly spread burst.
       const y = 1 - (2 * (i + 0.5)) / n;
       const rad = Math.sqrt(1 - y * y);
       const th = i * 2.39996;
@@ -173,7 +171,6 @@ export class Fireworks {
       this.pos[j + 1] += this.vel[j + 1] * dt;
       this.pos[j + 2] += this.vel[j + 2] * dt;
       const t = Math.max(0, this.life[i] / this.maxLife[i]);
-      // Scintillement des étoiles en fin de vie, comme les vraies gerbes.
       const twinkle = this.sprite[i] === STAR && t < 0.45 ? 0.55 + 0.45 * Math.sin(this.life[i] * 40 + i) : 1;
       this.alpha[i] = (this.sprite[i] === FLASH ? t : Math.min(1, t * 1.6)) * twinkle;
       this.spin[i] += dt * 1.5;

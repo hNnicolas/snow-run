@@ -19,7 +19,6 @@ export class CameraRig {
   private yRate = 8;
   private fovKick = 0;
   reducedMotion = false;
-  /** Altitude de la neige en coordonnées piste (s, d). */
   ground: ((s: number, d: number) => number) | null = null;
   private initialized = false;
 
@@ -52,7 +51,7 @@ export class CameraRig {
     let fov = this.baseFov();
     let k = 6;
 
-    // Suivi vertical plus souple en l'air, sans à-coup à la réception.
+    // Softer vertical follow in the air, no snap on landing.
     this.yRate = damp(this.yRate, player.grounded ? 8 : 3, player.grounded ? 4 : 10, dt);
     this.yLag = this.initialized ? damp(this.yLag, p.y, this.yRate, dt) : p.y;
 
@@ -96,7 +95,6 @@ export class CameraRig {
         break;
       }
       case 'finish': {
-        // Légère contre-plongée : le joueur et le bouquet dans le ciel derrière lui.
         const a = this.t * 0.18 + Math.PI;
         targetPos.set(p.x + Math.sin(a) * 6.5, p.y + 1.3, p.z + Math.cos(a) * 6.5);
         targetLook.set(p.x, p.y + 2.6, p.z);
@@ -110,8 +108,7 @@ export class CameraRig {
       this.initialized = true;
     }
     if (this.mode === 'finish' || this.mode === 'crash') {
-      // Orbite accrochée au joueur : seul le décalage est amorti, sinon la caméra traîne
-      // plusieurs mètres au-dessus quand on file encore à 30 m/s sur une pente raide.
+      // Orbit locked to the player, only the offset is damped (else lags meters above on steep slopes).
       this.orbit.x = damp(this.orbit.x, targetPos.x - p.x, k, dt);
       this.orbit.y = damp(this.orbit.y, targetPos.y - p.y, k, dt);
       this.orbit.z = damp(this.orbit.z, targetPos.z - p.z, k, dt);
@@ -125,7 +122,6 @@ export class CameraRig {
     this.look.x = damp(this.look.x, targetLook.x, k * 1.3, dt);
     this.look.y = damp(this.look.y, targetLook.y, k * 1.3, dt);
     this.look.z = damp(this.look.z, targetLook.z, k * 1.6, dt);
-    // Orbites d'arrivée et de chute : le joueur glisse encore, on le garde au centre.
     if (this.mode === 'finish' || this.mode === 'crash') this.look.copy(targetLook);
     this.fovKick = damp(this.fovKick, 0, 3, dt);
 
@@ -145,10 +141,7 @@ export class CameraRig {
     }
   }
 
-  /**
-   * Hauteur minimale de la caméra pour rester au-dessus de la neige et garder le joueur
-   * en vue quand la pente remonte derrière lui (creux, bosses, sortie de tremplin).
-   */
+  /** Min camera height: stays above snow and keeps the player visible on rising slopes. */
   private clearance(player: Player, dist: number, y: number) {
     if (!this.ground) return y;
     const head = player.position.y + 1;

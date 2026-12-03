@@ -1,10 +1,9 @@
 import type { AmbianceId } from "../world/ambiances";
 
-/** Code couleur des pistes : verte, bleue, rouge, noire (expert, réservée au hors-piste). */
 export type Difficulty = 1 | 2 | 3 | 4;
 export const PISTE_COLOR: Record<Difficulty, number> = { 1: 0x1f9d55, 2: 0x1d5fd1, 3: 0xd8262f, 4: 0x16171b };
 
-export type CourseId = "village" | "forest" | "arctic" | "endless" | "japan";
+export type CourseId = "village" | "forest" | "arctic" | "couloir" | "endless" | "japan";
 
 export type ObstacleKind =
   | "tree"
@@ -48,7 +47,6 @@ export interface CourseDef {
   weather: { snow: [number, number]; wind: number; fog: [number, number] };
   wobble: number;
   avalanche: number;
-  /** Piste sans fin : difficulté qui monte avec la distance, ambiances en cycle. */
   endless?: boolean;
 }
 
@@ -164,6 +162,42 @@ export const COURSES: Record<CourseId, CourseDef> = {
     wobble: 6,
     avalanche: 0.8,
   },
+  couloir: {
+    id: "couloir",
+    difficulty: 4,
+    ambiance: "day",
+    length: 3400,
+    speed: [30, 50],
+    grade: 0.34,
+    curve: { a1: 34, w1: 1 / 290, a2: 12, w2: 1 / 105 },
+    rolls: { a: 5.4, w: 1 / 55 },
+    pisteHalf: 6.5,
+    seed: 4807,
+    gap: [22, 13],
+    obstacles: {
+      rock: 4,
+      ice: 2,
+      tree: 3,
+      log: 2,
+      bunker: 2,
+      banner: 1,
+      skier: 1,
+    },
+    ramps: 0.25,
+    scenery: {
+      forest: 0.3,
+      chalets: 0,
+      lift: false,
+      lanterns: false,
+      bridges: 0.4,
+      tunnels: 0.9,
+      decor: 0.05,
+      rocks: 2.2,
+    },
+    weather: { snow: [0.5, 1], wind: 2.8, fog: [0.8, 0.55] },
+    wobble: 7,
+    avalanche: 1,
+  },
   endless: {
     id: "endless",
     difficulty: 3,
@@ -206,14 +240,13 @@ export const COURSES: Record<CourseId, CourseDef> = {
   },
 };
 
-/** Distance au bout de laquelle le mode infini atteint sa difficulté maximale. */
+/** Distance at which endless mode reaches max difficulty. */
 export const ENDLESS_RAMP = 4000;
 export const ENDLESS_LENGTH = 1_000_000;
 
-
-/** Avancement 0..1 qui pilote vitesse et difficulté (rampe fixe en mode infini). */
+/** Progress 0..1 driving speed and difficulty (fixed ramp in endless). */
 export function courseProgress(def: CourseDef, s: number) {
   return Math.max(0, Math.min(1, s / (def.endless ? ENDLESS_RAMP : def.length)));
 }
 
-export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic", "endless", "japan"];
+export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic", "couloir", "endless", "japan"];

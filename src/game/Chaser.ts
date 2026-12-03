@@ -7,7 +7,6 @@ import { LANE_WIDTH, type Track } from '../world/Track';
 import type { Player } from './Player';
 import { Rig } from './Rig';
 
-/** Teintes d'hiver : le modèle d'origine est gris et métallique, éteint sans reflets. */
 const YETI_COLORS: Record<string, number> = {
   Yeti_Main: 0xf1f5fb,
   Yeti_Secondary: 0x6f97c4,
@@ -19,7 +18,6 @@ const YETI_COLORS: Record<string, number> = {
 
 type CreatureName = 'yeti' | 'oni';
 
-/** Monstre animé (Quaternius, CC0), recoloré et mis à l'échelle. */
 function buildCreature(name: CreatureName, colors: Record<string, number>, height: number, modelHeight: number) {
   const asset = assets.creature(name);
   const model = cloneSkinned(asset.scene);
@@ -38,9 +36,8 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     });
     mesh.material = Array.isArray(mesh.material) ? recolored : recolored[0];
   });
-  // Hauteur mesurée hors ligne (une Box3 sur un mesh skinné fraîchement cloné renvoie une taille nulle).
+  // Height measured offline: Box3 on a fresh skinned clone returns 0.
   model.scale.setScalar(height / modelHeight);
-  // Face à l'aval, comme le joueur qu'il poursuit.
   model.rotation.y = Math.PI;
   const group = new Group();
   group.add(model);
@@ -54,10 +51,6 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
 
 type Creature = ReturnType<typeof buildCreature>;
 
-/**
- * Poursuivant après un choc : moniteur de ski, ou yéti sur Arctic.
- * Créé une seule fois et réutilisé (aucune création pendant une descente).
- */
 export class Chaser {
   readonly root = new Group();
   private instructor: Rig;
@@ -87,16 +80,15 @@ export class Chaser {
     this.action = action;
   }
 
-  /** Yéti sur Arctic, oni sur la carte Japon (modèle chargé avec elle), moniteur ailleurs. */
   setCourse(course: string) {
-    const name: CreatureName | null = course === 'arctic' ? 'yeti' : course === 'japan' ? 'oni' : null;
+    const name: CreatureName | null = course === 'arctic' || course === 'couloir' ? 'yeti' : course === 'japan' ? 'oni' : null;
     for (const c of Object.values(this.creatures)) c.group.visible = false;
     this.creature = null;
     this.action = null;
     if (name) {
       let c = this.creatures[name];
       if (!c) {
-        // Oni de Mardukblake : modèle sculpté non animé (17,8 unités de haut), mis en mouvement ci-dessous.
+        // Oni: static sculpt (17.8 units tall), motion is procedural.
         c = name === 'yeti' ? buildCreature('yeti', YETI_COLORS, 2.4, 2.64) : buildCreature('oni', {}, 2.9, 17.76);
         curveTree(c.group);
         this.creatures[name] = c;
@@ -113,7 +105,6 @@ export class Chaser {
     this.root.visible = false;
   }
 
-  /** active : le joueur vacille ; le poursuivant se rapproche. */
   update(dt: number, track: Track, p: Player, active: boolean, reducedMotion: boolean) {
     this.t += dt;
     const target = this.caught ? 0.9 : active ? 2.1 : 40;
@@ -124,7 +115,6 @@ export class Chaser {
     }
     this.root.visible = true;
     const monster = this.creature;
-    // Légèrement sur le côté pour ne pas masquer le joueur.
     const side = (p.d > 0 ? -1 : 1) * (monster ? 1.8 : 1.3);
     this.d = damp(this.d, this.caught ? p.d : p.d + side, 4, dt);
     const s = p.s - this.dist;
@@ -134,11 +124,9 @@ export class Chaser {
     if (monster) monster.group.visible = true;
     this.root.rotation.set(0, yaw, 0);
     if (monster && monster.run) {
-      // Il court derrière le joueur, puis frappe quand il l'attrape.
       this.play(this.caught ? monster.punch : monster.run, this.caught);
       monster.mixer.update(dt);
     } else if (monster) {
-      // Modèle sans squelette : foulées en bonds, buste penché, puis il se jette sur le joueur.
       const stride = reducedMotion ? 0 : Math.abs(Math.sin(this.t * 7));
       monster.model.position.y = this.caught ? 0 : stride * 0.35;
       monster.model.rotation.x = this.caught ? 0.45 : 0.12 + stride * 0.08;

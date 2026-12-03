@@ -1,11 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
 
-/** Repère d'un mesh posé sur la piste : la physique lit sa surface exactement là où il est dessiné. */
+/** Frame of a placed mesh: physics reads its surface exactly where it is drawn. */
 export interface RampFrame {
   m: Matrix4;
   inv: Matrix4;
   halfW: number;
-  /** Hauteur locale de la surface à la profondeur locale z, ou null hors de la pièce. */
+  /** Local surface height at local z, or null outside the piece. */
   profile: (lz: number) => number | null;
 }
 
@@ -16,10 +16,7 @@ export function makeFrame(m: Matrix4, halfW: number, profile: RampFrame['profile
   return { m: m.clone(), inv: m.clone().invert(), halfW, profile };
 }
 
-/**
- * Altitude monde de la surface sous (x, z), ou null hors de l'emprise.
- * Deux passes suffisent : l'inclinaison de la pièce ne décale z local que de quelques centimètres.
- */
+/** World surface height under (x, z), or null. Two passes are enough: tilt barely shifts local z. */
 export function surfaceY(f: RampFrame, x: number, z: number, yGuess: number): { y: number; lz: number } | null {
   let y = yGuess;
   let lz = 0;
@@ -35,7 +32,6 @@ export function surfaceY(f: RampFrame, x: number, z: number, yGuess: number): { 
   return { y, lz };
 }
 
-/** Point monde d'un repère local (pour poser des bonus sur une pièce). */
 export function localToWorld(f: RampFrame, lx: number, ly: number, lz: number, out = new Vector3()) {
   return out.set(lx, ly, lz).applyMatrix4(f.m);
 }

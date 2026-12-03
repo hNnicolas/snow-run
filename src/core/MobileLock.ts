@@ -1,8 +1,4 @@
-/**
- * Écran verrouillé sur mobile : plein écran dès le premier toucher, pas de défilement,
- * de zoom ni de « tirer pour rafraîchir », gestes de bord et « page précédente »
- * neutralisés, écran maintenu allumé pendant une descente.
- */
+/** Mobile lock: fullscreen on first touch, no scroll/zoom/pull-to-refresh, edge swipes and back gesture trapped. */
 const EDGE = 32;
 
 type WakeLock = { release(): Promise<void> };
@@ -18,7 +14,6 @@ export class MobileLock {
   private active = false;
   private wake: WakeLock | null = null;
   readonly touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-  /** Geste « retour » du navigateur intercepté (balayage depuis le bord, bouton retour). */
   onBack: (() => void) | null = null;
 
   constructor() {
@@ -44,7 +39,6 @@ export class MobileLock {
         }
         if (onControl(e) || inDialog(e)) return;
         const x = e.touches[0]?.clientX ?? EDGE;
-        // Bords de l'écran : balayage « page précédente / suivante » de Safari et Chrome.
         if (x < EDGE || x > window.innerWidth - EDGE) e.preventDefault();
       },
       { passive: false },
@@ -53,13 +47,13 @@ export class MobileLock {
       document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
     document.addEventListener('contextmenu', (e) => this.active && e.preventDefault());
 
-    // Le plein écran exige un geste : on le redemande à chaque toucher tant qu'il n'est pas actif.
+    // Fullscreen needs a user gesture: retry on every touch until active.
     document.addEventListener('pointerup', () => this.fullscreen(), true);
     document.addEventListener('visibilitychange', () => {
       if (this.active && document.visibilityState === 'visible') void this.keepAwake();
     });
 
-    // Entrée d'historique tampon : un retour arrière la consomme au lieu de quitter le jeu.
+    // History trap: back gesture pauses instead of leaving.
     history.pushState({ snowRun: true }, '');
     window.addEventListener('popstate', () => {
       history.pushState({ snowRun: true }, '');
@@ -80,7 +74,7 @@ export class MobileLock {
         root.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
       } else root.webkitRequestFullscreen?.();
     } catch {
-      /* Plein écran refusé (iPhone) : l'écran d'accueil prend le relais. */
+      /** iOS refuses fullscreen: home-screen install instead. */
     }
   }
 

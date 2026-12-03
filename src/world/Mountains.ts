@@ -4,7 +4,7 @@ import { assets } from '../core/Assets';
 import { rng } from '../util/math';
 import type { Ambiance } from './ambiances';
 
-/** Couronnes de sommets : [rayon, hauteur min, hauteur max, nombre de sommets]. */
+/** Rings: [radius, min height, max height, count]. */
 const RANGES: [number, number, number, number][] = [
   [820, 280, 380, 10],
   [1250, 410, 560, 10],
@@ -26,10 +26,6 @@ export class Mountains {
     rise: number;
   } | null = null;
 
-  /**
-   * Sommet érodé importé (Bapichu) répété en deux couronnes autour de la caméra :
-   * roche et neige selon l'altitude et la pente, pied noyé dans la brume, éclairé par la scène.
-   */
   constructor(seed: number, scale = 1) {
     this.group.name = 'mountains';
     const r = rng(seed);
@@ -89,9 +85,9 @@ export class Mountains {
         const ky = (r.range(hMin, hMax) * scale) / size.y;
         const kx = ky * r.range(0.9, 1.25);
         const rad = radius + r.range(-90, 90);
-        // Sommet du modèle au bord -z de sa dalle : bord coupé tourné vers l'extérieur, versant face à la piste.
+        // Summit sits on the tile's -z edge: cut side faces outward.
         q.setFromAxisAngle(up, -th + r.range(-0.35, 0.35));
-        // Pied 140 m sous la caméra : jamais visible au-dessus d'une vallée.
+        // Base 140 m below the camera: never visible over a valley.
         m.compose(new Vector3(Math.sin(th) * rad, -140, -Math.cos(th) * rad), q, new Vector3(kx, ky, kx));
         this.peaks.setMatrixAt(i++, m);
       }
@@ -100,7 +96,7 @@ export class Mountains {
     this.group.add(this.valleyFloor());
   }
 
-  /** Fond de vallée enneigé au pied des sommets : jamais de ciel sous l'horizon, même vu de haut. */
+  /** Valley floor: no sky below the horizon, even from above. */
   private valleyFloor() {
     const geo = new RingGeometry(520, 2400, 64, 1).rotateX(-Math.PI / 2);
     const mat = new MeshLambertMaterial({ color: 0xf2f5fb, fog: false });
@@ -127,16 +123,11 @@ export class Mountains {
     return floor;
   }
 
-  /**
-   * Mont Fuji importé (relief et photo satellite réels) : agrandi à l'échelle d'une montagne lointaine,
-   * enneigé dans le shader (plus c'est haut, plus c'est blanc) et teinté par l'ambiance.
-   */
   setFuji(model: Object3D, span: number, height: number, distance: number) {
     const root = model.clone(true);
     root.updateMatrixWorld(true);
     const box = new Box3().setFromObject(root);
     const size = box.getSize(new Vector3());
-    // Sommet : point le plus haut du relief, centré droit devant la piste.
     const peak = new Vector3(0, -Infinity, 0);
     const v = new Vector3();
     root.traverse((o) => {
@@ -153,7 +144,7 @@ export class Mountains {
     const tint = { value: new Color(1, 1, 1) };
     const haze = { value: new Color(1, 1, 1) };
     const center = { value: new Vector2() };
-    // Le modèle repose sur une dalle de terrain carrée : pied arrondi et noyé dans la brume de l'horizon.
+    // Model sits on a square terrain tile: rounded, hazed foot.
     const radius = span * 0.42;
     const top = { value: peak.y };
     const bottom = { value: box.min.y };
@@ -193,20 +184,18 @@ export class Mountains {
       mesh.frustumCulled = false;
       mesh.renderOrder = -6;
     });
-    // Le sommet devant la piste ; le relief s'enfonce sous l'horizon des crêtes.
     const holder = new Group();
     root.position.set(-peak.x, -box.min.y, -peak.z);
     holder.add(root);
     holder.scale.set(kh, kv, kh);
     holder.position.set(0, -70, -distance);
-    // Hauteur monde du pied et du sommet, recalées à chaque image (les crêtes suivent la caméra).
+    // Recomputed every frame (ranges follow the camera).
     top.value = (peak.y - box.min.y) * kv;
     this.group.add(holder);
     this.fuji = { holder, tint, haze, center, top, bottom, rise: top.value };
   }
 
   apply(a: Ambiance) {
-    // Teinte du Fuji : lumière du soleil et brume de l'ambiance.
     if (this.fuji) {
       this.fuji.tint.value.copy(a.sunColor).lerp(a.peakTint, 0.5).lerp(new Color(1, 1, 1), 0.45).lerp(a.fog, a.haze * 0.45);
       this.fuji.haze.value.copy(a.fog);
@@ -215,13 +204,11 @@ export class Mountains {
     this.hazeAmount.value = a.haze * 0.45;
   }
 
-  /** Couleur du brouillard de la scène (ambiance et météo) : pied des sommets et fond de vallée s'y fondent. */
   setFog(color: Color) {
     this.haze.value.copy(color);
     this.fuji?.haze.value.copy(color);
   }
 
-  /** Estompe les sommets dans le ciel quand il neige. */
   setVeil(v: number) {
     this.fuji?.holder.traverse((o) => {
       const m = (o as Mesh).material as MeshBasicMaterial | undefined;

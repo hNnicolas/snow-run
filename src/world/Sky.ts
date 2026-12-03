@@ -2,7 +2,7 @@ import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3, type Te
 import { assets } from '../core/Assets';
 import type { Ambiance } from './ambiances';
 
-/** Azimut du soleil dans chaque photo (u de la projection équirectangulaire). */
+/** Sun azimuth in each photo (equirect u). */
 const PHOTO_SUN: Record<string, number> = { day: 0.5, sunset: 0.669, night: 0.5 };
 
 export class Sky {
@@ -58,21 +58,19 @@ export class Sky {
           vec3 col = h > 0.0
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
             : uBottom;
-          // Au ras de l'horizon : exactement la couleur du brouillard, le terrain lointain s'y fond sans bord.
+          // At the horizon: exact fog color, distant terrain blends in.
           col = mix(uBottom, col, smoothstep(0.0, 0.06, h));
-          // Ciel photographié : hémisphère haut, tourné pour que son soleil suive la lumière de la scène ;
-          // son bas (villes, collines) se fond dans la brume de l'horizon.
+          // Photo sky: upper hemisphere, rotated so its sun matches the scene light; bottom fades into haze.
           float photo = 0.0;
           if (uPhotoMix > 0.0 && h > 0.0) {
             vec2 uv = vec2(fract(atan(d.z, d.x) / 6.2831853 + 0.5 + uPhotoRot), asin(clamp(h, 0.0, 1.0)) / 1.5707963);
             photo = uPhotoMix * smoothstep(0.03, 0.13, h);
             col = mix(col, texture2D(uPhoto, uv).rgb, photo);
           }
-          // Voile neigeux : le ciel se rapproche de l'horizon et s'éteint un peu.
           col = mix(col, uBottom, uOvercast * 0.75);
           col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));
           float sd = max(dot(d, uSunDir), 0.0);
-          // Soleil, nuages et étoiles dessinés seulement là où la photo ne les fournit pas.
+          // Procedural sun, clouds and stars only where the photo doesn't provide them.
           float veil = (1.0 - uOvercast * 0.75) * (1.0 - photo);
           col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5) * veil;
           if (uSunDisc > 0.5) {
@@ -89,7 +87,6 @@ export class Sky {
             float n = vnoise(cp) * 0.6 + vnoise(cp * 2.3) * 0.3 + vnoise(cp * 5.1) * 0.1;
             float cl = smoothstep(0.55, 0.85, n) * smoothstep(0.0, 0.12, h) * (1.0 - smoothstep(0.35, 0.8, h));
             vec3 cloudCol = mix(uHorizon * 1.05, uSunColor, (0.25 + 0.5 * pow(sd, 3.0)) * (1.0 - uOvercast)) + 0.06;
-            // Nuages de neige : gris et plus épais.
             cloudCol = mix(cloudCol, vec3(dot(cloudCol, vec3(0.299, 0.587, 0.114))) * 0.72, uOvercast * 0.7);
             cl = mix(cl, smoothstep(0.35, 0.7, n) * smoothstep(0.0, 0.12, h), uOvercast * 0.6);
             col = mix(col, cloudCol, cl * uClouds * 0.7 * (1.0 - photo));
@@ -147,13 +144,12 @@ export class Sky {
     this.setWeather(0);
   }
 
-  /** 0 = ciel dégagé, 1 = forte chute de neige. */
-  /** Sous l'horizon : couleur du brouillard, pour fondre le terrain lointain courbé dans la brume. */
+  /** 0 = clear, 1 = heavy snow. */
   setFog(color: Color) {
     this.mat.uniforms.uBottom.value.copy(color);
   }
 
-  /** clear : 0..1, ciel bleu profond quand il fait beau et peu nuageux. */
+  /** clear: 0..1, deep blue sky in fair weather. */
   setWeather(overcast: number, cover = 1, clear = 0) {
     const u = this.mat.uniforms;
     u.uClear.value = clear;

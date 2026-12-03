@@ -24,7 +24,6 @@ const group = (parts: ProtoPart[], rx = 0, ry = 0.5) => {
 };
 const model = (name: ProtoName, rx = 0, ry = 0.5) => group(assets.proto(name).parts, rx, ry);
 
-/** Icônes des bonus, objets et monnaies : le modèle utilisé en jeu, vu de trois quarts. */
 const ICONS: Record<string, () => Object3D> = {
   magnet: () => model('magnet', -Math.PI / 2 + 0.3, 0.4),
   sleigh: () => model('santa-sleigh', 0.25, 2.4),
@@ -38,10 +37,6 @@ const ICONS: Record<string, () => Object3D> = {
   swap: () => model('gem', 0.9, 0.4),
 };
 
-/**
- * Rend chaque icône une fois et l'applique aux pastilles `.shop__icon--*` (boutique, HUD, récompenses).
- * Sans WebGL, les pastilles gardent leur symbole de secours.
- */
 export function renderModelIcons() {
   let renderer: WebGLRenderer;
   try {
@@ -62,7 +57,6 @@ export function renderModelIcons() {
   for (const [key, build] of Object.entries(ICONS)) {
     const obj = build();
     fit(obj, camera);
-    // Cadrage serré : l'objet remplit la pastille.
     camera.position.multiplyScalar(0.72);
     scene.add(obj);
     renderer.render(scene, camera);
@@ -72,7 +66,6 @@ export function renderModelIcons() {
   renderer.dispose();
   renderer.forceContextLoss();
   const style = document.createElement('style');
-  // ×2 et ⇄ restent en pastille de coin : ils disent ce que fait l'objet.
   style.textContent = `${rules.join('\n')}
 .shop__icon{position:relative}
 .shop__item .shop__icon,.streak__cell .shop__icon{width:44px;height:44px}
