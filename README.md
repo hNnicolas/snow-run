@@ -88,7 +88,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | 🎁 Mystery gift | Opened after the run: flakes, rescue sleds or gear |
 
 ### Shop
-- **Riders**: six characters, on skis or snowboard.
+- **Riders**: eight characters, four women and four men, each in their own ski suit, on skis or snowboard.
 - **Gear**: skis, snowboards, suits, goggles and hats, eight per slot in four rarities, each with a small bonus (score, flakes, agility, tricks, visibility).
 - **3D try-on**: preview any item on your rider and spin it before buying.
 - **December exclusives**, upgrades for every power-up, rescue sleds and head starts.
@@ -166,7 +166,7 @@ Requires Node 20+. For GitHub Pages, build with `BASE_PATH=/snow-run/`. Pushes t
 
 ## Credits
 
-- **3D models**: Kenney, Quaternius, Gobkit and many Sketchfab and Poly Pizza artists, under CC0 or CC-BY. Every model, author and license is listed in [ASSETS_CREDITS.md](ASSETS_CREDITS.md) and in the in-game Credits dialog.
+- **3D models**: Kenney, Quaternius and many Sketchfab and Poly Pizza artists, under CC0 or CC-BY. Every model, author and license is listed in [ASSETS_CREDITS.md](ASSETS_CREDITS.md) and in the in-game Credits dialog.
 - **Skies and textures**: Poly Haven and ambientCG (CC0); particles by Kenney (CC0).
 - **Font**: Luckiest Guy by Astigmatic (Apache 2.0).
 - **Music**: tracks supplied by the project owner; Himalayan Peaks: “Electro Summer Positive Party” by Alex Kizenkov (Pixabay Content License).

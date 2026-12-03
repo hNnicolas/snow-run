@@ -1,3 +1,4 @@
+import { profile } from './game/Profile';
 import { renderModelIcons } from './ui/ModelIcons';
 import './style.css';
 import { Engine } from './core/Engine';
@@ -36,6 +37,8 @@ async function main() {
   document.getElementById('nojs')?.remove();
   const engine = new Engine(document.getElementById('scene') as HTMLCanvasElement, q === 'auto' ? detectTier() : q);
   await assets.loadAll(setProgress);
+  // Current rider ready before the first frame: no placeholder swap on the menu.
+  await assets.loadRider(profile.rider).catch(() => undefined);
   renderModelIcons();
   const game = new Game(engine);
   game.boot();

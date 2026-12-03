@@ -19,7 +19,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { assets, type CharacterName } from "../core/Assets";
 import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
-import { KENNEY, type BoneKey, type ClipName, type RigProfile } from "./Riders";
+import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
 import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
@@ -35,7 +35,11 @@ export interface Outfit {
 export interface RiderModel {
   asset: CharacterAsset;
   profile: RigProfile;
+  /** Rider's own ski suit (Quaternius rigs). */
+  suit?: SuitColors;
 }
+
+const BOOTS = 0x24272e;
 
 const heights = new WeakMap<CharacterAsset, number>();
 
@@ -54,6 +58,10 @@ const tmpQ = new Quaternion();
 const tmpQ2 = new Quaternion();
 const tmpE = new Euler();
 const tmpV = new Vector3();
+const tmpQ3 = new Quaternion();
+const tmpQ4 = new Quaternion();
+const tmpS = new Vector3();
+const AXES = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 
 export type Discipline = "ski" | "board";
 
@@ -169,7 +177,7 @@ export class Rig {
     outfit: Outfit = {},
   ) {
     this.discipline = discipline;
-    const { asset, profile } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY } : name;
+    const { asset, profile, suit } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined } : name;
     this.profile = profile;
     this.model = cloneSkinned(asset.scene);
     if (profile.kind === "kenney") this.model.scale.setScalar(CHARACTER_SCALE);
@@ -184,7 +192,7 @@ export class Rig {
           );
       }
     });
-    const find = (n: string) => this.model.getObjectByName(n) ?? new Object3D();
+    const find = (n: string) => (n ? this.model.getObjectByName(n) : null) ?? new Object3D();
     const b = profile.bones;
     this.bones = {
       root: find(b.root),
@@ -196,6 +204,8 @@ export class Rig {
       legR: find(b.legR),
       handL: find(b.handL),
       handR: find(b.handR),
+      kneeL: find(b.kneeL),
+      kneeR: find(b.kneeR),
     };
     for (const bone of new Set(Object.values(this.bones)))
       this.base.push({
@@ -264,7 +274,8 @@ export class Rig {
         this.bones.head.attach(g);
       }
     }
-    if (outfit.suit) {
+    if (suit) this.dressSuit(outfit.suit ? { ...suit, jacket: outfit.suit.color, accent: outfit.suit.accent ?? suit.accent } : suit);
+    else if (outfit.suit) {
       const torso = boneBox(this.model, this.bones.torso);
       if (torso) {
         const size = torso.getSize(new Vector3());
@@ -280,6 +291,23 @@ export class Rig {
     this.root.add(this.body);
     curveTree(this.root);
     this.play("idle");
+  }
+
+  /** Clothes recoloured into a ski suit: arms and bare skin become sleeves, legs the pants, feet boots. */
+  private dressSuit(c: SuitColors) {
+    this.model.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const part = /_(Body|Legs|Feet|Head)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1];
+      if (!part || part === 'Head') return;
+      const src = mesh.material as MeshStandardMaterial;
+      const mat = src.clone();
+      mat.map = null;
+      mat.roughness = 0.6;
+      const skin = src.name === 'Skin';
+      mat.color.setHex(part === 'Feet' ? BOOTS : part === 'Legs' ? c.pants : skin ? c.accent : c.jacket);
+      mesh.material = mat;
+    });
   }
 
   play(name: ClipName, fade = 0.2, once = false) {
@@ -316,8 +344,8 @@ export class Rig {
     const wob = reducedMotion ? 0 : Math.sin(this.t * 9) * 0.03 * pose.speed;
     const flex = Math.max(this.tuck * 0.6, this.crouch);
 
-    if (this.profile.kind !== "kenney") {
-      this.poseGobkit(pose, flex, wob);
+    if (this.profile.kind === "quaternius") {
+      this.poseQuaternius(pose, flex, wob);
     } else if (this.discipline === "ski") {
       b.torso.rotation.x += 0.2 + flex * 0.4 + wob;
       b.torso.position.y -= flex * 0.04;
@@ -339,7 +367,7 @@ export class Rig {
           i === 0 ? 0.12 : -0.12,
         );
       }
-      this.carveSki(1);
+      this.carveSki();
     } else {
       b.torso.rotation.y += 0.45;
       b.head.rotation.y += 0.75;
@@ -349,7 +377,7 @@ export class Rig {
       b.armR.rotation.z -= 0.9 + this.lean * 0.4;
       b.armL.rotation.x += -0.3;
       b.armR.rotation.x += 0.3;
-      this.carveBoard(1, flex);
+      this.carveBoard(flex);
     }
     this.body.rotation.y += pose.spin;
     const flip = pose.flip ?? 0;
@@ -363,23 +391,55 @@ export class Rig {
     }
   }
 
-  /** Gobkit idle is a T-pose: arms lowered forward. */
-  private poseGobkit(pose: Pose, flex: number, wob: number) {
+  /**
+   * Rotation about an axis of the character's own frame (+x left, +y up, +z forward),
+   * whatever the bone's local axes: q' = P⁻¹ · M · R · M⁻¹ · P · q.
+   */
+  private turn(bone: Object3D, axis: keyof typeof AXES, angle: number) {
+    if (!angle || !bone.parent) return;
+    bone.parent.updateWorldMatrix(true, false);
+    const P = bone.parent.getWorldQuaternion(tmpQ3);
+    const M = this.model.getWorldQuaternion(tmpQ4);
+    const r = tmpQ.setFromAxisAngle(AXES[axis], angle);
+    r.premultiply(M).multiply(tmpQ2.copy(M).invert());
+    r.premultiply(tmpQ2.copy(P).invert()).multiply(P);
+    bone.quaternion.premultiply(r);
+  }
+
+  /** Hip drop in the character frame, so knees can bend with the feet on the snow. */
+  private drop(bone: Object3D, dy: number) {
+    if (!bone.parent) return;
+    bone.parent.updateWorldMatrix(true, false);
+    tmpV.set(0, -dy, 0).applyQuaternion(this.model.getWorldQuaternion(tmpQ4)).multiplyScalar(this.model.getWorldScale(tmpS).y);
+    tmpV.applyQuaternion(bone.parent.getWorldQuaternion(tmpQ3).invert()).divideScalar(bone.parent.getWorldScale(tmpS).y);
+    bone.position.add(tmpV);
+  }
+
+  /**
+   * Quaternius rest pose is a T-pose with real knees: arms lowered, knees and hips flexed,
+   * inside knee deeper in a carve; snowboard stance spreads the feet along the board.
+   */
+  private poseQuaternius(pose: Pose, flex: number, wob: number) {
     const b = this.bones;
     const ski = this.discipline === "ski";
-    b.torso.rotation.x += (ski ? 0.25 : 0.1) + flex * 0.35 + wob;
-    b.head.rotation.x -= 0.15 + flex * 0.25;
-    b.root.position.y -= flex * 0.02;
-    for (const [i, arm] of [b.armL, b.armR].entries()) {
-      const s = i === 0 ? 1 : -1;
-      const plant = ski && !pose.air ? Math.max(0, Math.sin(this.t * 4.5 + i * Math.PI)) * 0.2 * (1 - flex) * pose.speed : 0;
-      arm.rotation.z += -s * (ski ? 0.25 : 0.55);
-      arm.rotation.y += s * (ski ? 0.6 + flex * 0.3 - plant : 0.2);
-    }
+    const lean = this.lean;
+    const knee = 0.32 + flex * 0.45;
+    const inL = Math.max(0, lean) * 0.35;
+    const inR = Math.max(0, -lean) * 0.35;
     if (ski) {
-      b.legL.rotation.x += flex * 0.3;
-      b.legR.rotation.x += flex * 0.3;
-      this.carveSki(-1);
+      this.bend(b.legL, b.kneeL, knee + inL);
+      this.bend(b.legR, b.kneeR, knee + inR);
+      this.drop(b.root, 0.9 * (1 - Math.cos(knee + (inL + inR) / 2)));
+      this.turn(b.torso, "x", 0.28 + flex * 0.35 + wob);
+      this.turn(b.torso, "z", -lean * 0.2);
+      this.turn(b.head, "x", -0.2 - flex * 0.25);
+      for (const [i, arm] of [b.armL, b.armR].entries()) {
+        const s = i === 0 ? 1 : -1;
+        const plant = !pose.air ? Math.max(0, Math.sin(this.t * 4.5 + i * Math.PI)) * 0.2 * (1 - flex) * pose.speed : 0;
+        this.turn(arm, "z", -s * 1.15);
+        this.turn(arm, "x", -0.75 - flex * 0.3 + plant);
+      }
+      this.carveSki(false, 0.13);
       this.root.updateMatrixWorld(true);
       this.body.getWorldQuaternion(tmpQ2);
       for (const [i, pole] of this.poles.entries()) {
@@ -388,37 +448,62 @@ export class Rig {
         parent.getWorldQuaternion(pole.quaternion).invert().multiply(tmpQ2).multiply(tmpQ);
       }
     } else {
-      b.torso.rotation.y += 0.45;
-      b.head.rotation.y += 0.75;
-      this.carveBoard(-1, flex);
+      const heel = Math.max(0, lean);
+      const toe = Math.max(0, -lean);
+      const k = knee + heel * 0.35 + toe * 0.25;
+      this.turn(b.legL, "z", 0.24);
+      this.turn(b.legR, "z", -0.24);
+      this.bend(b.legL, b.kneeL, k);
+      this.bend(b.legR, b.kneeR, k);
+      this.drop(b.root, 0.9 * (1 - Math.cos(k)) + 0.03);
+      this.turn(b.torso, "y", 0.45);
+      this.turn(b.torso, "x", 0.12 + heel * 0.35 - toe * 0.1 + flex * 0.2 + wob);
+      this.turn(b.head, "y", 0.7);
+      this.turn(b.armL, "z", -0.75 - heel * 0.2);
+      this.turn(b.armR, "z", 0.75 + heel * 0.2);
+      this.turn(b.armL, "x", -0.25 - heel * 0.4);
+      this.turn(b.armR, "x", -0.25 - heel * 0.4);
+      if (this.board) {
+        this.board.rotation.z = lean * 0.08;
+        this.board.rotation.y = lean * 0.12;
+      }
+      this.body.rotation.z = lean * 0.4;
+      this.body.rotation.y = lean * 0.16;
     }
+  }
+
+  /** Thigh forward, shin back twice as much: knee bend with the foot kept under the hip. */
+  private bend(thigh: Object3D, shin: Object3D, a: number) {
+    this.turn(thigh, "x", -a);
+    this.turn(shin, "x", 2 * a);
   }
 
   /**
    * Carved ski turn: body inclined into the turn, both skis kept on the snow and on edge,
    * inside leg flexed and ahead, shoulders levelled and facing downhill (angulation).
-   * `axis` flips leg rotations for rigs whose leg bones point the other way.
    */
-  private carveSki(axis: 1 | -1) {
+  private carveSki(legs = true, stance = 0.27) {
     const b = this.bones;
     const lean = this.lean;
     const roll = lean * 0.36;
     for (const [i, ski] of this.skis.entries()) {
-      const x = (i === 0 ? -1 : 1) * 0.27;
+      const x = (i === 0 ? -1 : 1) * stance;
       const inside = (i === 0 ? 1 : -1) * Math.sign(lean) > 0;
       ski.position.x = x;
       ski.position.y = (0.03 - x * Math.sin(roll)) / Math.cos(roll);
       ski.position.z = 0.05 - (inside ? 0.16 : 0) * Math.abs(lean);
       ski.rotation.set(0, lean * 0.12, lean * 0.14);
     }
+    this.body.rotation.z = roll;
+    this.body.rotation.y = lean * 0.14;
+    if (!legs) return;
     const legIn = lean > 0 ? b.legL : b.legR;
     const legOut = lean > 0 ? b.legR : b.legL;
-    legIn.rotation.x -= axis * 0.55 * Math.abs(lean);
-    legOut.rotation.x += axis * 0.1 * Math.abs(lean);
+    legIn.rotation.x -= 0.55 * Math.abs(lean);
+    legOut.rotation.x += 0.1 * Math.abs(lean);
     b.torso.rotation.z += lean * 0.22;
     b.torso.rotation.y -= lean * 0.18;
     b.head.rotation.z += lean * 0.12;
-    this.body.rotation.z = roll;
     this.body.rotation.y = lean * 0.14;
   }
 
@@ -426,16 +511,16 @@ export class Rig {
    * Snowboard carve, rider facing +x: lean > 0 is a heelside turn (sit back, arms forward),
    * lean < 0 a toeside turn (knees driven over the toes). Feet spread along the board.
    */
-  private carveBoard(axis: 1 | -1, flex: number) {
+  private carveBoard(flex: number) {
     const b = this.bones;
     const lean = this.lean;
     const heel = Math.max(0, lean);
     const toe = Math.max(0, -lean);
-    b.legL.rotation.z += axis * (0.28 + flex * 0.1);
-    b.legR.rotation.z -= axis * (0.28 + flex * 0.1);
-    for (const leg of [b.legL, b.legR]) leg.rotation.x += axis * (toe * 0.45 - heel * 0.5);
+    b.legL.rotation.z += (0.28 + flex * 0.1);
+    b.legR.rotation.z -= (0.28 + flex * 0.1);
+    for (const leg of [b.legL, b.legR]) leg.rotation.x += (toe * 0.45 - heel * 0.5);
     b.torso.rotation.x += heel * 0.45 - toe * 0.1;
-    b.torso.position.y -= (heel * 0.05 + toe * 0.03) * (axis > 0 ? 1 : 0.4);
+    b.torso.position.y -= (heel * 0.05 + toe * 0.03);
     b.armL.rotation.x -= heel * 0.5;
     b.armR.rotation.x += heel * 0.5;
     if (this.board) {
