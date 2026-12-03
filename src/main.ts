@@ -33,6 +33,7 @@ async function main() {
   };
   if (!webglAvailable()) return showError();
   const q = settings.get().quality;
+  document.getElementById('nojs')?.remove();
   const engine = new Engine(document.getElementById('scene') as HTMLCanvasElement, q === 'auto' ? detectTier() : q);
   await assets.loadAll(setProgress);
   renderModelIcons();

@@ -26,7 +26,8 @@ import { profile } from './Profile';
 import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
 import { COURSES, courseProgress, inFork, nextOffPiste, OFF_PISTE_LANE, type CourseId } from './courses';
-import { FLY_HEIGHT, Player } from './Player';
+import { FLY_HEIGHT, Player, type Tricks } from './Player';
+import { t } from '../ui/i18n';
 import { Rig, type Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
 
@@ -352,7 +353,8 @@ export class Game {
         audio.jump();
         this.camera.kick(6);
       },
-      land: (air, spin) => this.onLand(air, spin),
+      land: (air, tricks) => this.onLand(air, tricks),
+      trick: () => audio.laneChange(),
       laneChange: (dir) => this.onLaneChange(dir),
       blocked: (dir) => {
         audio.blocked();
@@ -642,6 +644,8 @@ export class Game {
     }
     if (this.state !== 'playing') return;
     const p = this.player;
+    const trick = ({ left: 'left', right: 'right', jump: 'flip', crouch: 'grab' } as const)[a as 'left' | 'right' | 'jump' | 'crouch'];
+    if (trick && p.trick(trick)) return;
     if (a === 'left') p.move(-1);
     else if (a === 'right') p.move(1);
     else if (a === 'jump') p.jump();
@@ -660,7 +664,7 @@ export class Game {
     }
   }
 
-  private onLand(air: number, spin: number) {
+  private onLand(air: number, tricks: Tricks) {
     audio.land(air);
     this.camera.shake(Math.min(0.25, air * 0.15));
     const p = this.player;
@@ -670,10 +674,18 @@ export class Game {
       this.spray.emit(this.tmp, this.tmpV.set(Math.cos(a) * 3, 1.2, Math.sin(a) * 3 + 2), 0.2, 0.6, this.snowColor, 0.8);
     }
     if (this.state !== 'playing') return;
-    if (spin >= Math.PI * 1.9) {
-      this.tricks++;
-      this.stat('tricks');
-      this.addScore(Math.round(300 * (1 + this.bonus.tricks)), 'toast.trick');
+    const moves = tricks.spins + tricks.flips + (tricks.grab ? 1 : 0);
+    if (tricks.sloppy) {
+      this.ui.toast('toast.stumble');
+    } else if (moves > 0) {
+      // Each extra move in the same air adds 50 %.
+      const base = tricks.spins * 300 + tricks.flips * 450 + (tricks.grab ? 150 : 0);
+      this.tricks += moves;
+      this.stat('tricks', moves);
+      const name = [tricks.spins ? `${tricks.spins * 360}` : '', tricks.flips ? `${tricks.flips > 1 ? `${tricks.flips}× ` : ''}${t('trick.flip')}` : '', tricks.grab ? t('trick.grab') : ''].filter(Boolean).join(' + ');
+      this.ui.toastText(name, true);
+      this.addScore(Math.round(base * (1 + 0.5 * (moves - 1)) * (1 + this.bonus.tricks)), 'toast.trick');
+      this.ui.announceText(name);
     } else if (air > 1.0) {
       this.addScore(100, 'toast.air');
     }

@@ -1,0 +1,7 @@
+pack-gear.glb › pro-skis — "Skis" by sara3dbear — https://sketchfab.com/3d-models/skis-87ec548477a948fe94d11f6f2eb4319d
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: one ski of the pair kept, brand logos and textures removed, simplified, compressed.
+
+pack-gear.glb › pro-snowboard — "Intermediate Advanced Snowboard" by Final Render Animation Studio — https://sketchfab.com/3d-models/intermediate-advanced-snowboard-267e04a025434d7d8587ec2ee60ad62e
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: simplified, normal map resized, compressed.

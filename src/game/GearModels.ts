@@ -16,6 +16,10 @@ import type { GearItem } from './Gear';
 
 const BOARD_DECK = 'Material.002';
 const GOGGLES_LENS = 'Material.016';
+const PRO_BOARD_DECK = 'blinn2SG';
+/** Pro skis: top sheet takes the gear colour, base and bindings the accent. */
+const PRO_SKI_TOP = '0136_Charcoal';
+const PRO_SKI_BASE = ['0137_Black', '0131_Silver', 'default_material'];
 
 function recolor(root: Object3D, pick: (name: string, current: number) => { color: number; roughness: number }, keepMap = false) {
   root.traverse((o) => {
@@ -48,9 +52,9 @@ function centered(src: Object3D, longZ = false) {
 }
 
 export function boardModel(item: GearItem, length: number) {
-  const { group, size } = centered(assets.gear(item.model ?? 'snowboard'), true);
+  const { group, size } = centered(assets.gear(item.model ?? 'pro-snowboard'), true);
   const accent = item.accent && item.accent !== item.color ? item.accent : 0x1b1b1f;
-  const deck = item.model === 'board-surf' ? 'Mat' : BOARD_DECK;
+  const deck = item.model === 'board-surf' ? 'Mat' : item.model ? BOARD_DECK : PRO_BOARD_DECK;
   recolor(group, (n) => (n === deck ? { color: item.color, roughness: 0.45 } : { color: accent, roughness: 0.7 }));
   const k = length / size.z;
   group.scale.setScalar(k);
@@ -69,7 +73,7 @@ export function gogglesModel(item: GearItem, width: number) {
 }
 
 export function skiModel(item: GearItem, length: number) {
-  const src = assets.gear(item.model ?? 'freeride-skis').clone(true);
+  const src = assets.gear(item.model ?? 'pro-skis').clone(true);
   const right: Object3D[] = [];
   src.traverse((o) => {
     if ((o as Mesh).isMesh && /Ski_R/.test(`${o.name} ${o.parent?.name ?? ''}`)) right.push(o);
@@ -84,15 +88,20 @@ export function skiModel(item: GearItem, length: number) {
     if (!mesh.isMesh) return;
     const mat = (mesh.material as MeshStandardMaterial).clone();
     const n = mat.name;
-    if (n === 'White') mat.color.setHex(item.color);
+    if (n === 'White' || n === PRO_SKI_TOP) mat.color.setHex(item.color);
     else if (n === 'Orange') mat.color.setHex(item.accent ?? item.color);
+    else if (!item.model) mat.color.setHex(PRO_SKI_BASE.includes(n) ? 0x1b1d22 : (item.accent ?? 0x2a2d33));
+    mat.metalness = 0.05;
+    mat.roughness = n === PRO_SKI_TOP ? 0.4 : 0.6;
     mat.map = null;
     mesh.material = mat;
     mesh.castShadow = true;
   });
   const k = length / size.z;
-  group.scale.setScalar(k);
-  group.position.y = (size.y * k) / 2;
+  // Real ski proportions read too thin next to the chunky riders.
+  const wide = item.model ? 1 : 1.7;
+  group.scale.set(k * wide, k * wide, k);
+  group.position.y = (size.y * k * wide) / 2;
   const wrap = new Group();
   wrap.add(group);
   return wrap;

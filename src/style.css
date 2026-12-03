@@ -17,6 +17,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.js #nojs { display: none; }
 
 html, body {
   margin: 0;

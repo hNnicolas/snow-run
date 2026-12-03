@@ -877,7 +877,7 @@ export class UI {
     this.announceText(fmt('sr.levelUp', { level: name, mult }));
   }
 
-  private announceText(text: string) {
+  announceText(text: string) {
     this.srTimer = performance.now();
     $('sr-live').textContent = text;
   }
@@ -923,9 +923,14 @@ export class UI {
     $('sr-live').textContent = t(key);
   }
 
+  private countdownTimer = 0;
+
   countdown(text: string) {
     const el = $('countdown');
     el.innerHTML = text ? `<span>${text}</span>` : '';
+    // Faded-out digit removed: no invisible leftover text.
+    clearTimeout(this.countdownTimer);
+    if (text) this.countdownTimer = window.setTimeout(() => (el.innerHTML = ''), 950);
   }
 
   openPause() {

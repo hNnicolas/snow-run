@@ -17,7 +17,12 @@ const COYOTE_TIME = 0.09;
 const CREST_CAP = 0.8;
 /** Jump height cap: kicker + crest used to launch over 30 m. */
 const MAX_AIR = 4;
-export const FALL_BOOST = 1.5;
+export const FALL_BOOST = 1.25;
+const SPIN_RATE = (Math.PI * 2) / 0.45;
+const FLIP_RATE = (Math.PI * 2) / 0.55;
+/** Lighter gravity in big air: room for a combo. */
+export const TRICK_GRAVITY = 0.82;
+const TURN = Math.PI * 2;
 /** Lateral spring: ~0.3 s per lane. */
 const LANE_STIFFNESS = 12;
 
@@ -36,17 +41,29 @@ export interface Kicker {
 
 export function kickerLaunchV(k: Kicker, speed: number) {
   if (k.flat) return 1.5;
-  return (2 * k.height / k.length) * speed * 0.45 + 3;
+  return (2 * k.height / k.length) * speed * 0.45 + 4;
 }
 
 export function kickerFlightTime(k: Kicker, speed: number) {
   const v = kickerLaunchV(k, speed);
-  return (v + Math.sqrt(v * v + 2 * GRAVITY * k.height)) / GRAVITY;
+  const g = GRAVITY * (k.flat ? 1 : TRICK_GRAVITY);
+  return (v + Math.sqrt(v * v + 2 * g * k.height)) / g;
+}
+
+export type TrickKind = 'left' | 'right' | 'flip' | 'grab';
+
+export interface Tricks {
+  spins: number;
+  flips: number;
+  grab: boolean;
+  /** Rotation unfinished on touchdown. */
+  sloppy: boolean;
 }
 
 export interface PlayerEvents {
   jump?: () => void;
-  land?: (airTime: number, spin: number) => void;
+  land?: (airTime: number, tricks: Tricks) => void;
+  trick?: (kind: TrickKind) => void;
   laneChange?: (dir: number) => void;
   blocked?: (dir: number) => void;
   launch?: () => void;
@@ -66,7 +83,18 @@ export class Player {
   airTime = 0;
   spin = 0;
   spinTarget = 0;
-  private spinRate = 9;
+  flip = 0;
+  private flipTarget = 0;
+  private grab = 0;
+  private grabbed = 0;
+  /** Big air (kicker, spring boots): arrows trigger tricks instead of moves. */
+  trickAir = false;
+  /** Jump and kicker arcs measured from the slope: same height uphill or downhill. */
+  private relArc = false;
+  private relH = 0;
+  private relV = 0;
+  private relG = GRAVITY;
+  private relFall = 1;
   private jumpBuffer = 0;
   private coyote = 0;
   private coyoteV = 0;
@@ -114,8 +142,7 @@ export class Player {
     this.grounded = true;
     this.crouchTimer = 0;
     this.airTime = 0;
-    this.spin = 0;
-    this.spinTarget = 0;
+    this.clearTricks();
     this.wobble = 0;
     this.shield = false;
     this.boost = 0;
@@ -126,6 +153,7 @@ export class Player {
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.manualJump = false;
+    this.relArc = false;
     this.rig.play('idle');
     this.syncTransform(0, false);
   }
@@ -160,8 +188,30 @@ export class Player {
     else this.jumpBuffer = JUMP_BUFFER;
   }
 
+  private clearTricks() {
+    this.spin = this.spinTarget = this.flip = this.flipTarget = this.grab = this.grabbed = 0;
+    this.trickAir = false;
+  }
+
+  /** Arrow pressed in big air: spin, backflip or grab. False when not in a trick window. */
+  trick(kind: TrickKind) {
+    if (this.grounded || !this.trickAir || this.flyTimer > 0 || this.state !== 'ride') return false;
+    if (kind === 'flip') {
+      if (this.flipTarget < TURN * 2) this.flipTarget += TURN;
+    } else if (kind === 'grab') this.grab = 0.6;
+    else if (Math.abs(this.spinTarget) < TURN * 3) this.spinTarget += kind === 'left' ? TURN : -TURN;
+    this.events.trick?.(kind);
+    return true;
+  }
+
   private launchJump(groundV: number) {
-    this.vy = groundV + JUMP_V * this.jumpScale;
+    this.relArc = true;
+    this.relH = Math.max(0, this.y - this.track.height(this.s, this.d));
+    this.relV = JUMP_V * this.jumpScale;
+    this.relG = GRAVITY;
+    this.relFall = FALL_BOOST;
+    this.vy = groundV + this.relV;
+    this.trickAir = this.jumpScale > 1;
     this.grounded = false;
     this.manualJump = true;
     this.crestAir = false;
@@ -175,7 +225,10 @@ export class Player {
     if (this.flyTimer > 0) return;
     if (this.state !== 'ride') return;
     this.crouchTimer = CROUCH_TIME;
-    if (!this.grounded) this.vy = Math.min(this.vy, -16);
+    if (!this.grounded) {
+      this.vy = Math.min(this.vy, -16);
+      this.relV = Math.min(this.relV, -16);
+    }
   }
 
   /** Ramp/roof height read in the placed mesh frame: the track curves, the mesh is rigid. */
@@ -207,6 +260,7 @@ export class Player {
 
   fly(duration: number) {
     this.flyTimer = duration;
+    this.relArc = false;
     this.grounded = false;
     this.onKicker = null;
     this.manualJump = false;
@@ -284,8 +338,12 @@ export class Player {
         this.grounded = false;
         this.crestAir = false;
         this.manualJump = false;
-        this.spinTarget = autopilot || this.state !== 'ride' || k.flat ? 0 : Math.PI * 2;
-        this.spinRate = this.spinTarget / Math.max(0.35, kickerFlightTime(k, this.speed) * 0.8);
+        this.trickAir = !(autopilot || this.state !== 'ride' || k.flat);
+        this.relArc = true;
+        this.relH = Math.max(0, this.y - this.track.height(this.s, this.d));
+        this.relV = kickerLaunchV(k, this.speed);
+        this.relG = GRAVITY * (k.flat ? 1 : TRICK_GRAVITY);
+        this.relFall = 1;
         this.events.launch?.();
       } else {
         this.y = ground;
@@ -304,21 +362,41 @@ export class Player {
     }
     if (!this.grounded) {
       this.airTime += dt;
-      // Manual jump: faster fall after the (slope-relative) apex.
-      const g = this.manualJump && this.vy < groundV ? GRAVITY * FALL_BOOST : GRAVITY;
-      this.vy -= g * dt;
-      this.y += this.vy * dt;
-      // No gliding off bumps: at full speed the slope drops several meters.
-      const cap = this.crestAir ? CREST_CAP : MAX_AIR;
-      if (this.y > ground + cap) {
-        this.y = ground + cap;
-        this.vy = Math.min(this.vy, groundV);
+      if (this.relArc) {
+        // Arc measured from the slope: no extra height off a rising bump, no soaring over a drop.
+        this.relV -= (this.relV < 0 ? this.relG * this.relFall : this.relG) * dt;
+        this.relH += this.relV * dt;
+        const prevY = this.y;
+        this.y = this.track.height(this.s, this.d) + this.relH;
+        this.vy = (this.y - prevY) / Math.max(dt, 1e-4);
+      } else {
+        this.vy -= GRAVITY * dt;
+        this.y += this.vy * dt;
+        // No gliding off bumps: at full speed the slope drops several meters.
+        const cap = this.crestAir ? CREST_CAP : MAX_AIR;
+        const excess = this.y - (ground + cap);
+        if (excess > 0 && this.crestAir) {
+          this.y = ground + cap;
+          this.vy = Math.min(this.vy, groundV);
+        } else if (excess > 0) this.vy = Math.min(this.vy, groundV - excess * 6);
       }
-      if (this.spinTarget > 0) this.spin = Math.min(this.spinTarget, this.spin + dt * this.spinRate);
+      const toward = (v: number, target: number, step: number) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
+      this.spin = toward(this.spin, this.spinTarget, SPIN_RATE * dt);
+      this.flip = toward(this.flip, this.flipTarget, FLIP_RATE * dt);
+      if (this.grab > 0) {
+        this.grab = Math.max(0, this.grab - dt);
+        this.grabbed += dt;
+      }
       // A ramp rising under a bump jump catches the player.
       if (this.y <= ground || (this.crestAir && kick && this.y - ground < CREST_CAP + 0.05)) {
         const air = this.airTime;
-        const spin = this.spin;
+        const tricks: Tricks = {
+          spins: Math.round(Math.abs(this.spinTarget) / TURN),
+          flips: Math.round(this.flipTarget / TURN),
+          grab: this.grabbed >= 0.25,
+          sloppy: Math.abs(this.spinTarget - this.spin) > 0.7 || Math.abs(this.flipTarget - this.flip) > 0.9,
+        };
+        if (tricks.sloppy) this.wobble = 0.9;
         this.y = ground;
         this.vy = groundV;
         this.grounded = true;
@@ -329,9 +407,9 @@ export class Player {
           this.kickEnd = kick.end;
         }
         this.airTime = 0;
-        this.spin = 0;
-        this.spinTarget = 0;
-        if (air > 0.25) this.events.land?.(air, spin);
+        this.relArc = false;
+        this.clearTricks();
+        if (air > 0.25) this.events.land?.(air, tricks);
         if (this.jumpBuffer > 0 && this.state === 'ride') this.launchJump(groundV);
       }
     }
@@ -358,10 +436,12 @@ export class Player {
       {
         lean,
         tuck: this.state === 'ride' ? clamp((this.speed - 18) / Math.max(maxSpeed - 18, 1), 0, 1) * 0.7 : 0,
-        crouch: this.flyTimer > 0 ? 0.8 : this.crouchTimer > 0 ? 1 : this.grounded ? 0 : 0.35,
+        crouch: this.flyTimer > 0 ? 0.8 : this.crouchTimer > 0 || this.grab > 0 ? 1 : this.grounded ? 0 : 0.35,
         air: !this.grounded,
         speed: clamp(this.speed / Math.max(maxSpeed, 1), 0, 1),
         spin: this.spin,
+        flip: this.flip,
+        grab: this.grab > 0 ? 1 : 0,
       },
       reducedMotion,
     );

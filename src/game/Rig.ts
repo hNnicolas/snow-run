@@ -66,7 +66,14 @@ export interface Pose {
   air: boolean;
   speed: number;
   spin: number;
+  /** Backflip angle (rad). */
+  flip?: number;
+  /** Grab 0..1: hand reaches for the board or skis. */
+  grab?: number;
 }
+
+/** Flip pivot height: the rider turns around the waist, not the feet. */
+const FLIP_PIVOT = 0.85;
 
 const heroMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
 
@@ -150,6 +157,7 @@ export class Rig {
   private lean = 0;
   private tuck = 0;
   private crouch = 0;
+  private grab = 0;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -303,6 +311,7 @@ export class Rig {
     this.lean = damp(this.lean, pose.lean, 10, dt);
     this.tuck = damp(this.tuck, pose.tuck, 6, dt);
     this.crouch = damp(this.crouch, pose.crouch, 16, dt);
+    this.grab = damp(this.grab, pose.grab ?? 0, 14, dt);
     const b = this.bones;
     const wob = reducedMotion ? 0 : Math.sin(this.t * 9) * 0.03 * pose.speed;
     const flex = Math.max(this.tuck * 0.6, this.crouch);
@@ -343,6 +352,15 @@ export class Rig {
       this.carveBoard(1, flex);
     }
     this.body.rotation.y += pose.spin;
+    const flip = pose.flip ?? 0;
+    this.body.rotation.x = flip;
+    this.body.position.set(0, FLIP_PIVOT * (1 - Math.cos(flip)), -FLIP_PIVOT * Math.sin(flip));
+    if (this.grab > 0.01) {
+      // Leading hand down to the gear, other arm out for balance.
+      b.armR.rotation.x += (this.discipline === 'ski' ? -0.9 : 0.9) * this.grab;
+      b.armR.rotation.z += -0.5 * this.grab;
+      b.armL.rotation.z += 0.6 * this.grab;
+    }
   }
 
   /** Gobkit idle is a T-pose: arms lowered forward. */

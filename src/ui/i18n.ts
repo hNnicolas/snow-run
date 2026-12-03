@@ -80,7 +80,9 @@ const en = {
   close: 'Close',
   'credits.title': 'Credits',
   'toast.close': 'Close!',
-  'toast.trick': '360!',
+  'toast.trick': 'Trick landed!',
+  'trick.flip': 'Backflip',
+  'trick.grab': 'Grab',
   'toast.air': 'Big air!',
   'toast.shield': 'Shield!',
   'toast.shieldBreak': 'Shield lost',
@@ -316,7 +318,6 @@ const en = {
   'sr.crash': 'Wipeout.',
   'sr.finish': 'Finish!',
   'sr.stumble': 'Hit! One more and you fall.',
-  'canvas.label': 'Snowy Christmas ski slope with glowing chalets and fir trees.',
 };
 
 export type Key = keyof typeof en;

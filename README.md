@@ -58,8 +58,11 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | Duck | ↓ or S | Swipe down |
 | Pause | Esc or P | ⏸ button |
 | Head start | H | Button after GO |
+| Tricks (in big air) | ← → spin, ↑ backflip, ↓ grab | Same swipes in the air |
 
 - A jump pressed just before landing fires on touchdown, and you can still jump a split second after leaving a bump.
+- Jumps follow the slope: the same height on a rising bump or a steep drop.
+- Off a kicker or with spring boots, the arrows chain tricks: 360, 720, backflips and grabs, with a combo bonus. A trick still turning on touchdown makes the rider wobble.
 - The first run shows wordless pictograms of the gestures.
 - On-screen buttons can be enabled in **Settings → Comfort**.
 

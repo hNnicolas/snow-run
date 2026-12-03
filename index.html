@@ -24,9 +24,10 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+      <script>document.documentElement.classList.add('js');</script>
   </head>
   <body>
-    <canvas id="scene" role="img" data-i18n-label="canvas.label"></canvas>
+    <canvas id="scene" aria-hidden="true"></canvas>
 
     <div id="ui">
       <section id="screen-loading" class="screen is-active" aria-labelledby="loading-logo">
@@ -34,7 +35,7 @@
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="loading" id="loading-bar">
           <div class="progress__fill"></div>
         </div>
-                <noscript><p>JavaScript and WebGL required.</p></noscript>
+                <p id="nojs">JavaScript and WebGL required.</p>
       </section>
       <section id="screen-error" class="screen" aria-labelledby="error-title" hidden>
         <div class="sheet">
@@ -209,7 +210,7 @@
         <div class="booklet__page">
           <h3 data-i18n="booklet.levels">My levels</h3>
           <ol class="booklet__levels" id="booklet-levels"></ol>
-          <h3 id="booklet-working"></h3>
+          <h3 id="booklet-working" data-i18n="booklet.working">Working on</h3>
           <ol class="booklet__missions" id="booklet-missions"></ol>
           <p class="booklet__hint" id="booklet-hint"></p>
           <h3 data-i18n="home.daily">Daily challenge</h3>
@@ -253,13 +254,13 @@
         </div>
       </dialog>
       <dialog id="dlg-tryon" class="tryon" aria-labelledby="tryon-title">
-        <h2 id="tryon-title"></h2>
-        <div class="tryon__stage" id="tryon-stage" tabindex="0" role="img" aria-describedby="tryon-hint"></div>
+        <h2 id="tryon-title" data-i18n="shop.tryOn">Try on</h2>
+        <div class="tryon__stage" id="tryon-stage" tabindex="0" role="img" aria-label="Try on" data-i18n-label="shop.tryOn" aria-describedby="tryon-hint"></div>
         <p class="tryon__hint" id="tryon-hint" data-i18n="tryon.rotate"></p>
         <p class="sr-only" id="tryon-status" role="status"></p>
         <div class="actions">
           <button type="button" class="btn" id="btn-tryon-close" data-i18n="close">Close</button>
-          <button type="button" class="btn btn--primary" id="btn-tryon-buy"></button>
+          <button type="button" class="btn btn--primary" id="btn-tryon-buy" data-i18n="shop.wear">Wear</button>
         </div>
       </dialog>
       <dialog id="dlg-install" class="install" aria-labelledby="install-title">
@@ -277,7 +278,7 @@
         <p id="saveme-text"></p>
         <div class="saveme__timer" aria-hidden="true"><i></i></div>
         <div class="stack">
-          <button type="button" class="btn btn--primary" id="btn-saveme-yes" autofocus></button>
+          <button type="button" class="btn btn--primary" id="btn-saveme-yes" autofocus data-i18n="saveme.title">Keep going?</button>
           <button type="button" class="btn" id="btn-saveme-no" data-i18n="saveme.no">No thanks</button>
         </div>
       </dialog>
@@ -286,7 +287,7 @@
         <p class="gift__left" id="gift-left"></p>
         <div class="gift__stage" id="gift-stage" aria-hidden="true"><div class="gift__box" id="gift-box"><span>?</span></div></div>
         <p class="gift__reward" id="gift-reward" role="status"></p>
-        <button type="button" class="btn btn--primary" id="btn-gift" autofocus></button>
+        <button type="button" class="btn btn--primary" id="btn-gift" autofocus data-i18n="gift.open">Open</button>
       </dialog>
       <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">
         <form method="dialog" id="settings-form">
@@ -360,6 +361,8 @@
           <li><a href="https://sketchfab.com/3d-models/70f36c58345440fe8e7b6168854881e7" target="_blank" rel="noopener">Asian House Pack - Low Poly</a> — PolyDavid — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/335c9fd251a84b9b87a091b7ed7571a7" target="_blank" rel="noopener">Ski Goggles</a> — Sylvain Delandre (lemanitek) — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5" target="_blank" rel="noopener">Low-Poly Freeride Skis</a> — Romainhj — CC-BY 4.0</li>
+          <li><a href="https://sketchfab.com/3d-models/skis-87ec548477a948fe94d11f6f2eb4319d" target="_blank" rel="noopener">Skis</a> — sara3dbear — CC-BY 4.0</li>
+          <li><a href="https://sketchfab.com/3d-models/intermediate-advanced-snowboard-267e04a025434d7d8587ec2ee60ad62e" target="_blank" rel="noopener">Intermediate Advanced Snowboard</a> — Final Render Animation Studio — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f" target="_blank" rel="noopener">Oni</a> — Mardukblake — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/samurai-oni-6620782947774ce6b856416ef6d78739" target="_blank" rel="noopener">Samurai Oni</a> — minhdaow — CC-BY 4.0</li>
           <li><a href="https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3" target="_blank" rel="noopener">Mount Fuji</a> — bimadwiananto — CC-BY 4.0</li>

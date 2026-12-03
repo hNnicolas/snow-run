@@ -34,7 +34,7 @@ import {
   iceMaterial,
 } from "../world/props";
 import { courseProgress, inFork, OFF_PISTE_LANE, type CourseDef, type ObstacleKind } from "./courses";
-import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
+import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, TRICK_GRAVITY, type Kicker } from "./Player";
 import { Rig } from "./Rig";
 import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
 import { curveTree } from "../world/CurvedWorld";
@@ -1023,14 +1023,12 @@ export class Spawner {
     this.kickers.push(kicker);
     const v = this.expectedSpeed(s);
     const sL = s + L;
-    const lipY = this.track.height(sL, d) + H;
-    const vy0 = ((this.track.height(sL, d) - this.track.height(sL - 0.5, d)) / 0.5) * v + kickerLaunchV(kicker, v);
     const T = kickerFlightTime(kicker, v);
     for (let i = 1; i <= 6; i++) {
       const t = (i / 7) * T;
-      const y = lipY + vy0 * t - 0.5 * GRAVITY * t * t;
       const sp = sL + v * t;
-      const alt = Math.min(4, Math.max(0, y - this.track.height(sp, d))) + 0.9;
+      // Same slope-relative arc as the rider.
+      const alt = Math.max(0, H + kickerLaunchV(kicker, v) * t - 0.5 * GRAVITY * TRICK_GRAVITY * t * t) + 0.9;
       this.pickups.push({ kind: i === 3 ? "present" : "flake", s: sp, d, alt, chunk, taken: false, phase: i });
     }
   }
