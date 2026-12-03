@@ -7,8 +7,7 @@ import {
   NormalBlending,
   Points,
   ShaderMaterial,
-  Vector3,
-} from 'three';
+  Vector3, type Texture } from 'three';
 import { CURVE_APPLY, CURVE_DECL, curveUniforms } from '../world/CurvedWorld';
 
 export class Particles {
@@ -25,7 +24,7 @@ export class Particles {
   private gravity: number;
   private growth: number;
 
-  constructor(private max: number, opts: { additive?: boolean; drag?: number; gravity?: number; growth?: number; pixelRatio?: number } = {}) {
+  constructor(private max: number, opts: { additive?: boolean; drag?: number; gravity?: number; growth?: number; pixelRatio?: number; map?: Texture | null } = {}) {
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
     this.life = new Float32Array(max);
@@ -45,7 +44,7 @@ export class Particles {
       transparent: true,
       depthWrite: false,
       blending: opts.additive ? AdditiveBlending : NormalBlending,
-      uniforms: { uPixelRatio: { value: opts.pixelRatio ?? 1 }, ...curveUniforms },
+      uniforms: { uPixelRatio: { value: opts.pixelRatio ?? 1 }, uMap: { value: opts.map ?? null }, ...curveUniforms },
       vertexShader: /* glsl */ `
         attribute float aSize; attribute vec3 aColor; attribute float aAlpha;
         uniform float uPixelRatio;
@@ -59,10 +58,11 @@ export class Particles {
           gl_PointSize = aSize * uPixelRatio * 600.0 / max(-mv.z, 0.3);
         }`,
       fragmentShader: /* glsl */ `
+        uniform sampler2D uMap;
         varying vec3 vColor; varying float vAlpha;
         void main() {
-          float d = length(gl_PointCoord - 0.5);
-          float a = smoothstep(0.5, 0.0, d) * vAlpha;
+          // Sprite de particule importé (Kenney) : sa forme dans l'alpha.
+          float a = texture2D(uMap, gl_PointCoord).a * vAlpha;
           if (a < 0.01) discard;
           gl_FragColor = vec4(vColor, a);
         }`,

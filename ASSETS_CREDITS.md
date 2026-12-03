@@ -59,6 +59,11 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Road Safety Pole – Low Poly Traffic Delineator | KenVeel | https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454 | CC-BY 4.0 | Hazard markers before low obstacles at high speed |
 | Star Coin | Quaternius | https://poly.pizza/m/n5nJIQAozN | CC0 | Star pickup |
 | Gem Blue | Quaternius | https://poly.pizza/m/QgQ4rESqNc | CC0 | Gem icon (shop, rewards) |
+| Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night | Poly Haven | https://polyhaven.com/hdris/skies | CC0 | Sky photos (day, sunset, night) |
+| Particle Pack, Smoke Particles | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Falling snow, ski spray, sparkles, lamp halos |
+| Snow 007 A | ambientCG | https://ambientcg.com/view?id=Snow007A | CC0 | Avalanche powder |
+| Luckiest Guy | Astigmatic | https://fonts.google.com/specimen/Luckiest+Guy | Apache 2.0 | Painted texts, logo and countdown |
+| Modular caves | 3dAssetsForGames | https://sketchfab.com/3d-models/modular-caves-66d33b65d4fc471db78a7e4da2232623 | CC-BY 4.0 | Tunnel rock vault (one mine section) |
 | Ice Block | bilgehan.korkmaz | https://sketchfab.com/3d-models/ice-block-66efdeab7d214907b32bbcb47d9b55ad | CC-BY 4.0 | Ice block obstacles (with the ambientCG ice texture) |
 | Ski-Fi Fence | okystik | https://sketchfab.com/3d-models/ski-fi-fence-a07b5c0d2cd44e30a66c141d43dfedaa | CC-BY 4.0 | Orange safety barriers on bends |
 | Wood Cottage - Lowpoly | rkmorello | https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4 | CC-BY 4.0 | Chalets (windows lit at night) |

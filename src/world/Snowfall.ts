@@ -1,3 +1,4 @@
+import { assets } from '../core/Assets';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial, Vector3 } from 'three';
 
 const BOX = 46;
@@ -28,6 +29,7 @@ export class Snowfall {
         uSize: { value: 1 },
         uColor: { value: new Color(0xffffff) },
         uOpacity: { value: 0.9 },
+        uMap: { value: assets.textures.fx.snow ?? null },
         uPixelRatio: { value: 1 },
       },
       vertexShader: /* glsl */ `
@@ -51,11 +53,11 @@ export class Snowfall {
           gl_PointSize = uSize * (0.06 + aSeed * 0.07) * uPixelRatio * 420.0 / max(dist, 0.5);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor; uniform float uOpacity;
+        uniform vec3 uColor; uniform float uOpacity; uniform sampler2D uMap;
         varying float vFade;
         void main() {
-          vec2 c = gl_PointCoord - 0.5;
-          float a = smoothstep(0.5, 0.15, length(c));
+          // Flocon : disque doux du Particle Pack de Kenney.
+          float a = texture2D(uMap, gl_PointCoord).a;
           gl_FragColor = vec4(uColor, a * uOpacity * vFade);
           if (gl_FragColor.a < 0.01) discard;
         }`,

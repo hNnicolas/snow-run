@@ -123,8 +123,8 @@ export class Game {
       else if (document.querySelector('dialog[open]')) this.ui.closeAllDialogs();
       else if (this.state === 'rider' || this.state === 'course') this.goto('menu');
     };
-    this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio });
-    this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio });
+    this.spray = new Particles(engine.quality.spray, { drag: 2.6, gravity: -6, growth: 1.8, pixelRatio: engine.quality.pixelRatio, map: assets.textures.fx.puff });
+    this.sparks = new Particles(420, { additive: true, drag: 1.2, gravity: -5, growth: -0.4, pixelRatio: engine.quality.pixelRatio, map: assets.textures.fx.spark });
     engine.scene.add(this.spray.points, this.sparks.points);
     this.fw = new Fireworks(assets.textures.fireworks!, 900, engine.quality.pixelRatio);
     engine.scene.add(this.fw.points);

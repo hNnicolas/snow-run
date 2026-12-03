@@ -1,30 +1,19 @@
+import { DISPLAY_FONT } from '../core/Assets';
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
   CanvasTexture,
-  Color,
-  CylinderGeometry,
   DoubleSide,
-  Euler,
-  Matrix4,
   MeshStandardMaterial,
-  Quaternion,
   SphereGeometry,
   SRGBColorSpace,
-  Vector3,
   type Material,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ProtoPart } from '../core/Assets';
-import { createGlowMaterial, snowCover } from './materials';
+import { createGlowMaterial } from './materials';
 
-export const propMaterial = snowCover(new MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 }), 0.6);
-export const propMaterialNoSnow = new MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.05 });
 export const windowMaterial = createGlowMaterial(0xffb45a, 1.4);
 export const bulbMaterials = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xffffff].map((c) => createGlowMaterial(c, 2.2));
 export const lampMaterial = createGlowMaterial(0xffc46b, 2.4);
-/** Pièces éclairées derrière les vitres : non éclairées par la scène, toujours chaudes. */
 export const onsenMaterial = new MeshStandardMaterial({ color: 0x7fd3cf, roughness: 0.1, metalness: 0.1, emissive: 0x1f6f73, emissiveIntensity: 0.35 });
 export const iceMaterial = new MeshStandardMaterial({
   color: 0x9fdcff,
@@ -39,40 +28,6 @@ iceMaterial.userData.baseIntensity = 0.35;
 export const goldMaterial = new MeshStandardMaterial({ color: 0xffc43a, metalness: 0.85, roughness: 0.25, emissive: 0xb8770a, emissiveIntensity: 0.6 });
 goldMaterial.userData.baseIntensity = 0.6;
 export const glowMaterials = [windowMaterial, lampMaterial, iceMaterial, goldMaterial, ...bulbMaterials];
-
-const tmpM = new Matrix4();
-const tmpQ = new Quaternion();
-const tmpS = new Vector3();
-const tmpP = new Vector3();
-const tmpE = new Euler();
-
-function part(
-  g: BufferGeometry,
-  color: number | Color,
-  p: [number, number, number] = [0, 0, 0],
-  r: [number, number, number] = [0, 0, 0],
-  s: [number, number, number] = [1, 1, 1],
-) {
-  const geo = g.index ? g.toNonIndexed() : g;
-  geo.deleteAttribute('uv');
-  const c = color instanceof Color ? color : new Color(color);
-  const n = geo.getAttribute('position').count;
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
-  geo.setAttribute('color', new BufferAttribute(col, 3));
-  tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2]));
-  tmpM.compose(tmpP.set(...p), tmpQ, tmpS.set(...s));
-  geo.applyMatrix4(tmpM);
-  return geo;
-}
-
-function merge(parts: BufferGeometry[]) {
-  const g = mergeGeometries(parts, false)!;
-  g.computeBoundingSphere();
-  return g;
-}
-
-const SNOW = 0xf6f9ff;
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');
@@ -102,7 +57,7 @@ export function buildArch(label: string, width: number, accent: string, framePar
       ctx.fillRect(x, 144, 64, 16);
     }
     ctx.fillStyle = '#fff';
-    ctx.font = '800 92px system-ui, sans-serif';
+    ctx.font = `92px ${DISPLAY_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, 512, 84);
@@ -118,33 +73,6 @@ export function buildArch(label: string, width: number, accent: string, framePar
   ] satisfies ProtoPart[];
 }
 
-export function buildTunnelSegment(width: number, length: number, seed: number) {
-  const g = new CylinderGeometry(width / 2 + 1.6, width / 2 + 1.6, length, 18, 6, true, -Math.PI / 2, Math.PI);
-  // Demi-cylindre retourné vers le haut : voûte au-dessus de la piste.
-  g.rotateX(-Math.PI / 2);
-  const pos = g.getAttribute('position');
-  const v = new Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const n = Math.sin(v.x * 0.9 + seed) * Math.cos(v.z * 0.7 + seed * 2) * 0.6 + Math.sin(v.y * 1.7 + v.z) * 0.3;
-    const r = Math.hypot(v.x, v.y);
-    const k = (r + n) / r;
-    pos.setXYZ(i, v.x * k, Math.max(-0.4, v.y * k * 1.12), v.z);
-  }
-  g.computeVertexNormals();
-  const rock = part(g, 0x6c7a8f);
-  const outer = new CylinderGeometry(width / 2 + 3.2, width / 2 + 3.6, length + 0.4, 14, 1, true, -Math.PI / 2, Math.PI);
-  outer.rotateX(-Math.PI / 2);
-  const snow = part(outer, SNOW, [0, 0.2, 0], [0, 0, 0], [1, 1.1, 1]);
-  const body = merge([rock, snow]);
-  const lights: BufferGeometry[] = [];
-  for (let z = -length / 2 + 2; z < length / 2; z += 4) {
-    lights.push(part(new BoxGeometry(0.5, 0.12, 1.4), 0xffffff, [0, (width / 2 + 1.1) * 1.08, z]));
-  }
-  return { body, lights: merge(lights) };
-}
-
-export const doubleSideProp = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: DoubleSide });
 
 /** Ampoule de guirlande. */
 export const bulbGeometry = new SphereGeometry(0.09, 6, 4);

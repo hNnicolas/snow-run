@@ -1124,3 +1124,11 @@ dialog.tryon { width: min(94vw, 420px); }
   .tut__keys { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) { .tut, .tut__hand { animation: none !important; } }
+
+/* Police d'affichage : Luckiest Guy (Apache 2.0), comme les textes peints en jeu */
+@font-face {
+  font-family: 'Luckiest Guy';
+  src: url('/assets/fonts/LuckiestGuy-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+.logo, .countdown, .toast--big { font-family: 'Luckiest Guy', var(--font); font-weight: 400; letter-spacing: 0.02em; }

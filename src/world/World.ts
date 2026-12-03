@@ -23,6 +23,7 @@ import { createGroundMaterial, sharedUniforms } from './materials';
 import { MonkeyTroop } from './Monkeys';
 import { Mountains } from './Mountains';
 import { glowMaterials } from './props';
+import { setHaloOpacity } from './Scenery';
 import { Scenery } from './Scenery';
 import { Sky } from './Sky';
 import { Snowfall } from './Snowfall';
@@ -173,6 +174,7 @@ export class World {
     this.fog.color.copy(a.fog);
     sharedUniforms.uSnowColor.value.copy(a.snowTint).multiplyScalar(0.96);
     sharedUniforms.uSparkle.value = this.softLights ? 0.3 : id === 'night' ? 0.6 : 1;
+    setHaloOpacity(Math.min(1, 0.12 + a.glow * 0.6) * (this.softLights ? 0.6 : 1));
     for (const m of glowMaterials) {
       const base = (m.userData.baseIntensity as number) ?? 1;
       m.emissiveIntensity = base * (m === glowMaterials[2] || m === glowMaterials[3] ? 1 : a.glow) * (this.softLights ? 0.6 : 1);

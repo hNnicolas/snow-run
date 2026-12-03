@@ -1,10 +1,15 @@
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3, type Texture } from 'three';
+import { assets } from '../core/Assets';
 import type { Ambiance } from './ambiances';
+
+/** Azimut du soleil dans chaque photo (u de la projection équirectangulaire). */
+const PHOTO_SUN: Record<string, number> = { day: 0.5, sunset: 0.669, night: 0.5 };
 
 export class Sky {
   readonly mesh: Mesh;
   private mat: ShaderMaterial;
   private base = { stars: 0, aurora: 0, clouds: 0 };
+  private wanted = '';
 
   constructor() {
     this.mat = new ShaderMaterial({
@@ -25,6 +30,9 @@ export class Sky {
         uSoft: { value: 0 },
         uOvercast: { value: 0 },
         uClear: { value: 0 },
+        uPhoto: { value: null as Texture | null },
+        uPhotoMix: { value: 0 },
+        uPhotoRot: { value: 0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
@@ -35,7 +43,8 @@ export class Sky {
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 uTop, uHorizon, uBottom, uSunDir, uSunColor;
-        uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft, uOvercast, uClear;
+        uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft, uOvercast, uClear, uPhotoMix, uPhotoRot;
+        uniform sampler2D uPhoto;
         varying vec3 vDir;
         float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -49,11 +58,20 @@ export class Sky {
           vec3 col = h > 0.0
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
             : mix(uHorizon, uBottom, smoothstep(0.0, -0.035, h));
+          // Ciel photographié : hémisphère haut, tourné pour que son soleil suive la lumière de la scène ;
+          // son bas (villes, collines) se fond dans la brume de l'horizon.
+          float photo = 0.0;
+          if (uPhotoMix > 0.0 && h > 0.0) {
+            vec2 uv = vec2(fract(atan(d.z, d.x) / 6.2831853 + 0.5 + uPhotoRot), asin(clamp(h, 0.0, 1.0)) / 1.5707963);
+            photo = uPhotoMix * smoothstep(0.03, 0.13, h);
+            col = mix(col, texture2D(uPhoto, uv).rgb, photo);
+          }
           // Voile neigeux : le ciel se rapproche de l'horizon et s'éteint un peu.
           col = mix(col, uHorizon * 0.92, uOvercast * 0.55);
           col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));
           float sd = max(dot(d, uSunDir), 0.0);
-          float veil = 1.0 - uOvercast * 0.75;
+          // Soleil, nuages et étoiles dessinés seulement là où la photo ne les fournit pas.
+          float veil = (1.0 - uOvercast * 0.75) * (1.0 - photo);
           col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5) * veil;
           if (uSunDisc > 0.5) {
             col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 6.0 * veil;
@@ -61,8 +79,8 @@ export class Sky {
             float moon = smoothstep(0.99935, 0.99955, sd);
             vec2 mp = (d.xz - uSunDir.xz) * 900.0;
             float crater = 0.82 + 0.18 * vnoise(mp * 0.6);
-            col = mix(col, vec3(0.93, 0.95, 1.0) * crater * 1.6, moon);
-            col += vec3(0.5, 0.6, 0.9) * pow(sd, 180.0) * 0.6;
+            col = mix(col, vec3(0.93, 0.95, 1.0) * crater * 1.6, moon * (1.0 - photo));
+            col += vec3(0.5, 0.6, 0.9) * pow(sd, 180.0) * 0.6 * (1.0 - photo);
           }
           if (uClouds > 0.0 && h > 0.0) {
             vec2 cp = d.xz / (h + 0.18) * 1.6 + vec2(uTime * 0.004, 0.0);
@@ -72,7 +90,7 @@ export class Sky {
             // Nuages de neige : gris et plus épais.
             cloudCol = mix(cloudCol, vec3(dot(cloudCol, vec3(0.299, 0.587, 0.114))) * 0.72, uOvercast * 0.7);
             cl = mix(cl, smoothstep(0.35, 0.7, n) * smoothstep(0.0, 0.12, h), uOvercast * 0.6);
-            col = mix(col, cloudCol, cl * uClouds * 0.7);
+            col = mix(col, cloudCol, cl * uClouds * 0.7 * (1.0 - photo));
           }
           if (uStars > 0.0 && h > 0.0) {
             vec3 p = d * 260.0;
@@ -82,7 +100,7 @@ export class Sky {
               vec3 f = fract(p) - 0.5;
               float tw = mix(1.0, 0.55 + 0.45 * sin(uTime * (1.0 + r * 3.0) + r * 60.0), 1.0 - uSoft);
               float star = smoothstep(0.12, 0.0, length(f)) * tw * smoothstep(0.02, 0.25, h);
-              col += vec3(0.85, 0.9, 1.0) * star * uStars * (0.6 + (r - 0.985) * 40.0);
+              col += vec3(0.85, 0.9, 1.0) * star * uStars * (0.6 + (r - 0.985) * 40.0) * (1.0 - photo);
             }
           }
           if (uAurora > 0.0 && h > 0.05) {
@@ -115,6 +133,15 @@ export class Sky {
     u.uSunDisc.value = a.sunDisc;
     this.base = { stars: a.stars, aurora: soft ? a.aurora * 0.5 : a.aurora, clouds: a.clouds };
     u.uSoft.value = soft ? 1 : 0;
+    const sunU = Math.atan2(a.sunDir.z, a.sunDir.x) / (Math.PI * 2) + 0.5;
+    u.uPhotoRot.value = (PHOTO_SUN[a.id] ?? 0.5) - sunU;
+    const id = a.id;
+    this.wanted = id;
+    void assets.sky(id).then((tex) => {
+      if (this.wanted !== id) return;
+      u.uPhoto.value = tex;
+      u.uPhotoMix.value = 1;
+    });
     this.setWeather(0);
   }
 

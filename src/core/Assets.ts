@@ -41,6 +41,17 @@ export interface CharacterAsset {
   clips: AnimationClip[];
 }
 
+/** Police des textes peints (lettres, arches, « ? », « ×2 ») : Luckiest Guy, licence Apache 2.0. */
+export const DISPLAY_FONT = '"Luckiest Guy", system-ui, sans-serif';
+async function loadFont() {
+  try {
+    const face = new FontFace('Luckiest Guy', `url(${BASE}fonts/LuckiestGuy-Regular.ttf)`);
+    (document.fonts as unknown as Set<FontFace>).add(await face.load());
+  } catch {
+    // Police de secours du système si le fichier manque.
+  }
+}
+
 const MODELS = {
   holiday: [
     'tree-snow-a', 'tree-snow-b', 'tree-snow-c', 'tree-decorated-snow', 'tree-decorated',
@@ -55,7 +66,7 @@ const MODELS = {
     'rock_tallE', 'rock_tallH', 'rock_tallJ', 'log_large', 'log',
     'stump_old', 'fence_simple',
   ],
-  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine', 'lift-pylon', 'tunnel-mountain', 'ski-pole', 'chevron', 'race-banner', 'mountain-peak', 'gem'],
+  resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine', 'lift-pylon', 'tunnel-mountain', 'ski-pole', 'chevron', 'race-banner', 'mountain-peak', 'gem', 'tunnel-rock'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring',
@@ -107,7 +118,9 @@ class AssetStore {
     fireworks: Texture | null;
     ice: { color: Texture; normal: Texture } | null;
     env: Partial<Record<'day' | 'sunset' | 'night', Texture>>;
-  } = { snowNormal: null, snowColor: null, fireworks: null, ice: null, env: {} };
+    fx: Partial<Record<'snow' | 'spark' | 'puff' | 'halo', Texture>>;
+    powder: { color: Texture; normal: Texture } | null;
+  } = { snowNormal: null, snowColor: null, fireworks: null, ice: null, env: {}, fx: {}, powder: null };
   private loader: GLTFLoader;
   private manager = new LoadingManager();
   private loadedAll: Promise<void> | null = null;
@@ -236,6 +249,18 @@ class AssetStore {
     this.textures.fireworks = fw;
     const load = (path: string) => new TextureLoader().loadAsync(`${BASE}textures/${path}`);
     // Neige (Poly Haven Snow 02), glace (ambientCG Ice002), panoramas d'éclairage (Poly Haven).
+    // Particules (Kenney Particle Pack, Smoke Particles, Light Masks), poudreuse (ambientCG Snow007A), police des textes.
+    const fxNames = ['snow', 'spark', 'puff', 'halo'] as const;
+    const [fx, powderColor, powderNormal] = await Promise.all([
+      Promise.all(fxNames.map((n) => load(`fx/${n}.png`))),
+      load('powder/powder_color.jpg'),
+      load('powder/powder_normal.jpg'),
+      loadFont(),
+    ]);
+    fxNames.forEach((n, i) => (this.textures.fx[n] = fx[i]));
+    for (const t of [powderColor, powderNormal]) t.wrapS = t.wrapT = RepeatWrapping;
+    powderColor.colorSpace = SRGBColorSpace;
+    this.textures.powder = { color: powderColor, normal: powderNormal };
     const [snow, iceColor, iceNormal, day, sunset, night] = await Promise.all([
       load('snow/snow_diff_512.jpg'),
       load('ice/ice_color.jpg'),
@@ -256,6 +281,23 @@ class AssetStore {
       t.colorSpace = SRGBColorSpace;
       this.textures.env[k] = t;
     }
+  }
+
+  private skyJobs = new Map<string, Promise<Texture>>();
+
+  /** Ciel photo de l'ambiance (Poly Haven), hémisphère haut seulement, chargé à la demande. */
+  sky(id: 'day' | 'sunset' | 'night') {
+    let job = this.skyJobs.get(id);
+    if (!job) {
+      job = new TextureLoader().loadAsync(`${BASE}textures/sky/${id}.jpg`).then((t) => {
+        t.colorSpace = SRGBColorSpace;
+        t.wrapS = RepeatWrapping;
+        t.anisotropy = 4;
+        return t;
+      });
+      this.skyJobs.set(id, job);
+    }
+    return job;
   }
 
   private async loadCharacter(name: string, dir = 'characters', key = name) {

@@ -1,4 +1,4 @@
-import { Color, Matrix4, MeshStandardMaterial, Vector2, type Material, Quaternion, Vector3, Euler, Group, SphereGeometry } from 'three';
+import { AdditiveBlending, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PISTE_COLOR, type CourseDef } from '../game/courses';
@@ -48,6 +48,18 @@ const bore = {
   uBoreSize: { value: new Vector2() },
 };
 
+/** Voûte de galerie : section de mine importée (3dAssetsForGames), à la largeur de la piste, visible de l'intérieur. */
+const TUNNEL_HEIGHT = 11;
+const TUNNEL_STEP = 8;
+function tunnelRock(pisteHalf: number) {
+  const size = assets.proto('tunnel-rock').size;
+  return assets.fitted('tunnel-rock', (pisteHalf * 2 + 4) / size.x, TUNNEL_HEIGHT / size.y, TUNNEL_STEP / size.z).map((p) => {
+    const mat = (p.material as MeshStandardMaterial).clone();
+    mat.side = DoubleSide;
+    return { geometry: p.geometry, material: mat as Material };
+  });
+}
+
 /** Montagne au-dessus d'un tunnel : neige sur les replats, roche évidée dans l'enveloppe du tube (demi-ellipse). */
 function tunnelMountain(boreWidth: number) {
   bore.uBoreSize.value.set(boreWidth, boreWidth * 1.15);
@@ -85,6 +97,42 @@ function tunnelMountain(boreWidth: number) {
     mat.customProgramCacheKey = () => 'tunnel-mountain';
     return { geometry: p.geometry, material: mat as Material };
   });
+}
+
+/** Halo de lampe : masque de lumière Kenney sur un carré toujours tourné vers la caméra ; discret le jour. */
+export const lampHalo = { opacity: 1 };
+const haloMaterials = new Set<MeshBasicMaterial>();
+export function setHaloOpacity(v: number) {
+  lampHalo.opacity = v;
+  for (const m of haloMaterials) m.opacity = v;
+}
+function haloMaterial(daylight = true) {
+  const mat = new MeshBasicMaterial({
+    opacity: daylight ? lampHalo.opacity : 1,
+    map: assets.textures.fx.halo ?? null,
+    color: new Color(0xffc46b).multiplyScalar(1.6),
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    toneMapped: false,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(0.0);\nvec2 haloOffset = position.xy;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        float haloScale = 1.0;
+        #ifdef USE_INSTANCING
+          haloScale = length(instanceMatrix[0].xyz);
+        #endif
+        mvPosition.xy += haloOffset * haloScale;
+        gl_Position = projectionMatrix * mvPosition;`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'lamp-halo';
+  if (daylight) haloMaterials.add(mat);
+  return mat;
 }
 
 /** Fanion de piste importé (marishka1611), mât à l'origine, tissu teinté à la couleur de difficulté. */
@@ -133,8 +181,6 @@ import type { MonkeySlot } from './Monkeys';
 import {
   buildArch,
   onsenMaterial,
-  buildTunnelSegment,
-  doubleSideProp,
   bulbGeometry,
   bulbMaterials,
   lampMaterial,
@@ -279,7 +325,7 @@ export class Scenery {
       material: (p.material as MeshStandardMaterial).color.b > 0.7 ? windowMaterial : p.material,
     })), true);
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
-    this.scatter.registerGeometry('lampGlow', new SphereGeometry(0.16, 8, 6), lampMaterial);
+    this.scatter.registerGeometry('lampGlow', new PlaneGeometry(1.7, 1.7), haloMaterial());
     const poleColor = PISTE_COLOR[def.difficulty];
     this.scatter.register('pole', pisteFlag(poleColor), true);
     this.scatter.register('net', safetyNet(12, 7), true);
@@ -313,11 +359,10 @@ export class Scenery {
     const deck = assets.fitted('bridge-rope', kl, 0.75, kl * 0.8, true);
     for (const p of deck) p.geometry.translate(0, 6.6, 0);
     this.scatter.register('bridge-deck', deck, true);
-    const tunnel = buildTunnelSegment(def.pisteHalf * 2 + 2, 10.4, def.seed);
     // Galerie qui traverse une montagne importée (adventurer) : la roche est évidée dans le shader autour du tube.
     this.scatter.register('tunnel-mountain', tunnelMountain(def.pisteHalf + 4.3), true);
-    this.scatter.registerGeometry('tunnel', tunnel.body, doubleSideProp, true);
-    this.scatter.registerGeometry('tunnel-light', tunnel.lights, lampMaterial);
+    this.scatter.register('tunnel', tunnelRock(def.pisteHalf), true);
+    this.scatter.registerGeometry('tunnelGlow', new PlaneGeometry(1.7, 1.7), haloMaterial(false));
     this.planLandmarks();
   }
 
@@ -420,12 +465,13 @@ export class Scenery {
         zones.push({ s: l.s0, d: ph + 6, r: 6 }, { s: l.s0, d: -ph - 6, r: 6 });
       } else {
         // Tronçons inclinés selon la pente et qui se chevauchent : voûte continue, sans marche ni jour.
-        for (let s = l.s0; s < l.s1; s += 10.4) {
-          const c = s + 5.2;
+        for (let s = l.s0; s < l.s1; s += TUNNEL_STEP) {
+          const c = s + TUNNEL_STEP / 2;
           const slope = Math.atan((this.track.base(c + 1) - this.track.base(c - 1)) / 2);
-          const stretch = new Vector3(1, 1, 1.14);
+          const stretch = new Vector3(1, 1, 1.7);
           this.put(chunk, 'tunnel', c, 0, this.yawAlong(c), stretch, 0.4, slope);
-          this.put(chunk, 'tunnel-light', c, 0, this.yawAlong(c), stretch, 0.4, slope);
+          // Éclairage de galerie : halos au plafond, un tous les 10 m.
+          this.put(chunk, 'tunnelGlow', c, 0, 0, 1.6, -TUNNEL_HEIGHT * 0.86);
         }
         const mid = (l.s0 + l.s1) / 2;
         // Montagne inclinée selon la pente de la piste, pied 3 m sous la neige au milieu du tunnel.

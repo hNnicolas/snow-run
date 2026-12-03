@@ -1,5 +1,5 @@
 import { CanvasTexture, CircleGeometry, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, type Vector3 } from 'three';
-import { assets } from '../core/Assets';
+import { assets, DISPLAY_FONT } from '../core/Assets';
 import { curveTree } from '../world/CurvedWorld';
 
 const DIAMETER = 2.3;
@@ -15,7 +15,7 @@ function letterTexture(ch: string) {
   g.fillStyle = '#c8202f';
   g.fillRect(0, 0, 256, 256);
   g.fillStyle = '#ffffff';
-  g.font = '900 176px system-ui, sans-serif';
+  g.font = `176px ${DISPLAY_FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(ch, 128, 140);

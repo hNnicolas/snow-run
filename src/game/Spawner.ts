@@ -19,9 +19,10 @@ import {
   SRGBColorSpace,
   Vector3,
   type Material,
+  type Texture,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { assets, type ProtoName } from "../core/Assets";
+import { assets, type ProtoName, DISPLAY_FONT } from "../core/Assets";
 import { lerp, rng, type Rng } from "../util/math";
 import { CHUNK_LENGTH } from "../world/Terrain";
 import { LANE_WIDTH, type Track } from "../world/Track";
@@ -66,7 +67,7 @@ function doubleMaterial() {
   g.fillStyle = "#1f9d55";
   g.fillRect(0, 0, 128, 128);
   g.fillStyle = "#ffffff";
-  g.font = "900 64px system-ui, sans-serif";
+  g.font = `64px ${DISPLAY_FONT}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText("x2", 64, 70);
@@ -84,7 +85,7 @@ function mysteryMaterial() {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
-  g.font = "900 112px system-ui, sans-serif";
+  g.font = `112px ${DISPLAY_FONT}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineWidth = 14;
@@ -583,7 +584,21 @@ export class Spawner {
         return m;
       });
     const powderGeo = buildPowder(this.def.pisteHalf * 2 + 4, POWDER_LEN);
-    const powderMat = new MeshStandardMaterial({ color: 0xe3ecfa, roughness: 0.92, metalness: 0 });
+    // Poudreuse d'avalanche : neige ambientCG Snow007A, répétée environ tous les 3 m.
+    const powderTex = assets.textures.powder;
+    const tile = (t: Texture) => {
+      const c = t.clone();
+      c.repeat.set((this.def.pisteHalf * 2 + 4) / 3, POWDER_LEN / 3);
+      c.needsUpdate = true;
+      return c;
+    };
+    const powderMat = new MeshStandardMaterial({
+      color: 0xf2f6ff,
+      roughness: 0.9,
+      metalness: 0,
+      map: powderTex ? tile(powderTex.color) : null,
+      normalMap: powderTex ? tile(powderTex.normal) : null,
+    });
     for (let i = 0; i < 2; i++) {
       const m = new Mesh(powderGeo, powderMat);
       m.matrixAutoUpdate = false;
