@@ -311,6 +311,8 @@ const en = {
   'sr.start': 'Go!',
   'sr.offPiste': 'Off-piste: ungroomed powder, jump the logs, avalanches are more likely.',
   'sr.onPiste': 'Back on the marked piste.',
+  'sr.forkAhead': 'Fork in {n} m: the off-piste lane is on the right. Pick your side before the split.',
+  'sr.forkLocked': 'Lane locked until the fork merges.',
   'sr.crash': 'Wipeout.',
   'sr.finish': 'Finish!',
   'sr.stumble': 'Hit! One more and you fall.',

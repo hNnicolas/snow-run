@@ -48,6 +48,7 @@ export interface PlayerEvents {
   jump?: () => void;
   land?: (airTime: number, spin: number) => void;
   laneChange?: (dir: number) => void;
+  blocked?: (dir: number) => void;
   launch?: () => void;
 }
 
@@ -141,7 +142,10 @@ export class Player {
     if (this.state !== 'ride') return;
     const next = clamp(this.lane + dir, -1, 1);
     // Fork: committed to the piste or the off-piste lane until they merge.
-    if (inFork(this.track.def, this.s) && (next === OFF_PISTE_LANE) !== (this.lane === OFF_PISTE_LANE)) return;
+    if (inFork(this.track.def, this.s) && (next === OFF_PISTE_LANE) !== (this.lane === OFF_PISTE_LANE)) {
+      this.events.blocked?.(dir);
+      return;
+    }
     if (next !== this.lane) {
       this.lane = next;
       this.events.laneChange?.(dir);

@@ -25,7 +25,7 @@ import { surfaceY } from './Ramps';
 import { profile } from './Profile';
 import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
-import { COURSES, courseProgress, inFork, OFF_PISTE_LANE, type CourseId } from './courses';
+import { COURSES, courseProgress, inFork, nextOffPiste, OFF_PISTE_LANE, type CourseId } from './courses';
 import { FLY_HEIGHT, Player } from './Player';
 import { Rig, type Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
@@ -354,6 +354,10 @@ export class Game {
       },
       land: (air, spin) => this.onLand(air, spin),
       laneChange: (dir) => this.onLaneChange(dir),
+      blocked: (dir) => {
+        audio.blocked();
+        this.ui.forkBlocked(dir);
+      },
     };
     this.engine.scene.add(this.player.rig.root);
     audio.setDiscipline(this.discipline);
@@ -512,7 +516,18 @@ export class Game {
 
   /** Rider on the off-piste lane of a fork: more avalanches; announced to screen readers only. */
   private tickOffPiste() {
-    const off = inFork(COURSES[this.course], this.player.s) && this.player.lane === OFF_PISTE_LANE;
+    const def = COURSES[this.course];
+    const s = this.player.s;
+    // Fork sign: distance to the split, then distance to the merge while lanes are locked.
+    if (def.offPiste) {
+      const fork = inFork(def, s);
+      const o = def.offPiste;
+      const start = fork ? null : nextOffPiste(def, s);
+      const ahead = start !== null && start - s <= 220 ? start - s : null;
+      const left = fork ? o.length - ((s - o.start) % o.every) : null;
+      this.ui.forkSign(ahead, left, this.player.lane === OFF_PISTE_LANE);
+    } else this.ui.forkSign(null, null, false);
+    const off = inFork(def, s) && this.player.lane === OFF_PISTE_LANE;
     if (off === this.offPiste) return;
     this.offPiste = off;
     this.ui.offPiste(off);

@@ -260,6 +260,11 @@ export class AudioEngine {
     this.whoosh(0.2, this.discipline === 'board' ? 900 : 1300, 500, 0.05);
   }
 
+  blocked() {
+    if (!this.ctx) return;
+    this.tone(150, 0.12, 'sine', 0.08, 0, 90);
+  }
+
   avalanche() {
     if (!this.ctx) return;
     const ctx = this.ctx;

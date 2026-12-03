@@ -990,6 +990,38 @@ dialog.advent { width: min(96vw, 620px); }
 @keyframes avalanche-sign { from { transform: scale(0.9); opacity: 0.75; } to { transform: scale(1.12); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .avalanche-sign.is-on { animation: none; } }
 
+.fork-sign {
+  position: absolute;
+  top: calc(96px + var(--safe-top));
+  right: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 10px 6px;
+  border-radius: 16px;
+  background: rgba(14, 22, 44, 0.78);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.fork-sign svg { display: block; overflow: visible; }
+.fork-sign path { fill: none; stroke-linecap: round; stroke-width: 6; }
+.fork-sign__trunk, .fork-sign__piste { stroke: #fff; }
+.fork-sign__off { stroke: #9fd0ff; stroke-dasharray: 2 7; }
+.fork-sign__diamonds path { fill: #16171b; stroke: #fff; stroke-width: 1.5; }
+.fork-sign__lock { display: none; }
+.fork-sign__lock rect { fill: #ffcf4d; stroke: #1b1305; stroke-width: 1.5; }
+.fork-sign__lock path { stroke: #ffcf4d; stroke-width: 2.4; }
+.fork-sign[data-state='piste'] .fork-sign__lock, .fork-sign[data-state='off'] .fork-sign__lock { display: inline; }
+.fork-sign[data-state='piste'] .fork-sign__lock { transform: translate(52px, 22px); }
+.fork-sign[data-state='off'] .fork-sign__lock { transform: translate(20px, 22px); }
+.fork-sign[data-state='piste'] .fork-sign__off, .fork-sign[data-state='off'] .fork-sign__piste { opacity: 0.3; }
+.fork-sign[data-state='ahead'] { border-color: var(--gold); }
+.fork-sign.is-blocked { animation: fork-blocked 0.35s ease-in-out; border-color: #ff6b6b; }
+@keyframes fork-blocked { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .fork-sign.is-blocked { animation: none; } }
+
 .install__steps { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 12px; counter-reset: step; }
 .install__steps li { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.05rem; }
 .install__steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 900; flex: none; }

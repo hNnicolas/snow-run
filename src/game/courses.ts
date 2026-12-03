@@ -175,7 +175,7 @@ export const COURSES: Record<CourseId, CourseDef> = {
     rolls: { a: 4, w: 1 / 70 },
     pisteHalf: 6.5,
     seed: 4807,
-    offPiste: { start: 480, every: 720, length: 260 },
+    offPiste: { start: 520, every: 900, length: 170 },
     gap: [22, 13],
     obstacles: {
       rock: 4,

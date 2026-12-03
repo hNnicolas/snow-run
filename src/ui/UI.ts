@@ -368,7 +368,10 @@ export class UI {
     $('hud').hidden = screen !== 'hud';
     $('topbar').hidden = screen === 'loading' || screen === 'hud' || screen === 'none';
     this.touchpad();
-    if (screen !== 'hud') $('tutorial').hidden = true;
+    if (screen !== 'hud') {
+      $('tutorial').hidden = true;
+      this.forkSign(null, null, false);
+    }
     if (screen === 'home') {
       this.refreshHome();
       this.maybeStreak();
@@ -880,6 +883,34 @@ export class UI {
   }
 
   /** Leaving / rejoining the marked piste: screen readers only, nothing on screen. */
+  private forkState = '';
+  private forkTimer = 0;
+
+  /** Fork pictogram: `ahead` m before the split, then `left` m until the lanes merge again. */
+  forkSign(ahead: number | null, left: number | null, off: boolean) {
+    const el = $('hud-fork');
+    const state = ahead !== null ? 'ahead' : left !== null ? (off ? 'off' : 'piste') : '';
+    const m = Math.max(0, Math.ceil((ahead ?? left ?? 0) / 10) * 10);
+    const key = `${state}:${m}`;
+    if (key === this.forkState) return;
+    if (state === 'ahead' && !this.forkState.startsWith('ahead')) this.announceText(fmt('sr.forkAhead', { n: m }));
+    this.forkState = key;
+    el.hidden = !state;
+    if (!state) return;
+    el.dataset.state = state;
+    $('hud-fork-dist').textContent = `${m} m`;
+  }
+
+  forkBlocked(_dir: number) {
+    const el = $('hud-fork');
+    el.classList.remove('is-blocked');
+    void el.offsetWidth;
+    el.classList.add('is-blocked');
+    clearTimeout(this.forkTimer);
+    this.forkTimer = window.setTimeout(() => el.classList.remove('is-blocked'), 400);
+    this.announce('sr.forkLocked');
+  }
+
   offPiste(on: boolean) {
     this.announceText(t(on ? 'sr.offPiste' : 'sr.onPiste'));
   }
