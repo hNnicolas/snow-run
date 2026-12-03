@@ -149,7 +149,12 @@ export class World {
     }
     this.mountains = new Mountains(def.seed + 11, def.id === 'arctic' || def.id === 'couloir' ? 1.35 : def.id === 'forest' ? 1.1 : def.id === 'japan' ? 0.5 : 1);
     const summit = def.id === 'japan' ? assets.fujiModel() : def.id === 'couloir' ? assets.everestModel() : null;
-    if (summit) this.mountains.setSummit(summit, def.id === 'japan' ? 1900 : 2600, def.id === 'japan' ? 420 : 720, def.id === 'japan' ? 1450 : 1500);
+    if (summit) {
+      const fuji = def.id === 'japan';
+      // Fuji: dark volcanic flanks under a snowcap; Everest: snow almost everywhere.
+      const look = fuji ? { snowLine: 0.75, snowBase: 0, rock: new Color(0x434c66) } : { snowLine: 0.47, snowBase: 0.45, rock: null };
+      this.mountains.setSummit(summit, fuji ? 1900 : 2600, fuji ? 420 : 720, fuji ? 1450 : 1500, look);
+    }
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
     curveTree(this.root);

@@ -123,7 +123,11 @@ export class Mountains {
     return floor;
   }
 
-  setSummit(model: Object3D, span: number, height: number, distance: number) {
+  /**
+   * `snowLine`: height (0..1) where the cap starts, broken into streaks by the texture.
+   * `snowBase`: snow cover below it. `rock`: colour of the bare flanks (null keeps the texture).
+   */
+  setSummit(model: Object3D, span: number, height: number, distance: number, look: { snowLine: number; snowBase: number; rock: Color | null }) {
     const root = model.clone(true);
     root.updateMatrixWorld(true);
     const box = new Box3().setFromObject(root);
@@ -161,11 +165,15 @@ export class Mountains {
         shader.uniforms.uHaze = haze;
         shader.uniforms.uCenter = center;
         shader.uniforms.uRadius = { value: radius };
+        shader.uniforms.uSnowLine = { value: look.snowLine };
+        shader.uniforms.uSnowBase = { value: look.snowBase };
+        shader.uniforms.uRock = { value: look.rock ?? new Color(1, 1, 1) };
+        shader.uniforms.uRockMix = { value: look.rock ? 0.75 : 0 };
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform vec3 uHaze;\nuniform vec2 uCenter;\nuniform float uRadius;\nuniform float uTop;\nuniform float uBottom;\nvarying vec3 vWorld;')
+          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform vec3 uHaze;\nuniform vec2 uCenter;\nuniform float uRadius;\nuniform float uTop;\nuniform float uBottom;\nuniform float uSnowLine;\nuniform float uSnowBase;\nuniform vec3 uRock;\nuniform float uRockMix;\nvarying vec3 vWorld;')
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
@@ -173,9 +181,11 @@ export class Mountains {
             if (r01 > 1.0) discard;
             float h01 = clamp((vWorld.y - uBottom) / (uTop - uBottom), 0.0, 1.0);
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-            float cover = 0.45 + 0.55 * smoothstep(0.32, 0.62, h01);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;
-            float foot = max(1.0 - smoothstep(0.04, 0.3, h01), smoothstep(0.6, 1.0, r01));
+            float line = uSnowLine + (0.5 - lum) * 0.16;
+            float cover = mix(uSnowBase, 1.0, smoothstep(line - 0.12, line + 0.06, h01));
+            vec3 rock = mix(diffuseColor.rgb, uRock * (0.7 + 0.6 * lum), uRockMix);
+            diffuseColor.rgb = mix(rock, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;
+            float foot = max(1.0 - smoothstep(0.04, 0.24, h01), smoothstep(0.6, 1.0, r01));
             diffuseColor.rgb = mix(diffuseColor.rgb, uHaze, foot);`,
           );
       };
