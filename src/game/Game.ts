@@ -25,7 +25,7 @@ import { surfaceY } from './Ramps';
 import { profile } from './Profile';
 import { GOBKIT, riderDef } from './Riders';
 import { CameraRig } from './CameraRig';
-import { COURSES, courseProgress, type CourseId } from './courses';
+import { COURSES, courseProgress, inFork, OFF_PISTE_LANE, type CourseId } from './courses';
 import { FLY_HEIGHT, Player } from './Player';
 import { Rig, type Discipline } from './Rig';
 import type { Obstacle } from './Spawner';
@@ -76,6 +76,7 @@ export class Game {
   private countdownStep = 0;
   private weatherTimer = 0;
   private avalancheTimer = 0;
+  private offPiste = false;
   private avalancheShake = 0;
   private inPowder = false;
   private avalancheCloud: { s: number; side: number; t: number } | null = null;
@@ -440,6 +441,8 @@ export class Game {
     this.letter = null;
     this.letterRetry = 0;
     this.powers = { magnet: 0, double: 0, sleigh: 0, boots: 0, rescue: 0 };
+    this.offPiste = false;
+    this.ui.offPiste(false);
     this.saves = 0;
     this.bankedFlakes = 0;
     this.gemsAtStart = profile.gems;
@@ -484,7 +487,7 @@ export class Game {
     if (this.avalancheTimer > 0) return;
     this.avalancheTimer = this.nextAvalancheDelay();
     const def = COURSES[this.course];
-    const odds = def.avalanche * (settings.get().relaxed ? 0.5 : 1) * (0.7 + this.world.snowIntensity * 0.6);
+    const odds = def.avalanche * (settings.get().relaxed ? 0.5 : 1) * (0.7 + this.world.snowIntensity * 0.6) * (this.offPiste ? 1.6 : 1);
     const inRange = def.endless ? this.player.s > 400 : progress >= 0.12 && progress <= 0.88;
     if (!inRange || Math.random() > odds) return;
     const side = Math.random() < 0.5 ? 1 : -1;
@@ -500,6 +503,14 @@ export class Game {
       this.ui.announce('sr.avalanche', true);
       return;
     }
+  }
+
+  /** Rider on the off-piste lane of a fork: more avalanches; announced to screen readers only. */
+  private tickOffPiste() {
+    const off = inFork(COURSES[this.course], this.player.s) && this.player.lane === OFF_PISTE_LANE;
+    if (off === this.offPiste) return;
+    this.offPiste = off;
+    this.ui.offPiste(off);
   }
 
   /** Avalanche powder: slows (~20%), never crashes; jumping avoids it. */
@@ -683,6 +694,7 @@ export class Game {
         this.checkCollisions();
         this.checkPickups();
         this.tickPowder(dt);
+        this.tickOffPiste();
         this.tickSteam(dt);
         this.ui.hud(this.score, this.flakes, p.s, def.endless ? -1 : progress);
         this.ui.shield(p.shield);

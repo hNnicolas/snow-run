@@ -1131,3 +1131,4 @@ dialog.tryon { width: min(94vw, 420px); }
   font-display: swap;
 }
 .logo, .countdown, .toast--big { font-family: 'Luckiest Guy', var(--font); font-weight: 400; letter-spacing: 0.02em; }
+

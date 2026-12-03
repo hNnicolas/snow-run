@@ -29,6 +29,8 @@ export interface CourseDef {
   grade: number;
   curve: { a1: number; w1: number; a2: number; w2: number };
   rolls: { a: number; w: number };
+  /** Fork sections: marked piste on lanes -1/0, ungroomed off-piste corridor on lane 1. First at `start`, then every `every` m. */
+  offPiste?: { start: number; every: number; length: number };
   pisteHalf: number;
   seed: number;
   gap: [number, number];
@@ -173,6 +175,7 @@ export const COURSES: Record<CourseId, CourseDef> = {
     rolls: { a: 5.4, w: 1 / 55 },
     pisteHalf: 6.5,
     seed: 4807,
+    offPiste: { start: 480, every: 720, length: 260 },
     gap: [22, 13],
     obstacles: {
       rock: 4,
@@ -250,3 +253,30 @@ export function courseProgress(def: CourseDef, s: number) {
 }
 
 export const COURSE_ORDER: CourseId[] = ["village", "forest", "arctic", "couloir", "endless", "japan"];
+
+export const OFF_PISTE_LANE = 1;
+
+/** True inside a fork section: the divider separates the piste from the off-piste lane. */
+export function inFork(def: CourseDef, s: number) {
+  const o = def.offPiste;
+  if (!o || s < o.start || s > def.length - 120) return false;
+  return (s - o.start) % o.every < o.length;
+}
+
+/** Off-piste blend 0..1 at s (eased over 20 m at both ends). */
+export function offPisteAt(def: CourseDef, s: number) {
+  const o = def.offPiste;
+  if (!o || s < o.start - 20 || s > def.length - 120) return 0;
+  const u = (s - o.start) % o.every;
+  const ramp = (x: number) => Math.min(1, Math.max(0, x / 20));
+  return Math.min(ramp(u + 20), ramp(o.length - u));
+}
+
+/** Start of the off-piste section at or after s, or null. */
+export function nextOffPiste(def: CourseDef, s: number) {
+  const o = def.offPiste;
+  if (!o) return null;
+  const k = Math.max(0, Math.ceil((s - o.start) / o.every));
+  const start = o.start + k * o.every;
+  return start > def.length - 120 ? null : start;
+}

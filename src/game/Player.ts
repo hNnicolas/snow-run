@@ -1,3 +1,4 @@
+import { inFork, OFF_PISTE_LANE } from './courses';
 import { Vector3 } from 'three';
 import { surfaceY, type RampFrame } from './Ramps';
 import type { Track } from '../world/Track';
@@ -139,6 +140,8 @@ export class Player {
   move(dir: -1 | 1) {
     if (this.state !== 'ride') return;
     const next = clamp(this.lane + dir, -1, 1);
+    // Fork: committed to the piste or the off-piste lane until they merge.
+    if (inFork(this.track.def, this.s) && (next === OFF_PISTE_LANE) !== (this.lane === OFF_PISTE_LANE)) return;
     if (next !== this.lane) {
       this.lane = next;
       this.events.laneChange?.(dir);

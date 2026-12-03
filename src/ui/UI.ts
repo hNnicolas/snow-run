@@ -865,6 +865,11 @@ export class UI {
     $('sr-live').textContent = text;
   }
 
+  /** Leaving / rejoining the marked piste: screen readers only, nothing on screen. */
+  offPiste(on: boolean) {
+    this.announceText(t(on ? 'sr.offPiste' : 'sr.onPiste'));
+  }
+
   /** Throttled so screen readers aren't flooded. */
   announce(key: Key, force = false) {
     const now = performance.now();

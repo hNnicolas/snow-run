@@ -310,6 +310,8 @@ const en = {
   'sr.avalanche': 'Avalanche ahead! Find the open lane or jump the debris.',
   'sr.powder': 'Deep avalanche snow slows you down. Jump over it.',
   'sr.start': 'Go!',
+  'sr.offPiste': 'Off-piste: ungroomed powder, jump the logs, avalanches are more likely.',
+  'sr.onPiste': 'Back on the marked piste.',
   'sr.crash': 'Wipeout.',
   'sr.finish': 'Finish!',
   'sr.stumble': 'Hit! One more and you fall.',

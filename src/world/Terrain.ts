@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Vector3, type Material } from 'three';
 import type { Track } from './Track';
 import { createNoise2D } from '../util/noise';
+import { offPisteAt } from '../game/courses';
 import { smoothstep } from '../util/math';
 
 export const CHUNK_LENGTH = 80;
@@ -133,6 +134,7 @@ export class Terrain {
     for (let r = 0; r < rows; r++) {
       const s = s0 + r * S_STEP;
       const cx = t.cx(s);
+      const off = offPisteAt(t.def, s);
       for (let c = 0; c < cols; c++, k++) {
         const d = D_SAMPLES[c];
         const x = cx + d;
@@ -149,7 +151,8 @@ export class Terrain {
         track[k * 2] = s;
         track[k * 2 + 1] = d;
         const ad = Math.abs(d);
-        const onPiste = 1 - smoothstep(ph - 0.6, ph + 0.4, ad);
+        // Fork: ungroomed powder on the off-piste side of the divider.
+        const onPiste = (1 - smoothstep(ph - 0.6, ph + 0.4, ad)) * (1 - off * smoothstep(1, 2.2, d));
         piste[k] = onPiste;
         tmp.copy(powder).lerp(groomed, onPiste);
         const n1 = this.colorNoise(s * 0.03, d * 0.03);

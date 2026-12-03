@@ -33,7 +33,7 @@ import {
   goldMaterial,
   iceMaterial,
 } from "../world/props";
-import { courseProgress, type CourseDef, type ObstacleKind } from "./courses";
+import { courseProgress, inFork, OFF_PISTE_LANE, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, type Kicker } from "./Player";
 import { Rig } from "./Rig";
 import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
@@ -658,6 +658,19 @@ export class Spawner {
     return allowed[0][0];
   }
 
+  /** Fork row: piste lanes keep one clear lane; the off-piste lane only gets jumpable obstacles and more flakes. */
+  private forkRow(chunk: number, s: number, p: number) {
+    const r = this.r;
+    const free = r.pick([-1, 0]);
+    this.freeLane = free;
+    if (r.chance(0.55 + p * 0.25)) this.addStatic(chunk, s, free === -1 ? 0 : -1, r.pick(["rock", "tree", "ice"]));
+    this.flakeLine(chunk, s - 4, free, 3);
+    if (r.chance(0.6)) {
+      this.addStatic(chunk, s, OFF_PISTE_LANE, r.pick(["log", "bunker"]));
+      this.flakeArc(chunk, s, OFF_PISTE_LANE);
+    } else this.flakeLine(chunk, s - 6, OFF_PISTE_LANE, 7);
+  }
+
   private nextFree() {
     const options = [-1, 0, 1].filter((l) => Math.abs(l - this.freeLane) <= 1);
     this.freeLane = this.r.pick(options);
@@ -666,6 +679,10 @@ export class Spawner {
 
   private row(chunk: number, s: number, p: number) {
     const r = this.r;
+    if (inFork(this.def, s - 8) || inFork(this.def, s + 8)) {
+      this.forkRow(chunk, s, p);
+      return;
+    }
     if (p > 0.08 && r.chance(this.def.ramps)) {
       const lane = this.nextFree();
       this.addKicker(chunk, s, lane);

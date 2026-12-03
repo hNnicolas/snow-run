@@ -1,9 +1,10 @@
 import { AdditiveBlending, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { assets, type ProtoName } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { PISTE_COLOR, type CourseDef } from '../game/courses';
+import { inFork, offPisteAt, PISTE_COLOR, type CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
 import { CHUNK_LENGTH, groundHeight } from './Terrain';
+import { LANE_WIDTH } from './Track';
 import { snowCover } from './materials';
 
 function safetyNet(length: number, sections: number) {
@@ -35,6 +36,8 @@ function bridgeBulbs(span: number, height: number) {
 }
 
 const TUNNEL_LENGTH = 72;
+/** Divider between piste and off-piste lanes. */
+const FORK_D = LANE_WIDTH * 0.5;
 /** Model units: placed width, stage top, water surface, pool center. */
 const ONSEN_WIDTH = 7.5;
 const ONSEN_STAGE = 0.96;
@@ -462,16 +465,23 @@ export class Scenery {
 
     for (let s = Math.ceil(s0 / 14) * 14; s < s1; s += 14) {
       if (this.inTunnel(s)) continue;
-      for (const side of [-1, 1]) this.put(chunk, 'pole', s, side * (ph + 0.9), side > 0 ? 0 : Math.PI, 1);
+      for (const side of [-1, 1]) if (side < 0 || offPisteAt(def, s) === 0) this.put(chunk, 'pole', s, side * (ph + 0.9), side > 0 ? 0 : Math.PI, 1);
     }
     for (let s = Math.ceil(s0 / 12) * 12; s < s1; s += 12) {
       if (s < 120 || this.inTunnel(s)) continue;
       const curv = this.track.dcx(s + 6) - this.track.dcx(s - 6);
       if (Math.abs(curv) > 0.045) {
         const side = curv > 0 ? -1 : 1;
+        if (side > 0 && offPisteAt(def, s) > 0) continue;
         this.put(chunk, 'net', s + 6, side * (ph + 2.4), this.yawAlong(s + 6), 1);
         zones.push({ s: s + 6, d: side * (ph + 2.4), r: 6 });
       }
+    }
+    // Fork divider between the marked piste and the off-piste lane: rocks and piste markers.
+    for (let s = Math.ceil(s0 / 9) * 9; s < s1; s += 9) {
+      if (!inFork(def, s) || this.inTunnel(s)) continue;
+      if (Math.round(s / 9) % 2) this.put(chunk, 'pole', s, FORK_D, 0, 1);
+      else this.put(chunk, 'rocks-medium', s, FORK_D, r.range(0, 6.28), r.range(0.7, 1), 0.15);
     }
     for (let s = Math.ceil(s0 / 300) * 300 + 40; s < s1; s += 300) {
       const side = (Math.floor(s / 300) % 2) * 2 - 1;
