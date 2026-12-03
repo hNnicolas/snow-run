@@ -57,7 +57,9 @@ export class Sky {
           float h = d.y;
           vec3 col = h > 0.0
             ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.85, h), 0.55))
-            : mix(uHorizon, uBottom, smoothstep(0.0, -0.035, h));
+            : uBottom;
+          // Au ras de l'horizon : exactement la couleur du brouillard, le terrain lointain s'y fond sans bord.
+          col = mix(uBottom, col, smoothstep(0.0, 0.06, h));
           // Ciel photographié : hémisphère haut, tourné pour que son soleil suive la lumière de la scène ;
           // son bas (villes, collines) se fond dans la brume de l'horizon.
           float photo = 0.0;
@@ -67,7 +69,7 @@ export class Sky {
             col = mix(col, texture2D(uPhoto, uv).rgb, photo);
           }
           // Voile neigeux : le ciel se rapproche de l'horizon et s'éteint un peu.
-          col = mix(col, uHorizon * 0.92, uOvercast * 0.55);
+          col = mix(col, uBottom, uOvercast * 0.75);
           col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));
           float sd = max(dot(d, uSunDir), 0.0);
           // Soleil, nuages et étoiles dessinés seulement là où la photo ne les fournit pas.

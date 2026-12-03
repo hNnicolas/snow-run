@@ -126,6 +126,8 @@ function haloMaterial(daylight = true) {
         #ifdef USE_INSTANCING
           haloScale = length(instanceMatrix[0].xyz);
         #endif
+        // Rétréci tout près de la caméra : pas d'éblouissement en frôlant un lampadaire.
+        haloScale *= smoothstep(2.0, 10.0, -mvPosition.z);
         mvPosition.xy += haloOffset * haloScale;
         gl_Position = projectionMatrix * mvPosition;`,
       );

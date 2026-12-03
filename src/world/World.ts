@@ -251,6 +251,7 @@ export class World {
     this.sun.intensity = a.sunIntensity * (1 - overcast * 0.45);
     this.mountains.setVeil(overcast);
     this.sky.setFog(this.fog.color);
+    this.mountains.setFog(this.fog.color);
     this.sky.setWeather(overcast, this.weather?.cover ?? 1, this.weather ? Math.max(0, 1 - snow * 4) * (1 - Math.min(1, this.weather.cover)) : 0);
   }
 

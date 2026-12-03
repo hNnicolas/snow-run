@@ -1,4 +1,4 @@
-import { Box3, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Vector2, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, Vector2, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assets } from '../core/Assets';
 import { rng } from '../util/math';
@@ -67,8 +67,8 @@ export class Mountains {
         )
         .replace(
           '#include <opaque_fragment>',
-          `float foot = 1.0 - smoothstep(0.02, 0.3, clamp(vH / uMaxY, 0.0, 1.0));
-          outgoingLight = mix(outgoingLight, uHaze, clamp(uHazeAmount + foot * 0.8, 0.0, 1.0));
+          `float foot = 1.0 - smoothstep(0.02, 0.45, clamp(vH / uMaxY, 0.0, 1.0));
+          outgoingLight = mix(outgoingLight, uHaze, clamp(uHazeAmount + foot * 0.97, 0.0, 1.0));
           #include <opaque_fragment>`,
         );
     };
@@ -97,6 +97,34 @@ export class Mountains {
       }
     }
     this.group.add(this.peaks);
+    this.group.add(this.valleyFloor());
+  }
+
+  /** Fond de vallée enneigé au pied des sommets : jamais de ciel sous l'horizon, même vu de haut. */
+  private valleyFloor() {
+    const geo = new RingGeometry(520, 2400, 64, 1).rotateX(-Math.PI / 2);
+    const mat = new MeshLambertMaterial({ color: 0xf2f5fb, fog: false });
+    mat.userData.noCurve = true;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uHaze = this.haze;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vDist;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDist = length(position.xz);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uHaze;\nvarying float vDist;')
+        .replace(
+          '#include <opaque_fragment>',
+          `outgoingLight = uHaze;
+          #include <opaque_fragment>`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'valley-floor';
+    const floor = new Mesh(geo, mat);
+    floor.position.y = -135;
+    floor.frustumCulled = false;
+    floor.renderOrder = -6;
+    floor.name = 'valley-floor';
+    return floor;
   }
 
   /**
@@ -185,6 +213,12 @@ export class Mountains {
     }
     this.haze.value.copy(a.fog);
     this.hazeAmount.value = a.haze * 0.45;
+  }
+
+  /** Couleur du brouillard de la scène (ambiance et météo) : pied des sommets et fond de vallée s'y fondent. */
+  setFog(color: Color) {
+    this.haze.value.copy(color);
+    this.fuji?.haze.value.copy(color);
   }
 
   /** Estompe les sommets dans le ciel quand il neige. */
