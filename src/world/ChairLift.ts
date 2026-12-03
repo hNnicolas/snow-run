@@ -12,7 +12,6 @@ import {
 } from 'three';
 import type { Track } from './Track';
 import { assets } from '../core/Assets';
-import { buildPylon, propMaterial } from './props';
 
 const SPACING = 48;
 const TOWER = 11;
@@ -29,7 +28,7 @@ const tmpM = new Matrix4();
 export class ChairLift {
   private cableFirst = NaN;
   readonly group = new Group();
-  private pylons: InstancedMesh;
+  private pylons: InstancedMesh[];
   private chairs: InstancedMesh;
   private cable: LineSegments;
   private cablePos: Float32Array;
@@ -40,8 +39,15 @@ export class ChairLift {
 
   constructor(private track: Track, side = 1) {
     this.side = side * (track.def.pisteHalf + 26);
-    this.pylons = new InstancedMesh(buildPylon(TOWER), propMaterial, this.maxPylons);
-    this.pylons.castShadow = true;
+    // Pylône de ligne extrait du télésiège de Kagelok : bras de 5 m, mât à la hauteur du câble.
+    const tower = assets.proto('lift-pylon').size;
+    this.pylons = assets.fitted('lift-pylon', 5 / tower.x, (TOWER + 0.6) / tower.y, 5 / tower.x).map((p) => {
+      const m = new InstancedMesh(p.geometry, p.material, this.maxPylons);
+      m.castShadow = true;
+      m.instanceMatrix.setUsage(DynamicDrawUsage);
+      m.frustumCulled = false;
+      return m;
+    });
     // Siège importé (jaimerog) : suspente comprise, 3 m de haut, accroché au câble par le haut.
     const size = assets.proto('chair').size;
     const k = 3 / size.y;
@@ -49,16 +55,14 @@ export class ChairLift {
     chair.geometry.translate(0, -3, 0);
     this.chairs = new InstancedMesh(chair.geometry, chair.material, this.maxChairs);
     this.chairs.castShadow = true;
-    this.pylons.instanceMatrix.setUsage(DynamicDrawUsage);
     this.chairs.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.pylons.frustumCulled = false;
     this.chairs.frustumCulled = false;
     this.cablePos = new Float32Array(this.maxPylons * 2 * 8 * 2 * 3);
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(this.cablePos, 3).setUsage(DynamicDrawUsage));
     this.cable = new LineSegments(g, new LineBasicMaterial({ color: 0x2a2d33 }));
     this.cable.frustumCulled = false;
-    this.group.add(this.pylons, this.chairs, this.cable);
+    this.group.add(...this.pylons, this.chairs, this.cable);
     this.group.name = 'chairlift';
   }
 
@@ -91,14 +95,17 @@ export class ChairLift {
       const n = first + i;
       if (n < 1) continue;
       this.top(n, p);
-      this.dummy.position.set(p.x, p.y - TOWER, p.z);
+      // Pied enfoncé de 60 cm : le mât ne flotte pas sur la pente.
+      this.dummy.position.set(p.x, p.y - TOWER - 0.6, p.z);
       this.dummy.rotation.set(0, 0, 0);
       this.dummy.updateMatrix();
-      this.pylons.setMatrixAt(k, this.dummy.matrix);
+      for (const m of this.pylons) m.setMatrixAt(k, this.dummy.matrix);
       k++;
     }
-    this.pylons.count = k;
-    this.pylons.instanceMatrix.needsUpdate = true;
+    for (const m of this.pylons) {
+      m.count = k;
+      m.instanceMatrix.needsUpdate = true;
+    }
     if (first !== this.cableFirst) {
       this.cableFirst = first;
       this.rebuildCable(first, count);
@@ -155,9 +162,11 @@ export class ChairLift {
   }
 
   dispose() {
-    this.pylons.dispose();
+    for (const m of this.pylons) {
+      m.dispose();
+      m.geometry.dispose();
+    }
     this.chairs.dispose();
     this.cable.geometry.dispose();
-    this.pylons.geometry.dispose();
   }
 }

@@ -76,24 +76,10 @@ function merge(parts: BufferGeometry[]) {
 }
 
 const WOOD_DARK = 0x4f2f1c;
-const STONE = 0x8d8f96;
 const SNOW = 0xf6f9ff;
-const METAL = 0x5f6670;
 
 export function buildOnsenWall() {
   return merge([part(new CylinderGeometry(1, 1.05, 1, 14), 0x77736d)]);
-}
-
-export function buildPylon(height: number) {
-  const parts = [
-    part(new CylinderGeometry(0.35, 0.55, height, 10), METAL, [0, height / 2, 0]),
-    part(new BoxGeometry(4.6, 0.35, 0.5), METAL, [0, height, 0]),
-    part(new BoxGeometry(1.2, 0.6, 1.2), STONE, [0, 0.3, 0]),
-    part(new CylinderGeometry(0.4, 0.4, 0.2, 12), 0x30343a, [-2.1, height - 0.1, 0], [Math.PI / 2, 0, 0]),
-    part(new CylinderGeometry(0.4, 0.4, 0.2, 12), 0x30343a, [2.1, height - 0.1, 0], [Math.PI / 2, 0, 0]),
-    part(new BoxGeometry(0.2, 0.3, 0.2), 0xd63a2e, [0, height + 0.3, 0]),
-  ];
-  return merge(parts);
 }
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
