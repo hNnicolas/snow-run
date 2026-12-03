@@ -21,7 +21,7 @@ export class MobileLock {
     const target = (e: Event) => e.target as Element | null;
     const inDialog = (e: Event) => target(e)?.closest?.('dialog') != null;
     const onControl = (e: Event) => target(e)?.closest?.('button, a, input, select, label') != null;
-    const scrollable = (e: Event) => target(e)?.closest?.('dialog, .screen--scroll') != null;
+    const scrollable = (e: Event) => target(e)?.closest?.('dialog, .scroll') != null;
 
     document.addEventListener(
       'touchmove',
