@@ -64,19 +64,3 @@ export function fbm(noise: Noise2D, x: number, y: number, octaves = 4) {
   }
   return sum;
 }
-
-export function ridged(noise: Noise2D, x: number, y: number, octaves = 5) {
-  let sum = 0;
-  let amp = 0.5;
-  let f = 1;
-  let prev = 1;
-  for (let o = 0; o < octaves; o++) {
-    let n = 1 - Math.abs(noise(x * f, y * f));
-    n *= n;
-    sum += n * amp * prev;
-    prev = n;
-    f *= 2.1;
-    amp *= 0.5;
-  }
-  return sum;
-}

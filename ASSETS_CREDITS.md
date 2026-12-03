@@ -63,6 +63,7 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Wood Cottage - Lowpoly | rkmorello | https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4 | CC-BY 4.0 | Chalets (windows lit at night) |
 | Alpine Chalet house | Gerhald | https://sketchfab.com/3d-models/alpine-chalet-house-2ac40506a2d74e60be6e9df6657a6367 | CC-BY 4.0 | Chalets |
 | Chair Lift | Kagelok | https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236 | CC-BY 4.0 | Chairlift line pylons (one pylon extracted from the model) |
+| Mountain peak | Bapichu | https://sketchfab.com/3d-models/mountain-peak-fbd8fd40b51d40f5a7c0a7dc7526a192 | CC-BY 4.0 | Background mountain ranges (relief simplified, snow shader) |
 | Mountain low poly For distant mountains | adventurer | https://sketchfab.com/3d-models/mountain-low-poly-for-distant-mountains-cb7f28b5ee0e4ddfb12700ff9d9d35c8 | CC-BY 4.0 | Mountains the tunnels go through (hollowed out around the tube) |
 | Chevron | Dragos Circa | https://sketchfab.com/3d-models/chevron-f4a277b8d9cd47e0bea272eb58c1c5b0 | CC-BY 4.0 | Boost pad chevrons |
 | HorkidUI Custom Ski Pole Concept | KylePCT | https://sketchfab.com/3d-models/horkidui-custom-ski-pole-concept-7adec51aeab34cb39b89ccc687502e7b | CC-BY 4.0 | Ski poles |
