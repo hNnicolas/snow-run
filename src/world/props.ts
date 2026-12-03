@@ -4,7 +4,6 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
   Euler,
@@ -73,7 +72,6 @@ function merge(parts: BufferGeometry[]) {
   return g;
 }
 
-const WOOD_DARK = 0x4f2f1c;
 const SNOW = 0xf6f9ff;
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
@@ -90,7 +88,7 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
 
 /** Banderole de départ / d'arrivée en arche. */
 /** Arche de départ / d'arrivée : cadre importé (gonflable) si fourni, banderole de texte dessous. */
-export function buildArch(label: string, width: number, accent: string, frameParts?: ProtoPart[]) {
+export function buildArch(label: string, width: number, accent: string, frameParts: ProtoPart[]) {
   const tex = canvasTexture(1024, 160, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 1024, 0);
     g.addColorStop(0, accent);
@@ -110,20 +108,12 @@ export function buildArch(label: string, width: number, accent: string, framePar
     ctx.fillText(label, 512, 84);
   });
   const H = 6;
-  const frame = merge([
-    part(new BoxGeometry(0.5, H, 0.5), WOOD_DARK, [-width / 2, H / 2, 0]),
-    part(new BoxGeometry(0.5, H, 0.5), WOOD_DARK, [width / 2, H / 2, 0]),
-    part(new BoxGeometry(width + 0.8, 0.3, 0.6), WOOD_DARK, [0, H + 0.15, 0]),
-    part(new BoxGeometry(width + 0.9, 0.25, 0.7), SNOW, [0, H + 0.42, 0]),
-    part(new ConeGeometry(0.5, 1.2, 6), 0x1e5e3a, [-width / 2, H + 0.9, 0]),
-    part(new ConeGeometry(0.5, 1.2, 6), 0x1e5e3a, [width / 2, H + 0.9, 0]),
-  ]);
   const banner = new BoxGeometry(width - 0.6, (width - 0.6) * (160 / 1024), 0.05);
-  banner.translate(0, H - 0.9, frameParts ? 0 : 0.2);
+  banner.translate(0, H - 0.9, 0);
   const bannerMat = new MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 });
   bannerMat.side = DoubleSide;
   return [
-    ...(frameParts ?? [{ geometry: frame, material: propMaterial as Material }]),
+    ...frameParts,
     { geometry: banner, material: bannerMat as Material },
   ] satisfies ProtoPart[];
 }

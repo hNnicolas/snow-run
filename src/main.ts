@@ -1,3 +1,4 @@
+import { renderModelIcons } from './ui/ModelIcons';
 import './style.css';
 import { Engine } from './core/Engine';
 import { assets } from './core/Assets';
@@ -34,6 +35,7 @@ async function main() {
   const q = settings.get().quality;
   const engine = new Engine(document.getElementById('scene') as HTMLCanvasElement, q === 'auto' ? detectTier() : q);
   await assets.loadAll(setProgress);
+  renderModelIcons();
   const game = new Game(engine);
   game.boot();
   engine.start();

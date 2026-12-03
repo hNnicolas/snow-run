@@ -94,7 +94,7 @@ class GearPreview {
 }
 
 /** Cadre l'objet au centre de la vignette. */
-function fit(obj: Object3D, camera: PerspectiveCamera) {
+export function fit(obj: Object3D, camera: PerspectiveCamera) {
   obj.updateMatrixWorld(true);
   const box = new Box3().setFromObject(obj);
   const center = box.getCenter(new Vector3());

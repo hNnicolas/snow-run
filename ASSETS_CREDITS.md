@@ -58,6 +58,7 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Low Poly Red Flag - Wooden Pole Banner | marishka1611 | https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be | CC-BY 4.0 | Piste marker flags (tinted by difficulty) |
 | Road Safety Pole – Low Poly Traffic Delineator | KenVeel | https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454 | CC-BY 4.0 | Hazard markers before low obstacles at high speed |
 | Star Coin | Quaternius | https://poly.pizza/m/n5nJIQAozN | CC0 | Star pickup |
+| Gem Blue | Quaternius | https://poly.pizza/m/QgQ4rESqNc | CC0 | Gem icon (shop, rewards) |
 | Ice Block | bilgehan.korkmaz | https://sketchfab.com/3d-models/ice-block-66efdeab7d214907b32bbcb47d9b55ad | CC-BY 4.0 | Ice block obstacles (with the ambientCG ice texture) |
 | Ski-Fi Fence | okystik | https://sketchfab.com/3d-models/ski-fi-fence-a07b5c0d2cd44e30a66c141d43dfedaa | CC-BY 4.0 | Orange safety barriers on bends |
 | Wood Cottage - Lowpoly | rkmorello | https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4 | CC-BY 4.0 | Chalets (windows lit at night) |
