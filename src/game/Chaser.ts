@@ -16,7 +16,7 @@ const YETI_COLORS: Record<string, number> = {
   Tongue: 0xb8435f,
 };
 
-type CreatureName = 'yeti' | 'oni' | 'samurai-oni' | 'snowboarder';
+type CreatureName = 'yeti' | 'oni' | 'samurai-oni' | 'snowboarder' | 'ski-instructor';
 
 const CLIPS = { run: 'Run', punch: 'Punch', idle: 'Idle' };
 
@@ -91,10 +91,11 @@ export class Chaser {
     this.action = action;
   }
 
-  /** Snowboarders are chased by the snowboard instructor once his model has loaded. */
+  /** Without a monster, the instructor of the rider's discipline chases, once loaded (Kenney skier before). */
   setCourse(course: string, discipline: 'ski' | 'board' = 'ski') {
     const monster: CreatureName | null = course === 'arctic' ? 'yeti' : course === 'japan' ? 'oni' : course === 'couloir' ? 'samurai-oni' : null;
-    const name: CreatureName | null = monster ?? (discipline === 'board' && assets.hasCreature('snowboarder') ? 'snowboarder' : null);
+    const coach: CreatureName = discipline === 'board' ? 'snowboarder' : 'ski-instructor';
+    const name: CreatureName | null = monster ?? (assets.hasCreature(coach) ? coach : null);
     for (const c of Object.values(this.creatures)) c.group.visible = false;
     this.creature = null;
     this.action = null;
@@ -109,7 +110,9 @@ export class Chaser {
               ? buildCreature('oni', {}, 2.9, 17.76)
               : name === 'samurai-oni'
                 ? buildCreature('samurai-oni', {}, 2.7, 7.71, -2.71, 0)
-                : buildCreature('snowboarder', {}, 1.75, 0, 0, Math.PI, { run: 'Idle', punch: 'Victory', idle: 'Idle' });
+                : name === 'snowboarder'
+                  ? buildCreature('snowboarder', {}, 1.75, 0, 0, Math.PI, { run: 'Idle', punch: 'Victory', idle: 'Idle' })
+                  : buildCreature('ski-instructor', {}, 1.7, 0, 0, Math.PI, { run: 'Scene', punch: 'Scene', idle: 'Scene' });
         curveTree(c.group);
         this.creatures[name] = c;
         this.root.add(c.group);

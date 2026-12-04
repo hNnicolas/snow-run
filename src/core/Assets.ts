@@ -140,12 +140,14 @@ class AssetStore {
     return this.characters.has(`creature:${name}`);
   }
 
-  /** Snowboard instructor: fetched in the background after startup (0.4 MB). */
-  loadSnowboarder() {
-    return this.loadCharacter('snowboarder', 'creatures', 'creature:snowboarder').catch(() => undefined);
+  /** Animated ski and snowboard instructors: fetched in the background after startup (1.1 MB). */
+  loadInstructors() {
+    return Promise.all(
+      ['snowboarder', 'ski-instructor'].map((n) => this.loadCharacter(n, 'creatures', `creature:${n}`).catch(() => undefined)),
+    );
   }
 
-  creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni' | 'snowboarder'): CharacterAsset {
+  creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni' | 'snowboarder' | 'ski-instructor'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);
     return c;

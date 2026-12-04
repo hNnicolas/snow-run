@@ -1,0 +1,3 @@
+ski-instructor.glb — "Skiing Lady" by lancehuang526 — https://sketchfab.com/3d-models/skiing-lady-52aabb1e0773487b93a6e56d0f0b875b
+License: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: ground removed, brand logos on skis, poles and goggles replaced by plain colours, root motion removed from the cycle, textures resized to 512 px WebP, compressed.
