@@ -422,7 +422,10 @@ export class Player {
           grab: this.grabbed >= 0.25,
           sloppy: Math.abs(this.spinTarget - this.spin) > 0.7 || Math.abs(this.flipTarget - this.flip) > 0.9,
         };
-        if (tricks.sloppy) this.wobble = 0.9;
+        if (tricks.sloppy) {
+          this.wobble = 0.9;
+          this.rig.stumble(0.5);
+        }
         this.y = ground;
         this.vy = groundV;
         this.grounded = true;
@@ -470,12 +473,10 @@ export class Player {
         load: this.load,
         motion: this.state === 'ride' && this.flyTimer <= 0 && this.speed > 1 ? 1 : 0,
         grab: this.grab > 0 ? 1 : 0,
+        stagger: this.state === 'ride' ? Math.min(1, this.wobble / 2) : 0,
       },
       reducedMotion,
     );
-    if (this.wobble > 0 && this.state === 'ride') {
-      this.rig.body.rotation.z += Math.sin(this.wobble * 18) * 0.18 * Math.min(1, this.wobble);
-    }
   }
 
   get lateralVelocity() {

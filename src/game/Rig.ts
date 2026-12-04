@@ -100,6 +100,8 @@ export interface Pose {
   load?: number;
   /** 1 while actually riding down; 0 standing still or carried by the sleigh. */
   motion?: number;
+  /** Balance still shaken after a hit, 1 .. 0. */
+  stagger?: number;
 }
 
 /** Critically-ish damped spring: slight overshoot reads as a body, not a tween. */
@@ -194,6 +196,14 @@ export class Rig {
   private grab = 0;
   private leanS = new Spring();
   private comp = new Spring();
+  /** Lost balance: upper-body roll and pitch, arms thrown out, knees giving. */
+  private stagR = new Spring();
+  private stagP = new Spring();
+  private stagA = new Spring();
+  private stagK = new Spring();
+  private nextCatch = 0;
+  private shaken = [0, 0, 0, 0];
+  private chest: Object3D | null = null;
   private airT = 0;
   private wasAir = false;
   /** Instructor whose posture the rider copies (Quaternius rigs), once its model is loaded. */
@@ -340,6 +350,7 @@ export class Rig {
 
   private bindTargets() {
     const get = (n: string) => this.model.getObjectByName(n);
+    this.chest = get("Chest") ?? null;
     const pairs: Record<Segment, [string, string]> = {
       abdomen: ["Abdomen", "Chest"],
       chest: ["Chest", "Head"],
@@ -407,6 +418,22 @@ export class Rig {
       this.turn(b.torso, "x", flex * 0.45);
       this.turn(b.head, "x", -flex * 0.3);
     }
+    const [roll, pitch, arms, knees] = this.shaken;
+    if (Math.abs(roll) + Math.abs(pitch) + arms + Math.abs(knees) > 1e-3) {
+      // Waist and chest take the sway, the head stays level, arms spread to catch the balance.
+      this.bend(b.legL, b.kneeL, Math.max(0, knees + pitch * 0.15));
+      this.bend(b.legR, b.kneeR, Math.max(0, knees + pitch * 0.15));
+      this.turn(b.torso, "z", roll * 0.55);
+      this.turn(b.torso, "x", pitch * 0.5);
+      if (this.chest) {
+        this.turn(this.chest, "z", roll * 0.35);
+        this.turn(this.chest, "x", pitch * 0.25);
+      }
+      this.turn(b.head, "z", -roll * 0.7);
+      this.turn(b.head, "x", -pitch * 0.5);
+      this.turn(b.armL, "z", -arms * (1 - roll * 0.8));
+      this.turn(b.armR, "z", arms * (1 + roll * 0.8));
+    }
     const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35) * motion;
     this.turn(b.head, "y", steer * 0.6);
     if (ski) this.carveSki(false, 0.13);
@@ -415,7 +442,7 @@ export class Rig {
       this.body.rotation.y = lean * 0.12;
       if (this.board) this.board.rotation.set(0, lean * 0.1, lean * 0.06);
     }
-    this.body.rotation.z *= 0.7;
+    this.body.rotation.z = this.body.rotation.z * 0.7 + roll * 0.08;
     this.plant(ski, flex);
     if (ski) {
       // Poles hang from the hands toward the snow, behind and outside the skis.
@@ -596,8 +623,41 @@ export class Rig {
     this.oneShot = once ? name : null;
   }
 
+  /**
+   * Knocked off balance: the body is thrown forward and to one side, arms fly out, knees give.
+   * The springs overshoot, then `pose.stagger` keeps feeding late, uneven corrections.
+   */
+  stumble(power = 1) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    this.stagP.v += 4.5 * power;
+    this.stagR.v += side * (3.5 + Math.random() * 1.5) * power;
+    this.stagK.v += 3.5 * power;
+    this.stagA.v += 5 * power;
+    this.nextCatch = 0.2;
+  }
+
+  /** Balance offsets for this frame: [roll, pitch, arms, knees]. */
+  private balance(stagger: number, dt: number) {
+    if (stagger > 0) {
+      this.nextCatch -= dt;
+      if (this.nextCatch <= 0) {
+        // Each catch pushes back past centre: a little too late, a little too much.
+        this.stagR.v += -Math.sign(this.stagR.x || 1) * (1.2 + Math.random() * 1.8) * stagger;
+        if (Math.random() < 0.35) this.stagP.v += (Math.random() - 0.35) * 2.2 * stagger;
+        this.nextCatch = 0.26 + Math.random() * 0.32;
+      }
+    }
+    return [
+      this.stagR.step(0, 6.5, 0.32, dt),
+      this.stagP.step(0, 7.5, 0.45, dt),
+      this.stagA.step(stagger * 0.55, 9, 0.5, dt),
+      this.stagK.step(stagger * 0.12, 11, 0.5, dt),
+    ];
+  }
+
   update(dt: number, pose: Pose, reducedMotion: boolean) {
     this.t += dt;
+    this.shaken = this.balance(reducedMotion ? 0 : (pose.stagger ?? 0), dt);
     for (const r of this.base) {
       r.o.position.copy(r.p);
       r.o.quaternion.copy(r.q);

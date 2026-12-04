@@ -982,6 +982,7 @@ export class Game {
     this.camera.shake(0.45);
     p.speed *= 0.55;
     p.wobble = settings.get().relaxed ? 2.5 : COURSES[this.course].wobble;
+    if (!settings.get().reducedMotion) p.rig.stumble();
     this.invuln = 0.9;
     this.ui.toast('toast.stumble');
     this.ui.announce('sr.stumble', true);
