@@ -1,5 +1,7 @@
 import { AnimationMixer, Box3, Group, Vector3, type Object3D, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { defaultGear } from './Gear';
+import { boardModel, skiModel } from './GearModels';
 import { assets } from '../core/Assets';
 import { damp } from '../util/math';
 import { curveTree } from '../world/CurvedWorld';
@@ -57,7 +59,40 @@ function buildCreature(name: CreatureName, colors: Record<string, number>, heigh
     const c = asset.clips.find((a) => a.name === n || a.name.endsWith(`|${n}`));
     return c ? mixer.clipAction(c) : null;
   };
-  return { group, model, mixer, base: model.position.y, run: clip(clips.run), punch: clip(clips.punch), idle: clip(clips.idle) };
+  return {
+    group,
+    model,
+    mixer,
+    base: model.position.y,
+    run: clip(clips.run),
+    punch: clip(clips.punch),
+    idle: clip(clips.idle),
+    /** Static sculpts on skis or a board: body and gear lean together. */
+    ride: null as Group | null,
+    gear: [] as Object3D[],
+  };
+}
+
+/** Puts a static sculpt on skis or a snowboard (side-on to the board, like a rider). */
+function equip(c: ReturnType<typeof buildCreature>, kind: 'ski' | 'board') {
+  const ride = new Group();
+  c.group.remove(c.model);
+  ride.add(c.model);
+  c.group.add(ride);
+  c.ride = ride;
+  if (kind === 'ski') {
+    for (const x of [-0.4, 0.4]) {
+      const ski = skiModel({ ...defaultGear('skis'), color: 0xc8202f, accent: 0x1b1d22 }, 2.7);
+      ski.position.x = x;
+      ride.add(ski);
+      c.gear.push(ski);
+    }
+  } else {
+    const board = boardModel({ ...defaultGear('board'), color: 0x1b1d22, accent: 0xd4a017 }, 2.6);
+    ride.add(board);
+    c.gear.push(board);
+    c.model.rotation.y += Math.PI / 2;
+  }
 }
 
 type Creature = ReturnType<typeof buildCreature>;
@@ -116,13 +151,16 @@ export class Chaser {
                 : name === 'snowboarder'
                   ? buildCreature('snowboarder', {}, 1.75, 0, 0, Math.PI, { run: 'Idle', punch: 'Victory', idle: 'Idle' })
                   : buildCreature('ski-instructor', {}, 1.7, 0, 0, Math.PI, { run: 'Scene', punch: 'Scene', idle: 'Scene' });
+        // The oni ski, the samurai oni rides a snowboard.
+        if (name === 'oni') equip(c, 'ski');
+        else if (name === 'samurai-oni') equip(c, 'board');
         curveTree(c.group);
         this.creatures[name] = c;
         this.root.add(c.group);
       }
       this.creature = c;
       const parts = name === 'ski-instructor' ? ['skiL', 'skiR'] : name === 'snowboarder' ? ['Snowboard_5'] : [];
-      this.gear = parts.map((n) => c.model.getObjectByName(n)).filter((o): o is Object3D => !!o);
+      this.gear = c.gear.length ? c.gear : parts.map((n) => c.model.getObjectByName(n)).filter((o): o is Object3D => !!o);
     }
     this.reset();
   }
@@ -172,6 +210,11 @@ export class Chaser {
     if (monster && monster.run) {
       this.play(this.caught ? monster.punch : monster.run, this.caught);
       monster.mixer.update(dt);
+    } else if (monster?.ride) {
+      // Gliding: carving sway instead of running strides.
+      const sway = reducedMotion ? 0 : Math.sin(this.t * 1.8);
+      monster.ride.rotation.set(this.caught ? 0.3 : 0.08, sway * 0.12, sway * 0.16);
+      monster.model.position.y = monster.base + (reducedMotion ? 0 : Math.abs(Math.sin(this.t * 3.6)) * 0.04);
     } else if (monster) {
       const stride = reducedMotion ? 0 : Math.abs(Math.sin(this.t * 7));
       monster.model.position.y = monster.base + (this.caught ? 0 : stride * 0.35);
