@@ -22,6 +22,9 @@ const RANGES: [number, number, number, number][] = [
   [1250, 410, 560, 10],
 ];
 
+/** Valley floor depth under the range's origin. */
+const FLOOR_DEPTH = 135;
+
 export class Mountains {
   readonly group = new Group();
   private peaks: InstancedMesh;
@@ -92,7 +95,7 @@ export class Mountains {
     };
     mat.customProgramCacheKey = () => 'valley-floor';
     const floor = new Mesh(geo, mat);
-    floor.position.y = -135;
+    floor.position.y = -FLOOR_DEPTH;
     floor.frustumCulled = false;
     floor.renderOrder = -6;
     floor.name = 'valley-floor';
@@ -191,8 +194,9 @@ export class Mountains {
     m.depthWrite = !m.transparent;
   }
 
-  update(camPos: Vector3) {
-    this.group.position.set(camPos.x, camPos.y - 70, camPos.z);
+  /** `lowest`: lowest terrain in view; the floor stays under it on steep runs (no flat plane over the slope). */
+  update(camPos: Vector3, lowest = Infinity) {
+    this.group.position.set(camPos.x, Math.min(camPos.y - 70, lowest + FLOOR_DEPTH - 40), camPos.z);
     if (this.summit) {
       this.summit.bottom.value = this.group.position.y + this.summit.holder.position.y;
       this.summit.top.value = this.summit.bottom.value + this.summit.rise;

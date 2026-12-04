@@ -18,7 +18,7 @@ import { Spawner } from '../game/Spawner';
 import { lerp } from '../util/math';
 import { AMBIANCES, type Ambiance, type AmbianceId } from './ambiances';
 import { ChairLift } from './ChairLift';
-import { curveMaterial, curveTree } from './CurvedWorld';
+import { curveMaterial, curveTree, curveUniforms } from './CurvedWorld';
 import { createGroundMaterial, sharedUniforms } from './materials';
 import { MonkeyTroop } from './Monkeys';
 import { Mountains } from './Mountains';
@@ -270,8 +270,9 @@ export class World {
     const first = Math.max(0, Math.floor((s - 50) / CHUNK_LENGTH));
     const last = Math.floor((s + ahead) / CHUNK_LENGTH);
     if (first !== this.chunkRange.first || last !== this.chunkRange.last) {
-      // Two snow chunks upstream: rotating cameras never see the void.
-      this.terrain.update((first - 2) * CHUNK_LENGTH, last * CHUNK_LENGTH + 1);
+      // Two snow chunks upstream: rotating cameras never see the void. Three more downstream: on
+      // steep runs the eye sees past the fog line, the slope must not end on the flat valley floor.
+      this.terrain.update((first - 2) * CHUNK_LENGTH, (last + 3) * CHUNK_LENGTH + 1);
       for (let i = this.chunkRange.first; i < first; i++) {
         this.scenery.release(i);
         this.spawner.release(i);
@@ -290,7 +291,10 @@ export class World {
     this.sun.position.copy(this.sun.target.position).addScaledVector(L, 110);
     this.lamp.position.set(playerPos.x, playerPos.y + 3.2, playerPos.z - 2.5);
     this.sky.update(time, camPos);
-    this.mountains.update(camPos);
+    // Lowest ground on screen: the far end of the built slope, bent down by the horizon curve.
+    const far = ahead + 3 * CHUNK_LENGTH;
+    const bend = curveUniforms.uCurve.value * Math.max(0, far - curveUniforms.uCurveStart.value) ** 2;
+    this.mountains.update(camPos, this.track.height(s + far, 0) - bend);
     this.scenery.updateBore(s);
     this.snow.update(time, camPos);
     this.lift?.update(s, time);
