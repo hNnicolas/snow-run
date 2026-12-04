@@ -29,6 +29,7 @@ import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
+import { addFace, faceAnchor } from "./Face";
 import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
@@ -291,7 +292,16 @@ export class Rig {
       this.model.add(hat);
       this.bones.head.attach(hat);
     }
-    if (outfit.goggles) {
+    const face = profile.kind === "quaternius" ? faceAnchor(this.model) : null;
+    if (face) addFace(this.model, this.bones.head, face);
+    if (outfit.goggles && face) {
+      // Over the eyes, resting on the nose bridge.
+      const g = gogglesModel(outfit.goggles, face.span * 2.2);
+      const depth = new Box3().setFromObject(g).getSize(tmpV).z;
+      g.position.set(face.center.x, face.center.y + face.span * 0.05, face.front + face.span * 0.3 - depth / 2);
+      this.model.add(g);
+      this.bones.head.attach(g);
+    } else if (outfit.goggles) {
       // Tight percentiles: ear flaps, hair and antlers must not widen the goggles.
       const head = boneBox(this.model, this.bones.head, 0.15, 0.85);
       if (head) {

@@ -1,4 +1,5 @@
 import {
+  Color,
   Box3,
   BufferAttribute,
   BufferGeometry,
@@ -37,6 +38,8 @@ import type { GroomedBand } from "../world/GroomerTracks";
 import { courseProgress, inFork, OFF_PISTE_LANE, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, TRICK_GRAVITY, type Kicker } from "./Player";
 import { Rig } from "./Rig";
+import { PISTE_RIDERS, QUATERNIUS, riderDef } from "./Riders";
+import { Trail } from "../fx/Trail";
 import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
 import { curveTree } from "../world/CurvedWorld";
 
@@ -45,6 +48,8 @@ export type HitType = "block" | "low" | "high";
 interface Pooled {
   obj: Object3D;
   rig?: Rig;
+  /** Snow tracks left by a pooled skier. */
+  trail?: Trail;
   busy: boolean;
 }
 
@@ -353,6 +358,7 @@ const tmpQ = new Quaternion();
 const tmpE = new Euler();
 const tmpV = new Vector3();
 const tmpS = new Vector3();
+const tmpRight = new Vector3();
 
 export class Spawner {
   readonly scatter = new Scatter();
@@ -372,6 +378,8 @@ export class Spawner {
   private specs: Partial<Record<ObstacleKind, StaticSpec[]>> = {};
   private bannerBulbs: Vector3[] = [];
   relaxed = false;
+
+  private skierContacts: Vector3[] = [];
 
   constructor(
     private track: Track,
@@ -1055,11 +1063,12 @@ export class Spawner {
         }
       return g;
     };
-    const keep = (kind: PoolKind, obj: Object3D, rig?: Rig) => {
+    const keep = (kind: PoolKind, obj: Object3D, rig?: Rig, trail?: Trail) => {
       obj.visible = false;
       curveTree(obj);
       this.group.add(obj);
-      this.pools[kind].push({ obj, rig, busy: false });
+      if (trail) this.group.add(trail.mesh);
+      this.pools[kind].push({ obj, rig, trail, busy: false });
     };
     for (let i = 0; i < POOL_SIZE.sled; i++)
       keep("sled", protoGroup([
@@ -1069,17 +1078,16 @@ export class Spawner {
         ["reindeer", 2.4, 0, 0, 1.9, Math.PI / 2],
       ]));
     for (let i = 0; i < POOL_SIZE.reindeer; i++) keep("reindeer", protoGroup([["reindeer", 0, 0, 0, 2.2, Math.PI / 2]]));
-    const looks = [
-      ["character-male-b", "ski", 0x1d5fd1],
-      ["character-female-b", "board", 0x2e7d32],
-      ["character-male-b", "board", 0x6a1b9a],
-      ["character-female-b", "ski", 0xe0a800],
-    ] as const;
+    // Real riders once fetched in the background, Kenney skiers until then.
+    const fallback = [0x1d5fd1, 0x2e7d32, 0x6a1b9a, 0xe0a800];
     for (let i = 0; i < POOL_SIZE.skier; i++) {
-      const [name, discipline, beanie] = looks[i % looks.length];
-      const rig = new Rig(name, discipline, beanie);
+      const [id, discipline] = PISTE_RIDERS[i % PISTE_RIDERS.length];
+      const asset = assets.rider(id);
+      const rig = asset
+        ? new Rig({ asset, profile: QUATERNIUS, suit: riderDef(id).suit }, discipline, null)
+        : new Rig(i % 2 ? "character-female-b" : "character-male-b", discipline, fallback[i % fallback.length]);
       rig.play("idle");
-      keep("skier", rig.root, rig);
+      keep("skier", rig.root, rig, new Trail(60, discipline));
     }
     for (let i = 0; i < POOL_SIZE.slide; i++)
       keep("slide", protoGroup([
@@ -1137,6 +1145,7 @@ export class Spawner {
   private addSkier(chunk: number, s: number, lane: number) {
     const pooled = this.acquire("skier");
     if (!pooled) return false;
+    pooled.trail?.reset();
     this.obstacles.push({
       kind: "skier",
       type: "block",
@@ -1290,12 +1299,18 @@ export class Spawner {
           tmpV,
         );
         o.obj.position.copy(p);
+        const yaw = this.yawAt(o.s);
         o.obj.rotation.set(
           Math.atan(this.track.base(o.s + 1) - this.track.base(o.s)),
-          this.yawAt(o.s),
+          yaw,
           0,
           "YXZ",
         );
+        if (o.rig && o.pooled?.trail) {
+          const contacts = o.rig.contacts(this.skierContacts);
+          for (const c of contacts) c.y = p.y;
+          o.pooled.trail.push(contacts, tmpRight.set(Math.cos(yaw), 0, -Math.sin(yaw)), m.started);
+        }
         continue;
       }
       const dist = o.s - ps;
@@ -1397,7 +1412,13 @@ export class Spawner {
     if (!o.pooled) return;
     o.pooled.busy = false;
     o.pooled.obj.visible = false;
+    o.pooled.trail?.reset();
     o.pooled.obj.rotation.set(0, 0, 0);
+  }
+
+  /** Night or day tint of the skiers' tracks. */
+  setTrailTint(c: Color) {
+    for (const p of this.pools.skier) p.trail?.setTint(c);
   }
 
   dispose() {

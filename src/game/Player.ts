@@ -73,7 +73,11 @@ export class Player {
   rig: Rig;
   state: PlayerState = 'idle';
   s = 0;
-  speed = 0;
+  /** Speed along the snow: what the rider feels, eased; `speed` is its share along the track. */
+  glide = 0;
+  private stretch = 1;
+  private steep = 0;
+  private along = 0;
   lane = 0;
   d = 0;
   y = 0;
@@ -271,6 +275,16 @@ export class Player {
     this.jumpBuffer = 0;
   }
 
+  /** Progress along the track per second (slower on steep pitches, where the snow is longer). */
+  get speed() {
+    return this.along;
+  }
+
+  set speed(v: number) {
+    this.along = v;
+    this.glide = v * this.stretch;
+  }
+
   private groundAt(s: number, d: number) {
     return this.track.height(s, d) + (this.kickerOffset(s, d)?.h ?? 0);
   }
@@ -285,13 +299,19 @@ export class Player {
   private step(dt: number, targetSpeed: number, autopilot: boolean) {
     if (this.state === 'ride') {
       if (this.boost > 0) this.boost -= dt;
-      const target = targetSpeed + (this.boost > 0 ? 9 : 0);
-      this.speed += clamp(target - this.speed, -6 * dt, (this.boost > 0 ? 30 : 7) * dt);
+      // Steep pitches add a little speed, eased in: no jolt when a wall starts.
+      const target = targetSpeed * (1 + 0.12 * this.steep) + (this.boost > 0 ? 9 : 0);
+      this.glide += clamp(target - this.glide, -6 * dt, (this.boost > 0 ? 14 : 7) * dt);
     } else if (this.state === 'finish') {
-      this.speed = Math.max(0, this.speed - 9 * dt);
+      this.glide = Math.max(0, this.glide - 9 * dt);
     } else if (this.state === 'crash') {
-      this.speed = Math.max(0, this.speed - 30 * dt);
+      this.glide = Math.max(0, this.glide - 30 * dt);
     }
+    const slope = (this.track.height(this.s + 0.4, this.d) - this.track.height(this.s - 0.4, this.d)) / 0.8;
+    this.steep = damp(this.steep, clamp(-slope, 0, 1), 1.2, dt);
+    const bend = this.track.dcx(this.s);
+    this.stretch = Math.sqrt(1 + slope * slope + bend * bend);
+    this.along = this.glide / this.stretch;
     this.s += this.speed * dt;
     this.wobble = Math.max(0, this.wobble - dt);
     this.crouchTimer = Math.max(0, this.crouchTimer - dt);

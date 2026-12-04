@@ -6,6 +6,7 @@ import { assets } from './core/Assets';
 import { detectTier } from './core/Quality';
 import { settings } from './core/Settings';
 import { Game } from './game/Game';
+import { PISTE_RIDERS } from './game/Riders';
 import { applyI18n } from './ui/i18n';
 
 function webglAvailable() {
@@ -43,7 +44,7 @@ async function main() {
   const game = new Game(engine);
   game.boot();
   engine.start();
-  void assets.loadInstructors();
+  void assets.loadInstructors().then(() => assets.loadPisteRiders(PISTE_RIDERS.map(([id]) => id)));
   (window as unknown as { __game: Game }).__game = game;
 }
 

@@ -147,6 +147,11 @@ class AssetStore {
     );
   }
 
+  /** Riders met on the piste, fetched in the background (their own cards stay on demand). */
+  loadPisteRiders(ids: string[]) {
+    return Promise.all(ids.map((id) => this.loadRider(id).catch(() => undefined)));
+  }
+
   creature(name: 'yeti' | 'macaque' | 'oni' | 'samurai-oni' | 'snowboarder' | 'ski-instructor'): CharacterAsset {
     const c = this.characters.get(`creature:${name}`);
     if (!c) throw new Error(`Créature non chargée : ${name}`);

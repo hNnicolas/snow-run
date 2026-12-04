@@ -81,3 +81,11 @@ export const RIDERS: RiderDef[] = [
 ];
 
 export const riderDef = (id: string) => RIDERS.find((r) => r.id === id) ?? RIDERS[0];
+
+/** Riders met on the piste: two skiers, two snowboarders. */
+export const PISTE_RIDERS: [RiderId, 'ski' | 'board'][] = [
+  ['nina', 'ski'],
+  ['leo', 'board'],
+  ['zoe', 'board'],
+  ['bjorn', 'ski'],
+];
