@@ -52,8 +52,8 @@ export class MonkeyTroop {
     for (let i = 0; i < POOL; i++) {
       const model = cloneSkinned(asset.scene);
       model.scale.setScalar(k);
+      // No shadow pass for the skinned troop: bathers sit in the water, the cost is a second skinning.
       model.traverse((o) => {
-        o.castShadow = true;
         o.frustumCulled = false;
       });
       const root = new Group();

@@ -11,6 +11,7 @@ import {
   type Object3D,
   type SkinnedMesh,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assets, toFloat } from '../core/Assets';
 import type { GearItem } from './Gear';
 
@@ -127,8 +128,41 @@ export function skiModel(item: GearItem, length: number) {
   group.scale.set(k * wide, k * wide, k);
   group.position.y = (size.y * k * wide) / 2;
   const wrap = new Group();
-  wrap.add(group);
+  wrap.add(flatten(group));
   return wrap;
+}
+
+/**
+ * One mesh for a whole piece of gear: parts differ only by colour, kept per vertex. The pro skis
+ * go from 24 draw calls (and 24 shadow casts) to one.
+ */
+export function flatten(group: Object3D) {
+  let textured = false;
+  group.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material as MeshStandardMaterial).map && (textured = true));
+  if (textured) return group;
+  group.updateMatrixWorld(true);
+  const parts: BufferGeometry[] = [];
+  let roughness = 0;
+  group.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const mat = mesh.material as MeshStandardMaterial;
+    const src = toFloat(mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld);
+    const g = src.index ? src.toNonIndexed() : src;
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const n = g.getAttribute('position').count;
+    const colors = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) colors.set([mat.color.r, mat.color.g, mat.color.b], i * 3);
+    g.setAttribute('color', new BufferAttribute(colors, 3));
+    parts.push(g);
+    roughness += mat.roughness;
+  });
+  const merged = mergeGeometries(parts, false);
+  if (!merged) return group;
+  const mesh = new Mesh(merged, new MeshStandardMaterial({ vertexColors: true, metalness: 0.05, roughness: roughness / parts.length }));
+  mesh.castShadow = true;
+  return mesh;
 }
 
 /** Imported hats face +x in their source model. */

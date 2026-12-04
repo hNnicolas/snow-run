@@ -842,7 +842,8 @@ export class Scenery {
         }
       }
     } else {
-      for (let s = s0; s < s1; s += 1.6) {
+      // Bamboo grove: denser on stronger devices.
+      for (let s = s0; s < s1; s += 2.4 / Math.max(this.density, 0.45)) {
         if (this.inTunnel(s)) continue;
         for (const side of [-1, 1]) {
           const d = side * (ph + 6 + r.range(0, 10));
@@ -851,7 +852,7 @@ export class Scenery {
           const size = assets.proto(name).size;
           const k = r.range(14, 20) / size.y;
           const thin = 0.16;
-          this.put(chunk, name, s + r.range(-0.7, 0.7), d, r.range(0, 6.28), new Vector3(k * thin, k, k * thin), 0.2);
+          this.put(chunk, name, s + r.range(-1, 1), d, r.range(0, 6.28), new Vector3(k * thin, k, k * thin), 0.2);
         }
       }
       for (let s = Math.ceil(s0 / 16) * 16; s < s1; s += 16) {

@@ -28,7 +28,11 @@ export function detectTier(): QualityTier {
   return 'high';
 }
 
+/** Phones and tablets: small, dense screens where pixel count, not detail, drains the GPU and battery. */
+const TOUCH_MAX_PIXEL_RATIO = 1.3;
+
 export function profileFor(tier: QualityTier): QualityProfile {
   const p = PROFILES[tier];
-  return { ...p, pixelRatio: Math.min(window.devicePixelRatio || 1, p.maxPixelRatio) };
+  const cap = matchMedia('(pointer: coarse)').matches ? Math.min(p.maxPixelRatio, TOUCH_MAX_PIXEL_RATIO) : p.maxPixelRatio;
+  return { ...p, pixelRatio: Math.min(window.devicePixelRatio || 1, cap) };
 }

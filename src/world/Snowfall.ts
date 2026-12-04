@@ -44,6 +44,10 @@ export class Snowfall {
   }
 
   /** intensity 0..1; wind in m/s. */
+  setPixelRatio(pr: number) {
+    this.mat.uniforms.uPixelRatio.value = pr;
+  }
+
   configure(count: number, intensity: number, wind: Vector3, color: Color, night: boolean, pixelRatio: number) {
     this.geo.setDrawRange(0, Math.min(this.max, Math.floor(count * intensity * 1.6)));
     this.mat.uniforms.uWind.value.copy(wind);

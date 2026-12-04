@@ -6,6 +6,7 @@ import {
   SRGBColorSpace,
   Vector2,
   WebGLRenderer,
+  type Object3D,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -14,6 +15,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { profileFor, type QualityProfile, type QualityTier } from './Quality';
 
 export type FrameCallback = (dt: number, time: number) => void;
+
+/** Lowest dynamic render density: below this the image turns visibly soft. */
+const MIN_PIXEL_RATIO = 0.8;
 
 export class Engine {
   readonly renderer: WebGLRenderer;
@@ -29,6 +33,10 @@ export class Engine {
   private running = false;
   private fpsAcc = 0;
   private fpsFrames = 0;
+  /** Dynamic resolution: share of the tier's pixel ratio currently rendered. */
+  private scale = 1;
+  private calm = 0;
+  private floorHits = 0;
   onSlowFrames: (() => void) | null = null;
   onResize: ((w: number, h: number) => void) | null = null;
 
@@ -52,9 +60,15 @@ export class Engine {
     this.resize();
   }
 
+  /** Pixels actually rendered per CSS pixel. */
+  get pixelRatio() {
+    return Math.max(Math.min(MIN_PIXEL_RATIO, this.quality.pixelRatio), this.quality.pixelRatio * this.scale);
+  }
+
   applyQuality(q: QualityProfile) {
     this.quality = q;
-    this.renderer.setPixelRatio(q.pixelRatio);
+    this.scale = 1;
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.shadowMap.enabled = q.shadows > 0;
     this.setBloom(this.bloomWanted);
     this.resize();
@@ -91,10 +105,35 @@ export class Engine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.composer) {
-      this.composer.setPixelRatio(this.quality.pixelRatio);
+      // Post-processing pays per pixel several times over: capped density, blur at quarter size.
+      const pr = Math.min(this.pixelRatio, 1.5);
+      this.composer.setPixelRatio(pr);
       this.composer.setSize(w, h);
+      this.bloomPass?.setSize((w * pr) / 2, (h * pr) / 2);
     }
     this.onResize?.(w, h);
+  }
+
+  /**
+   * Compiles every shader the scene can need, hidden pools included, so nothing compiles mid-run
+   * the first time an onsen, a macaque or a monster comes into view. Programs are created now;
+   * linking finishes in the background where the driver supports it.
+   */
+  prewarm() {
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    // Same target as the real frame: with post-processing, shaders output linear colour.
+    const prev = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.composer ? this.composer.readBuffer : null);
+    const done = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(prev);
+    for (const o of hidden) o.visible = false;
+    return done.catch(() => undefined);
   }
 
   onFrame(cb: FrameCallback) {
@@ -120,15 +159,43 @@ export class Engine {
     this.monitor(raw);
   }
 
+  /**
+   * Fill rate first: when frames run late the render resolution steps down (no shader rebuild),
+   * and climbs back with headroom. Only at the floor does the tier itself drop.
+   */
   private monitor(raw: number) {
     if (raw > 0.5) return;
     this.fpsAcc += raw;
     this.fpsFrames++;
-    if (this.fpsAcc >= 4) {
-      const fps = this.fpsFrames / this.fpsAcc;
-      this.fpsAcc = 0;
-      this.fpsFrames = 0;
-      if (fps < 40) this.onSlowFrames?.();
+    if (this.fpsAcc < 1.5) return;
+    const fps = this.fpsFrames / this.fpsAcc;
+    const window = this.fpsAcc;
+    this.fpsAcc = 0;
+    this.fpsFrames = 0;
+    const atFloor = this.pixelRatio <= Math.min(MIN_PIXEL_RATIO, this.quality.pixelRatio) + 1e-3;
+    if (fps < 52) {
+      this.calm = 0;
+      if (!atFloor) {
+        this.setScale(this.scale - 0.12);
+        this.floorHits = 0;
+      } else if (fps < 40 && ++this.floorHits >= 2) {
+        this.floorHits = 0;
+        this.onSlowFrames?.();
+      }
+    } else if (fps >= 57 && this.scale < 1) {
+      this.calm += window;
+      if (this.calm >= 6) {
+        this.calm = 0;
+        this.setScale(this.scale + 0.12);
+      }
     }
+  }
+
+  private setScale(s: number) {
+    const prev = this.pixelRatio;
+    this.scale = Math.min(1, Math.max(0, s));
+    if (Math.abs(this.pixelRatio - prev) < 1e-3) return;
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.resize();
   }
 }

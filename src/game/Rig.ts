@@ -31,7 +31,7 @@ import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors }
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
 import { addFace, faceAnchor } from "./Face";
-import { boardModel, boneBox, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
+import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
   board?: GearItem;
@@ -163,7 +163,9 @@ function skiPole() {
     m.scale.setScalar(k);
     m.position.y = -(size.y - 0.14) * k;
   });
-  return g;
+  const pole = new Group();
+  pole.add(flatten(g));
+  return pole;
 }
 
 function withColor(item: GearItem, color: number | null, tint = false): GearItem {

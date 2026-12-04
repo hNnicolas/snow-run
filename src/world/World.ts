@@ -169,6 +169,12 @@ export class World {
 
   }
 
+  /** Render density changed (dynamic resolution): point sprites keep their on-screen size. */
+  setPixelRatio(pr: number) {
+    this.quality = { ...this.quality, pixelRatio: pr };
+    this.snow.setPixelRatio(pr);
+  }
+
   setAmbiance(id: AmbianceId) {
     const a = AMBIANCES[id];
     this.ambiance = a;

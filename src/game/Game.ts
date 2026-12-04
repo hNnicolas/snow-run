@@ -236,6 +236,11 @@ export class Game {
 
     engine.onFrame((dt, time) => this.frame(dt, time));
     engine.onSlowFrames = () => this.degradeQuality();
+    engine.onResize = () => {
+      const pr = engine.pixelRatio;
+      for (const fx of [this.spray, this.sparks, this.fw]) fx?.setPixelRatio(pr);
+      this.world?.setPixelRatio(pr);
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'playing') this.pause();
       if (document.hidden) booklet.save();
@@ -290,6 +295,8 @@ export class Game {
     const q = profileFor(next);
     this.engine.applyQuality(q);
     this.updateBloom();
+    // Shadows off changes every lit shader: rebuild them all at once, not one by one in view.
+    this.prewarm();
   }
 
   private ambianceId(): AmbianceId {
@@ -487,11 +494,30 @@ export class Game {
     this.camera.snap();
     if (!tutorialSeen()) this.ui.tutorial(7000);
     this.input.enabled = false;
+    this.prewarm();
     this.world.randomizeWeather();
     this.world.applyWeather(0);
     this.avalancheTimer = this.nextAvalancheDelay();
     this.avalancheShake = 0;
     this.avalancheCloud = null;
+  }
+
+  /** Shaders for every ambiance the run can switch to (endless biomes change the lighting). */
+  private prewarm() {
+    const start = this.world.ambiance.id;
+    const ids = new Set<AmbianceId>([start]);
+    if (COURSES[this.course].endless && settings.get().ambiance === 'auto') for (const id of Object.values(ENDLESS_AMBIANCE)) ids.add(id);
+    for (const id of ids) {
+      if (id !== this.world.ambiance.id) {
+        this.world.setAmbiance(id);
+        this.updateBloom();
+      }
+      void this.engine.prewarm();
+    }
+    if (this.world.ambiance.id !== start) {
+      this.world.setAmbiance(start);
+      this.updateBloom();
+    }
   }
 
   private nextAvalancheDelay() {
