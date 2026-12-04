@@ -31,7 +31,7 @@
 
     <div id="ui">
       <section id="screen-loading" class="screen is-active" aria-labelledby="loading-logo">
-        <p id="loading-logo" class="logo logo--small">Snow <span>Run</span></p>
+        <div id="loading-logo" class="logo logo--small">Snow <span>Run</span></div>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="loading" id="loading-bar">
           <div class="progress__fill"></div>
         </div>
@@ -189,9 +189,9 @@
       </dialog>
       <dialog id="dlg-results" aria-labelledby="results-title">
         <div class="results__medal" id="results-medal" aria-hidden="true"></div>
-        <h2 id="results-title"></h2>
+        <h2 id="results-title" data-i18n="results.finish">Finish</h2>
         <p class="results__medal-label" id="results-medal-label"></p>
-        <p class="results__best" id="results-best" hidden data-i18n="results.newBest"></p>
+        <div class="results__best" id="results-best" hidden data-i18n="results.newBest">New best</div>
         <dl class="results__stats" id="results-stats"></dl>
         <div class="results__goals" id="results-goals"></div>
         <div class="stack">
@@ -203,7 +203,7 @@
       </dialog>
       <dialog id="dlg-booklet" class="booklet" aria-labelledby="booklet-title">
         <header class="booklet__head">
-          <p class="booklet__school" data-i18n="booklet.school">Snow Run Ski School</p>
+          <div class="booklet__school" data-i18n="booklet.school">Snow Run Ski School</div>
           <h2 id="booklet-title" data-i18n="booklet.title">Ski booklet</h2>
           <p class="booklet__mult"><span data-i18n="booklet.multiplier">Score multiplier</span> <b id="booklet-mult">x1</b></p>
         </header>
@@ -250,7 +250,7 @@
         <ol class="streak__grid" id="streak-grid"></ol>
         <p class="streak__status" id="streak-status" role="status"></p>
         <div class="actions">
-          <button type="button" class="btn btn--primary" id="btn-streak" autofocus></button>
+          <button type="button" class="btn btn--primary" id="btn-streak" autofocus data-i18n="streak.claim">Claim</button>
         </div>
       </dialog>
       <dialog id="dlg-tryon" class="tryon" aria-labelledby="tryon-title">
