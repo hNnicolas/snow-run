@@ -8,7 +8,7 @@ import { Rig, type Discipline, type Outfit, type RiderModel } from './Rig';
 import type { CharacterName } from '../core/Assets';
 
 export const GRAVITY = 30;
-export const JUMP_V = 10;
+export const JUMP_V = 9;
 const CROUCH_TIME = 0.75;
 const STEP = 1 / 120;
 export const FLY_HEIGHT = 6.5;
@@ -21,7 +21,7 @@ export const FALL_BOOST = 1.25;
 const SPIN_RATE = (Math.PI * 2) / 0.45;
 const FLIP_RATE = (Math.PI * 2) / 0.55;
 /** Lighter gravity in big air: room for a combo. */
-export const TRICK_GRAVITY = 0.82;
+export const TRICK_GRAVITY = 0.72;
 const TURN = Math.PI * 2;
 /** Lateral spring: ~0.3 s per lane. */
 const LANE_STIFFNESS = 12;
@@ -41,7 +41,7 @@ export interface Kicker {
 
 export function kickerLaunchV(k: Kicker, speed: number) {
   if (k.flat) return 1.5;
-  return (2 * k.height / k.length) * speed * 0.45 + 4;
+  return (2 * k.height / k.length) * speed * 0.3 + 3.5;
 }
 
 export function kickerFlightTime(k: Kicker, speed: number) {

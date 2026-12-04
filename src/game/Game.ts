@@ -1183,7 +1183,7 @@ export class Game {
     w.sleigh = Math.max(0, w.sleigh - dt);
     w.boots = Math.max(0, w.boots - dt);
     w.rescue = Math.max(0, w.rescue - dt);
-    this.player.jumpScale = w.boots > 0 ? 1.45 : 1;
+    this.player.jumpScale = w.boots > 0 ? 1.25 : 1;
     if (sum() !== before) this.ui.powers(w);
   }
 
