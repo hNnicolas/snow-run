@@ -9,7 +9,9 @@ import {
   Vector3,
   type Texture,
 } from 'three';
-import { CURVE_APPLY, CURVE_DECL, curveUniforms } from '../world/CurvedWorld';
+import { curveUniforms } from '../world/CurvedWorld';
+import fireworksVert from '../shaders/vertex/fireworks.glsl?raw';
+import fireworksFrag from '../shaders/fragment/fireworks.glsl?raw';
 
 /** Atlas cells: star, soft dot, flash. */
 const STAR = 0;
@@ -64,29 +66,8 @@ export class Fireworks {
       depthWrite: false,
       blending: AdditiveBlending,
       uniforms: { uMap: { value: texture }, uPixelRatio: { value: pixelRatio }, ...curveUniforms },
-      vertexShader: /* glsl */ `
-        attribute vec3 aColor; attribute float aSize; attribute float aAlpha; attribute float aSprite; attribute float aSpin;
-        uniform float uPixelRatio;
-        ${CURVE_DECL}
-        varying vec3 vColor; varying float vAlpha; varying float vSprite; varying float vSpin;
-        void main() {
-          vColor = aColor; vAlpha = aAlpha; vSprite = aSprite; vSpin = aSpin;
-          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          ${CURVE_APPLY}
-          gl_PointSize = aSize * uPixelRatio * 600.0 / max(-mvPosition.z, 0.5);
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
-        varying vec3 vColor; varying float vAlpha; varying float vSprite; varying float vSpin;
-        void main() {
-          vec2 c = gl_PointCoord - 0.5;
-          float s = sin(vSpin), k = cos(vSpin);
-          vec2 uv = vec2(c.x * k - c.y * s, c.x * s + c.y * k) + 0.5;
-          if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
-          float a = texture2D(uMap, vec2((uv.x + vSprite) / 3.0, 1.0 - uv.y)).r * vAlpha;
-          if (a < 0.01) discard;
-          gl_FragColor = vec4(vColor * a * 1.6, a);
-        }`,
+      vertexShader: fireworksVert,
+      fragmentShader: fireworksFrag,
     });
     this.points = new Points(g, mat);
     this.points.frustumCulled = false;

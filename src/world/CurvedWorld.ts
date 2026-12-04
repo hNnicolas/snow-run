@@ -1,4 +1,7 @@
-import type { Material, Mesh, Object3D } from 'three';
+import { ShaderChunk, type Material, type Mesh, type Object3D } from 'three';
+import curvePars from '../shaders/vertex/curve.pars.glsl?raw';
+import curve from '../shaders/vertex/curve.glsl?raw';
+import { inject } from '../shaders/inject';
 
 const params = new URLSearchParams(location.search);
 const urlCurve = params.has('curve') ? Number(params.get('curve')) : NaN;
@@ -9,14 +12,8 @@ export const curveUniforms = {
   uCurveStart: { value: 18 },
 };
 
-export const CURVE_DECL = 'uniform float uCurve;\nuniform float uCurveStart;';
-
-/** Insert after mvPosition (view space). */
-export const CURVE_APPLY = `{
-  float curveD = max(0.0, -mvPosition.z - uCurveStart);
-  mvPosition.y -= uCurve * curveD * curveD;
-  gl_Position = projectionMatrix * mvPosition;
-}`;
+// Available to every shader as #include <curve_pars_vertex> / <curve_vertex> (after mvPosition).
+Object.assign(ShaderChunk as Record<string, string>, { curve_pars_vertex: curvePars, curve_vertex: curve });
 
 const CURVABLE = new Set([
   'MeshStandardMaterial',
@@ -38,9 +35,7 @@ export function curveMaterial<T extends Material>(mat: T): T {
     prev.call(mat, shader, renderer);
     shader.uniforms.uCurve = curveUniforms.uCurve;
     shader.uniforms.uCurveStart = curveUniforms.uCurveStart;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${CURVE_DECL}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n${CURVE_APPLY}`);
+    shader.vertexShader = inject(inject(shader.vertexShader, 'common', '#include <curve_pars_vertex>'), 'project_vertex', '#include <curve_vertex>');
   };
   mat.customProgramCacheKey = () => `${prevKey.call(mat)}|curve`;
   mat.needsUpdate = true;

@@ -1,4 +1,11 @@
 import { AdditiveBlending, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
+import { inject } from '../shaders/inject';
+import tunnelBorePars from '../shaders/fragment/tunnel-bore.pars.glsl?raw';
+import tunnelBore from '../shaders/fragment/tunnel-bore.glsl?raw';
+import lampHaloBegin from '../shaders/vertex/lamp-halo-begin.glsl?raw';
+import lampHaloVert from '../shaders/vertex/lamp-halo.glsl?raw';
+import pisteFlagPars from '../shaders/fragment/piste-flag.pars.glsl?raw';
+import pisteFlagFrag from '../shaders/fragment/piste-flag.glsl?raw';
 import { assets, type ProtoName } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { inFork, offPisteAt, PISTE_COLOR, type CourseDef } from '../game/courses';
@@ -69,30 +76,7 @@ function tunnelMountain(boreWidth: number) {
     mat.onBeforeCompile = (shader, renderer) => {
       snow.call(mat, shader, renderer);
       Object.assign(shader.uniforms, bore);
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>
-          uniform vec3 uBore[6];
-          uniform float uBoreCount;
-          uniform vec2 uBoreSize;
-          bool inBore(vec3 p) {
-            for (int i = 0; i < 2; i++) {
-              if (float(i) >= uBoreCount) break;
-              for (int k = 0; k < 2; k++) {
-                vec3 a = uBore[i * 3 + k];
-                vec3 b = uBore[i * 3 + k + 1];
-                vec2 ab = b.xz - a.xz;
-                float t = clamp(dot(p.xz - a.xz, ab) / dot(ab, ab), 0.0, 1.0);
-                float lat = length(p.xz - (a.xz + ab * t)) / uBoreSize.x;
-                float up = (p.y - mix(a.y, b.y, t)) / uBoreSize.y;
-                if (up > -0.3 && lat * lat + max(up, 0.0) * max(up, 0.0) < 1.0) return true;
-              }
-            }
-            return false;
-          }`,
-        )
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (inBore(vSnowP)) discard;');
+      shader.fragmentShader = inject(inject(shader.fragmentShader, 'common', tunnelBorePars), 'clipping_planes_fragment', tunnelBore);
     };
     mat.customProgramCacheKey = () => 'tunnel-mountain';
     return { geometry: p.geometry, material: mat as Material };
@@ -116,20 +100,7 @@ function haloMaterial(daylight = true) {
     toneMapped: false,
   });
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(0.0);\nvec2 haloOffset = position.xy;')
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-        float haloScale = 1.0;
-        #ifdef USE_INSTANCING
-          haloScale = length(instanceMatrix[0].xyz);
-        #endif
-        // Shrinks near the camera: no glare when passing a lamp.
-        haloScale *= smoothstep(2.0, 10.0, -mvPosition.z);
-        mvPosition.xy += haloOffset * haloScale;
-        gl_Position = projectionMatrix * mvPosition;`,
-      );
+    shader.vertexShader = inject(shader.vertexShader.replace('#include <begin_vertex>', lampHaloBegin), 'project_vertex', lampHaloVert);
   };
   mat.customProgramCacheKey = () => 'lamp-halo';
   if (daylight) haloMaterials.add(mat);
@@ -147,12 +118,7 @@ function pisteFlag(color: number) {
     const mat = (p.material as MeshStandardMaterial).clone();
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uFlag = { value: tint };
-      shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'uniform vec3 uFlag;\nvoid main() {')
-        .replace(
-          '#include <map_fragment>',
-          '#include <map_fragment>\n  if (diffuseColor.r - max(diffuseColor.g, diffuseColor.b) > 0.15) diffuseColor.rgb = uFlag * (0.45 + diffuseColor.r);',
-        );
+      shader.fragmentShader = inject(inject(shader.fragmentShader, 'common', pisteFlagPars), 'map_fragment', pisteFlagFrag);
     };
     mat.customProgramCacheKey = () => `piste-flag-${color}`;
     p.material = mat;

@@ -8,7 +8,9 @@ import {
   Points,
   ShaderMaterial,
   Vector3, type Texture } from 'three';
-import { CURVE_APPLY, CURVE_DECL, curveUniforms } from '../world/CurvedWorld';
+import { curveUniforms } from '../world/CurvedWorld';
+import particlesVert from '../shaders/vertex/particles.glsl?raw';
+import particlesFrag from '../shaders/fragment/particles.glsl?raw';
 
 export class Particles {
   readonly points: Points;
@@ -45,26 +47,8 @@ export class Particles {
       depthWrite: false,
       blending: opts.additive ? AdditiveBlending : NormalBlending,
       uniforms: { uPixelRatio: { value: opts.pixelRatio ?? 1 }, uMap: { value: opts.map ?? null }, ...curveUniforms },
-      vertexShader: /* glsl */ `
-        attribute float aSize; attribute vec3 aColor; attribute float aAlpha;
-        uniform float uPixelRatio;
-        ${CURVE_DECL}
-        varying vec3 vColor; varying float vAlpha;
-        void main() {
-          vColor = aColor; vAlpha = aAlpha;
-          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-          ${CURVE_APPLY}
-          vec4 mv = mvPosition;
-          gl_PointSize = aSize * uPixelRatio * 600.0 / max(-mv.z, 0.3);
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
-        varying vec3 vColor; varying float vAlpha;
-        void main() {
-          float a = texture2D(uMap, gl_PointCoord).a * vAlpha;
-          if (a < 0.01) discard;
-          gl_FragColor = vec4(vColor, a);
-        }`,
+      vertexShader: particlesVert,
+      fragmentShader: particlesFrag,
     });
     this.points = new Points(g, mat);
     this.points.frustumCulled = false;

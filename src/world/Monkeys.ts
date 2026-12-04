@@ -1,4 +1,6 @@
 import { AnimationMixer, Box3, Group, LoopRepeat, Vector3, type AnimationAction, type Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+import { inject } from '../shaders/inject';
+import furCutout from '../shaders/fragment/fur-cutout.glsl?raw';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/Assets';
 import { curveTree } from './CurvedWorld';
@@ -36,12 +38,8 @@ export class MonkeyTroop {
       mat.transparent = false;
       mat.emissiveIntensity = 0.35;
       mat.roughness = 0.9;
-      // Fur cards have a black background in the texture: discard it.
       mat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <map_fragment>',
-          '#include <map_fragment>\n  if (dot(diffuseColor.rgb, vec3(1.0)) < 0.09) discard;',
-        );
+        shader.fragmentShader = inject(shader.fragmentShader, 'map_fragment', furCutout);
       };
       mat.customProgramCacheKey = () => 'macaque-cutout';
       mat.needsUpdate = true;

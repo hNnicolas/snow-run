@@ -150,6 +150,7 @@ src/
   fx/      Particles, Trail, Fireworks
   audio/   Music and sound effects
   ui/      DOM UI (HUD, dialogs, shop), 3D previews, texts
+  shaders/ GLSL: vertex/ and fragment/ (full shaders and chunks injected into three.js materials)
 assets-src/  Source glTF models, packed into public/assets/models
 ```
 

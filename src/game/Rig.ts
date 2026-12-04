@@ -16,6 +16,12 @@ import {
   Vector3,
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { inject } from "../shaders/inject";
+import heroVertPars from "../shaders/vertex/hero.pars.glsl?raw";
+import heroVert from "../shaders/vertex/hero.glsl?raw";
+import heroFragPars from "../shaders/fragment/hero.pars.glsl?raw";
+import heroFabric from "../shaders/fragment/hero-fabric.glsl?raw";
+import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
 import { damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
@@ -99,27 +105,12 @@ function heroMaterial(src: MeshStandardMaterial) {
   mat.roughness = 0.72;
   mat.metalness = 0;
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vFabric;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvFabric = position;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vFabric;")
-      .replace(
-        "#include <map_fragment>",
-        `#include <map_fragment>
-        vec3 fp = vFabric * 140.0;
-        float weave = sin(fp.x + sin(fp.y * 0.5)) * sin(fp.y + sin(fp.z * 0.5)) * sin(fp.z);
-        diffuseColor.rgb *= 0.965 + 0.035 * weave;`,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        `#include <emissivemap_fragment>
-        float rim = pow(1.0 - saturate(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-        totalEmissiveRadiance += diffuseColor.rgb * rim * 0.45;`,
-      );
+    shader.vertexShader = inject(inject(shader.vertexShader, "common", heroVertPars), "begin_vertex", heroVert);
+    shader.fragmentShader = inject(
+      inject(inject(shader.fragmentShader, "common", heroFragPars), "map_fragment", heroFabric),
+      "emissivemap_fragment",
+      heroRim,
+    );
   };
   mat.customProgramCacheKey = () => "hero";
   heroMaterials.set(src, mat);

@@ -1,0 +1,11 @@
+uniform vec3 uTint;
+uniform vec3 uHaze;
+uniform vec2 uCenter;
+uniform float uRadius;
+uniform float uTop;
+uniform float uBottom;
+uniform float uSnowLine;
+uniform float uSnowBase;
+uniform vec3 uRock;
+uniform float uRockMix;
+varying vec3 vWorld;

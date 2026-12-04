@@ -1,4 +1,16 @@
 import { Box3, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, Vector2, Vector3, type MeshStandardMaterial, type Object3D } from 'three';
+import { inject } from '../shaders/inject';
+import peakVertPars from '../shaders/vertex/mountain-peak.pars.glsl?raw';
+import peakVert from '../shaders/vertex/mountain-peak.glsl?raw';
+import peakFragPars from '../shaders/fragment/mountain-peak.pars.glsl?raw';
+import peakFrag from '../shaders/fragment/mountain-peak.glsl?raw';
+import peakHaze from '../shaders/fragment/mountain-peak-haze.glsl?raw';
+import floorFragPars from '../shaders/fragment/valley-floor.pars.glsl?raw';
+import floorFrag from '../shaders/fragment/valley-floor.glsl?raw';
+import summitVertPars from '../shaders/vertex/summit.pars.glsl?raw';
+import summitVert from '../shaders/vertex/summit.glsl?raw';
+import summitFragPars from '../shaders/fragment/summit.pars.glsl?raw';
+import summitFrag from '../shaders/fragment/summit.glsl?raw';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { assets } from '../core/Assets';
 import { rng } from '../util/math';
@@ -38,35 +50,8 @@ export class Mountains {
       shader.uniforms.uMaxY = { value: size.y };
       shader.uniforms.uHaze = this.haze;
       shader.uniforms.uHazeAmount = this.hazeAmount;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vH;\nvarying float vUp;\nvarying vec2 vXZ;')
-        .replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-          vH = position.y;
-          vXZ = position.xz;
-          mat3 toWorld = mat3(modelMatrix);
-          #ifdef USE_INSTANCING
-            toWorld = toWorld * mat3(instanceMatrix);
-          #endif
-          vUp = normalize(toWorld * objectNormal).y;`,
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uMaxY;\nuniform vec3 uHaze;\nuniform float uHazeAmount;\nvarying float vH;\nvarying float vUp;\nvarying vec2 vXZ;')
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
-          float h01 = clamp(vH / uMaxY, 0.0, 1.0);
-          float edge = sin(vXZ.x * 9.0) * sin(vXZ.y * 7.0) * 0.06;
-          float snow = clamp(smoothstep(0.55, 0.8, h01 + edge) + smoothstep(0.62, 0.85, vUp + edge) * smoothstep(0.1, 0.3, h01), 0.0, 1.0);
-          diffuseColor.rgb = mix(vec3(0.33, 0.35, 0.4), vec3(0.94, 0.96, 1.0), snow);`,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `float foot = 1.0 - smoothstep(0.02, 0.45, clamp(vH / uMaxY, 0.0, 1.0));
-          outgoingLight = mix(outgoingLight, uHaze, clamp(uHazeAmount + foot * 0.97, 0.0, 1.0));
-          #include <opaque_fragment>`,
-        );
+      shader.vertexShader = inject(inject(shader.vertexShader, 'common', peakVertPars), 'begin_vertex', peakVert);
+      shader.fragmentShader = inject(inject(inject(shader.fragmentShader, 'common', peakFragPars), 'map_fragment', peakFrag), 'opaque_fragment', peakHaze, true);
     };
     mat.customProgramCacheKey = () => 'mountain-peak';
     this.peakMaterial = mat;
@@ -103,16 +88,7 @@ export class Mountains {
     mat.userData.noCurve = true;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uHaze = this.haze;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vDist;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDist = length(position.xz);');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uHaze;\nvarying float vDist;')
-        .replace(
-          '#include <opaque_fragment>',
-          `outgoingLight = uHaze;
-          #include <opaque_fragment>`,
-        );
+      shader.fragmentShader = inject(inject(shader.fragmentShader, 'common', floorFragPars), 'opaque_fragment', floorFrag, true);
     };
     mat.customProgramCacheKey = () => 'valley-floor';
     const floor = new Mesh(geo, mat);
@@ -169,25 +145,8 @@ export class Mountains {
         shader.uniforms.uSnowBase = { value: look.snowBase };
         shader.uniforms.uRock = { value: look.rock ?? new Color(1, 1, 1) };
         shader.uniforms.uRockMix = { value: look.rock ? 0.75 : 0 };
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform vec3 uHaze;\nuniform vec2 uCenter;\nuniform float uRadius;\nuniform float uTop;\nuniform float uBottom;\nuniform float uSnowLine;\nuniform float uSnowBase;\nuniform vec3 uRock;\nuniform float uRockMix;\nvarying vec3 vWorld;')
-          .replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-            float r01 = length(vWorld.xz - uCenter) / uRadius;
-            if (r01 > 1.0) discard;
-            float h01 = clamp((vWorld.y - uBottom) / (uTop - uBottom), 0.0, 1.0);
-            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-            float line = uSnowLine + (0.5 - lum) * 0.16;
-            float cover = mix(uSnowBase, 1.0, smoothstep(line - 0.12, line + 0.06, h01));
-            vec3 rock = mix(diffuseColor.rgb, uRock * (0.7 + 0.6 * lum), uRockMix);
-            diffuseColor.rgb = mix(rock, vec3(0.92, 0.95, 1.0) * (0.72 + 0.28 * lum), cover) * uTint;
-            float foot = max(1.0 - smoothstep(0.04, 0.24, h01), smoothstep(0.6, 1.0, r01));
-            diffuseColor.rgb = mix(diffuseColor.rgb, uHaze, foot);`,
-          );
+        shader.vertexShader = inject(inject(shader.vertexShader, 'common', summitVertPars), 'begin_vertex', summitVert);
+        shader.fragmentShader = inject(inject(shader.fragmentShader, 'common', summitFragPars), 'map_fragment', summitFrag);
       };
       mat.customProgramCacheKey = () => 'summit-snow';
       mesh.material = mat;
