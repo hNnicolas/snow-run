@@ -28,6 +28,7 @@ import { Scenery } from './Scenery';
 import { Sky } from './Sky';
 import { Snowfall } from './Snowfall';
 import { CHUNK_LENGTH, Terrain } from './Terrain';
+import { GroomerTracks, type GroomedBand } from './GroomerTracks';
 import { Track } from './Track';
 
 const ORIGIN = new Vector3();
@@ -51,6 +52,8 @@ export class World {
   terrain!: Terrain;
   scenery!: Scenery;
   spawner!: Spawner;
+  private groomed: GroomerTracks | null = null;
+  private bands: GroomedBand[] = [];
   lift: ChairLift | null = null;
   private troop: MonkeyTroop | null = null;
   readonly sky = new Sky();
@@ -139,6 +142,9 @@ export class World {
     this.spawner = new Spawner(this.track, def);
     this.spawner.relaxed = this.relaxed;
     this.root.add(this.terrain.group, this.scenery.group, this.spawner.group);
+    this.groomed = new GroomerTracks(this.track);
+    this.groomed.setTint(this.groomedTint());
+    this.root.add(this.groomed.mesh);
     if (def.id === 'japan') {
       this.troop = new MonkeyTroop(this.scenery.monkeys);
       this.root.add(this.troop.group);
@@ -175,6 +181,7 @@ export class World {
     this.ambient.intensity = a.ambient;
     this.fog.color.copy(a.fog);
     sharedUniforms.uSnowColor.value.copy(a.snowTint).multiplyScalar(0.96);
+    this.groomed?.setTint(this.groomedTint());
     sharedUniforms.uSparkle.value = this.softLights ? 0.3 : id === 'night' ? 0.6 : 1;
     setHaloOpacity(Math.min(1, 0.12 + a.glow * 0.6) * (this.softLights ? 0.6 : 1));
     for (const m of glowMaterials) {
@@ -281,8 +288,14 @@ export class World {
     this.lift?.update(s, time);
     this.troop?.update(dt, s);
     this.spawner.update(dt, time, s, speed, ahead, false);
+    this.groomed?.update(this.spawner.groomedBands(s, ahead, this.bands));
     sharedUniforms.uTime.value = time;
     sharedUniforms.uCamPos.value.copy(camPos);
+  }
+
+  /** Groomed snow reads a touch brighter than the slope, bluish at night. */
+  private groomedTint() {
+    return this.ambiance?.id === 'night' ? new Color(0x8293c4) : new Color(0xdfe7f4);
   }
 
   dispose() {
@@ -290,6 +303,8 @@ export class World {
     this.terrain.dispose();
     this.scenery.dispose();
     this.spawner.dispose();
+    this.groomed?.dispose();
+    this.groomed = null;
     this.lift?.dispose();
     this.lift = null;
     this.troop?.dispose();

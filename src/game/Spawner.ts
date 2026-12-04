@@ -33,6 +33,7 @@ import {
   goldMaterial,
   iceMaterial,
 } from "../world/props";
+import type { GroomedBand } from "../world/GroomerTracks";
 import { courseProgress, inFork, OFF_PISTE_LANE, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, TRICK_GRAVITY, type Kicker } from "./Player";
 import { Rig } from "./Rig";
@@ -53,6 +54,8 @@ const POOL_SIZE: Record<PoolKind, number> = { sled: 4, reindeer: 4, skier: 4, sl
 export const GROOMER_LEN = 5.4;
 export const GROOMER_ROOF = 3;
 const GROOMER_RAMP = 6;
+/** Groomed band already laid uphill of a snowcat when it appears. */
+const GROOMED_BEHIND = 30;
 
 let coinMaterial: MeshStandardMaterial | null = null;
 
@@ -305,6 +308,8 @@ export interface Obstacle {
   /** Pooled object, returned when its chunk is released. */
   pooled?: Pooled;
   ramp?: Kicker;
+  /** Snowcats: start of the groomed band they leave behind. */
+  groomedFrom?: number;
   move?: {
     from: number;
     to: number;
@@ -800,6 +805,7 @@ export class Spawner {
         hit: false,
         passed: false,
         move: { from: 0, to: 0, speed: 0, started: false, t: 0, downhill: v * 0.45, limit: s + SKIER_RESERVE * v },
+        groomedFrom: s - GROOMER_LEN / 2 - GROOMED_BEHIND,
       });
       this.flakeLine(chunk, s - 8, free, 5);
       this.nextRow += SKIER_RESERVE * v;
@@ -830,6 +836,7 @@ export class Spawner {
       hit: false,
       passed: false,
       ramp: kicker,
+      groomedFrom: body - GROOMER_LEN / 2 - GROOMED_BEHIND,
     });
     for (let i = 0; i < 4; i++) {
       const fs = back + 0.8 + i * 1.8;
@@ -1217,6 +1224,18 @@ export class Spawner {
 
   commit() {
     this.scatter.commit();
+  }
+
+  /** Groomed bands of the snowcats around the player, nearest first. */
+  groomedBands(ps: number, view: number, out: GroomedBand[]) {
+    out.length = 0;
+    for (const o of this.obstacles) {
+      if (o.kind !== "groomer" || o.groomedFrom === undefined) continue;
+      const to = o.s - o.halfL;
+      if (to < ps - 60 || o.groomedFrom > ps + view) continue;
+      out.push({ from: Math.max(o.groomedFrom, ps - 60), to, d: o.d });
+    }
+    return out.sort((a, b) => Math.abs(a.to - ps) - Math.abs(b.to - ps));
   }
 
   update(
