@@ -1,5 +1,9 @@
-import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, Vector3 } from 'three';
-import { curveMaterial } from '../world/CurvedWorld';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import grooveVertPars from '../shaders/vertex/groove.pars.glsl?raw';
+import grooveVert from '../shaders/vertex/groove.glsl?raw';
+import grooveFragPars from '../shaders/fragment/groove.pars.glsl?raw';
+import grooveFrag from '../shaders/fragment/groove.glsl?raw';
+import { reliefMaterial } from './snowRelief';
 
 export class Trail {
   readonly mesh: Mesh;
@@ -13,28 +17,33 @@ export class Trail {
 
   constructor(private segments: number, tracks: 'ski' | 'board') {
     this.strips = tracks === 'ski' ? 2 : 1;
-    this.width = tracks === 'ski' ? 0.1 : 0.28;
+    // Wider than the edge itself: the banked lips are part of the groove.
+    this.width = tracks === 'ski' ? 0.17 : 0.4;
     const strips = this.strips;
     this.pos = new Float32Array(segments * 2 * strips * 3);
     const idx: number[] = [];
+    // x across the groove, y age along the trail (slot i always holds the i-th newest point).
+    const groove = new Float32Array(segments * 2 * strips * 2);
     for (let k = 0; k < strips; k++) {
-      for (let i = 0; i < segments - 1; i++) {
+      for (let i = 0; i < segments; i++) {
         const a = (k * segments + i) * 2;
-        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        groove.set([0, i / (segments - 1), 1, i / (segments - 1)], a * 2);
+        if (i < segments - 1) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
       }
     }
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(DynamicDrawUsage));
+    g.setAttribute('aGroove', new BufferAttribute(groove, 2));
     g.setIndex(idx);
     this.mat = new MeshBasicMaterial({
       color: new Color(0xaab8d0),
       transparent: true,
-      opacity: 0.5,
       depthWrite: false,
+      side: DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-    curveMaterial(this.mat);
+    reliefMaterial(this.mat, { key: 'groove', vertPars: grooveVertPars, vert: grooveVert, fragPars: grooveFragPars, frag: grooveFrag });
     this.mesh = new Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;

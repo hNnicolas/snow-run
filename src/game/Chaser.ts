@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { defaultGear } from './Gear';
 import { boardModel, skiModel } from './GearModels';
 import { assets } from '../core/Assets';
+import { Footprints } from '../fx/Footprints';
 import { damp } from '../util/math';
 import { curveTree } from '../world/CurvedWorld';
 import { LANE_WIDTH, type Track } from '../world/Track';
@@ -104,10 +105,14 @@ export class Chaser {
   private creature: Creature | null = null;
   /** Instructor gear touching the snow (skis or board), for its tracks. */
   private gear: Object3D[] = [];
+  /** Yeti feet: planted when the ankle drops back to its lowest. */
+  private feet: { bone: Object3D; side: 1 | -1; floor: number; down: boolean }[] = [];
+  readonly prints = new Footprints(1.35);
   private action: AnimationAction | null = null;
   private dist = 40;
   private d = 0;
   private t = 0;
+  private tmp = new Vector3();
   caught = false;
 
   constructor() {
@@ -137,6 +142,7 @@ export class Chaser {
     this.creature = null;
     this.action = null;
     this.gear = [];
+    this.feet = [];
     if (name) {
       let c = this.creatures[name];
       if (!c) {
@@ -160,6 +166,11 @@ export class Chaser {
       }
       this.creature = c;
       const parts = name === 'ski-instructor' ? ['skiL', 'skiR'] : name === 'snowboarder' ? ['Snowboard_5'] : [];
+      if (name === 'yeti')
+        this.feet = (['L', 'R'] as const).flatMap((k) => {
+          const bone = c.model.getObjectByName(`Foot${k}`);
+          return bone ? [{ bone, side: k === 'L' ? (-1 as const) : (1 as const), floor: Infinity, down: true }] : [];
+        });
       this.gear = c.gear.length ? c.gear : parts.map((n) => c.model.getObjectByName(n)).filter((o): o is Object3D => !!o);
     }
     this.reset();
@@ -187,10 +198,30 @@ export class Chaser {
     this.dist = 40;
     this.caught = false;
     this.root.visible = false;
+    this.prints.clear();
+  }
+
+  private footfalls(track: Track) {
+    if (!this.feet.length) return;
+    this.root.updateMatrixWorld(true);
+    for (const f of this.feet) {
+      const at = f.bone.getWorldPosition(this.tmp);
+      const h = at.y - this.root.position.y;
+      f.floor = Math.min(f.floor, h);
+      if (f.down) {
+        if (h > f.floor + 0.18) f.down = false;
+        continue;
+      }
+      if (h > f.floor + 0.06) continue;
+      f.down = true;
+      const s = -at.z + 0.1;
+      this.prints.press(track, s, at.x - track.cx(s), f.side, this.t);
+    }
   }
 
   update(dt: number, track: Track, p: Player, active: boolean, reducedMotion: boolean) {
     this.t += dt;
+    this.prints.update(this.t);
     const target = this.caught ? 0.9 : active ? 2.1 : 40;
     this.dist = damp(this.dist, target, active || this.caught ? 2.2 : 0.8, dt);
     if (this.dist > 30) {
@@ -210,6 +241,7 @@ export class Chaser {
     if (monster && monster.run) {
       this.play(this.caught ? monster.punch : monster.run, this.caught);
       monster.mixer.update(dt);
+      this.footfalls(track);
     } else if (monster?.ride) {
       // Gliding: carving sway instead of running strides.
       const sway = reducedMotion ? 0 : Math.sin(this.t * 1.8);

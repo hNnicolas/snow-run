@@ -373,6 +373,8 @@ export class Game {
       t.setTint(this.world.ambiance.id === 'night' ? new Color(0x6c7fb0) : new Color(0xb4c2da));
       this.engine.scene.add(t.mesh);
     }
+    this.chaser.prints.setTint(this.world.ambiance.id === 'night' ? NIGHT_TRAIL : DAY_TRAIL);
+    this.engine.scene.add(this.chaser.prints.mesh);
     const s = this.state === 'menu' ? 30 : 4;
     this.player.reset(s);
     if (this.state === 'menu') this.startAutopilot();
@@ -793,6 +795,7 @@ export class Game {
     this.world.setAmbiance(id);
     this.updateBloom();
     this.trail.setTint(id === 'night' ? NIGHT_TRAIL : DAY_TRAIL);
+    for (const t of [...Object.values(this.coachTrail), this.chaser.prints]) t.setTint(id === 'night' ? NIGHT_TRAIL : DAY_TRAIL);
   }
 
   private tickWeather(dt: number, progress: number) {
