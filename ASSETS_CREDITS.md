@@ -25,11 +25,10 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Vending Machine | Don Carson | https://poly.pizza/m/0CX6wj64Swu | CC-BY 3.0 | Japan Powder map |
 | JapaneseWhiteFox | Aimi Sekiguchi | https://poly.pizza/m/6GBcyh7RSuB | CC-BY 3.0 | Japan Powder map |
 | Music tracks (Ski Show, Snowboard Show, Speed Racing, Motivation by alexzavesa, Kawaii Japan) | supplied by the project owner | — | per source | One track per map, re-encoded at 96 kbps |
-| Santa Hat | J-Toastie | https://poly.pizza/m/84MpXMAPNQ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
-| Cat Beanie | J-Toastie | https://poly.pizza/m/draiTvOLMQ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
-| Frog Hat | J-Toastie | https://poly.pizza/m/IBL2UX2eOZ | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
-| Surfboard | Poly by Google | https://poly.pizza/m/dkwqsVsI2R0 | CC-BY 3.0 | Shop gear (hats, glasses, powder surf board) |
-| Glasses / Pixel Glasses | iPoly3D | https://poly.pizza/m/Zh87A7UV3V | CC0 | Shop gear (hats, glasses, powder surf board) |
+| Santa Hat | J-Toastie | https://poly.pizza/m/84MpXMAPNQ | CC-BY 3.0 | Shop gear (hats, glasses) |
+| Cat Beanie | J-Toastie | https://poly.pizza/m/draiTvOLMQ | CC-BY 3.0 | Shop gear (hats, glasses) |
+| Frog Hat | J-Toastie | https://poly.pizza/m/IBL2UX2eOZ | CC-BY 3.0 | Shop gear (hats, glasses) |
+| Glasses / Pixel Glasses | iPoly3D | https://poly.pizza/m/Zh87A7UV3V | CC0 | Shop gear (hats, glasses) |
 | PS1 Japanese Macaque (Snow Monkey), animated | uosew | https://sketchfab.com/3d-models/ps1-japanese-macaque-snow-monkey-ab43f905bcc545808ff8b797ff92eda8 | CC-BY 4.0 | Snow macaques bathing in the onsen (compressed, black texel cut-out shader) |
 | Japanese house "minka" (gassho farmhouses) | kolya5561 | https://sketchfab.com/3d-models/1b757cde000240cb84d571032946bfe6 | CC-BY 4.0 | Japan: thatched gassho farmhouses (textures resized to WebP, compressed) |
 | Minka House (Japanese Traditional House) | FinnyInTheBinny | https://sketchfab.com/3d-models/01ddb345553c4ddf9bd51400406434bb | CC-BY 4.0 | Japan: ryokan room with tatami and shoji (textures resized to WebP, compressed) |

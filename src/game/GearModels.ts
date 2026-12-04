@@ -54,7 +54,7 @@ function centered(src: Object3D, longZ = false) {
 export function boardModel(item: GearItem, length: number) {
   const { group, size } = centered(assets.gear(item.model ?? 'pro-snowboard'), true);
   const accent = item.accent && item.accent !== item.color ? item.accent : 0x1b1b1f;
-  const deck = item.model === 'board-surf' ? 'Mat' : item.model ? BOARD_DECK : PRO_BOARD_DECK;
+  const deck = item.model ? BOARD_DECK : PRO_BOARD_DECK;
   recolor(group, (n) => (n === deck ? { color: item.color, roughness: 0.45 } : { color: accent, roughness: 0.7 }));
   const k = length / size.z;
   group.scale.setScalar(k);
@@ -72,6 +72,30 @@ export function gogglesModel(item: GearItem, width: number) {
   return group;
 }
 
+/** Some ski models come pitched: lays the base flat (lowest points of the front and back thirds level). */
+function levelBase(obj: Object3D) {
+  obj.updateMatrixWorld(true);
+  const pts: Vector3[] = [];
+  obj.traverse((o) => {
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    const n = mesh.geometry.getAttribute('position').count;
+    for (let i = 0; i < n; i++) pts.push(mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld));
+  });
+  if (!pts.length) return obj;
+  const zs = pts.map((p) => p.z);
+  const z0 = Math.min(...zs);
+  const len = Math.max(...zs) - z0;
+  const low = (from: number, to: number) =>
+    pts.filter((p) => p.z >= z0 + len * from && p.z <= z0 + len * to).reduce((a, p) => (p.y < a.y ? p : a), new Vector3(0, Infinity, 0));
+  const back = low(0.2, 0.4);
+  const front = low(0.6, 0.8);
+  const level = new Group();
+  level.add(obj);
+  level.rotation.x = Math.atan2(front.y - back.y, front.z - back.z);
+  return level;
+}
+
 export function skiModel(item: GearItem, length: number) {
   const src = assets.gear(item.model ?? 'pro-skis').clone(true);
   const right: Object3D[] = [];
@@ -82,7 +106,7 @@ export function skiModel(item: GearItem, length: number) {
   const pivot = new Group();
   pivot.add(src);
   pivot.rotation.x = -Math.PI / 2;
-  const { group, size } = centered(pivot);
+  const { group, size } = centered(levelBase(pivot));
   group.traverse((o) => {
     const mesh = o as Mesh;
     if (!mesh.isMesh) return;

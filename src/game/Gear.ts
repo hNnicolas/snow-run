@@ -53,8 +53,8 @@ export const GEAR: GearItem[] = [
   { id: 'skis-sakura', slot: 'skis', model: 'freeride-skis', rarity: 'legendary', price: 45, currency: 'gems', color: 0xff9ec7, accent: 0xffffff, bonus: { agility: 0.3, score: 0.12 } },
 
   { id: 'board-neon', slot: 'board', rarity: 'rare', price: 1600, currency: 'flakes', color: 0x39ff88, accent: 0x111418, bonus: { tricks: 0.3 } },
-  { id: 'board-surf', slot: 'board', rarity: 'epic', price: 4200, currency: 'flakes', color: 0x7fe0c9, accent: 0x0b5f6a, model: 'board-surf', bonus: { tricks: 0.45, score: 0.05 } },
-  { id: 'board-koi', slot: 'board', rarity: 'legendary', price: 50, currency: 'gems', color: 0xff5a3c, accent: 0xfff4e0, model: 'board-surf', bonus: { tricks: 0.6, score: 0.12 } },
+  { id: 'board-surf', slot: 'board', rarity: 'epic', price: 4200, currency: 'flakes', color: 0x7fe0c9, accent: 0x0b5f6a, model: 'snowboard', bonus: { tricks: 0.45, score: 0.05 } },
+  { id: 'board-koi', slot: 'board', rarity: 'legendary', price: 50, currency: 'gems', color: 0xff5a3c, accent: 0xfff4e0, model: 'snowboard', bonus: { tricks: 0.6, score: 0.12 } },
 
   { id: 'suit-alpine', slot: 'suit', rarity: 'rare', price: 1500, currency: 'flakes', color: 0xd8282f, accent: 0xffffff, bonus: { flakes: 0.1 } },
   { id: 'suit-camo', slot: 'suit', rarity: 'rare', price: 1800, currency: 'flakes', color: 0xe9edf3, accent: 0x8a96a8, bonus: { flakes: 0.12 } },

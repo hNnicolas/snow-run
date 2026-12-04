@@ -238,7 +238,7 @@ const en = {
   'gear.skis-sunset': 'Sunset',
   'gear.skis-sakura': 'Sakura',
   'gear.board-neon': 'Neon',
-  'gear.board-surf': 'Powder surf',
+  'gear.board-surf': 'Freeride',
   'gear.board-koi': 'Koi',
   'gear.suit-alpine': 'Alpine red',
   'gear.suit-camo': 'Snow camo',

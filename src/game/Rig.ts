@@ -14,6 +14,7 @@ import {
   SkinnedMesh,
   Quaternion,
   Vector3,
+  Raycaster,
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { inject } from "../shaders/inject";
@@ -180,6 +181,10 @@ export class Rig {
   private profile: RigProfile;
   private skis: Object3D[] = [];
   private board: Object3D | null = null;
+  /** Height of the ski / board top surface under the bindings, in body space. */
+  private deck = 0.03;
+  /** Binding centre relative to the ski origin, along the ski: the boot goes there. */
+  private bindZ = -0.05;
   private poles: Object3D[] = [];
   private t = 0;
   private base: { o: Object3D; p: Vector3; q: Quaternion }[] = [];
@@ -327,6 +332,7 @@ export class Rig {
 
     this.body.add(facing);
     this.root.add(this.body);
+    this.deck = this.deckHeight();
     curveTree(this.root);
     if (profile.kind === "quaternius") this.bindTargets();
     this.play("idle");
@@ -435,7 +441,7 @@ export class Rig {
     const R = this.body.worldToLocal(fr.getWorldPosition(tmpB));
     // Foot bones sit at the sole: soles on the ski / board top surface.
     const top = 0.02;
-    const targetY = 0.03 + top;
+    const targetY = this.deck + top;
     tmpV.set(-(L.x + R.x) / 2, targetY - Math.min(L.y, R.y), -(L.z + R.z) / 2);
     // Hips stay above 72 % of the leg (55 % ducking): crouches stay on the feet, not the knees.
     const leg = b.legL.getWorldPosition(tmpH).distanceTo(b.kneeL.getWorldPosition(tmpK)) + tmpK.distanceTo(fl.getWorldPosition(tmpF));
@@ -449,8 +455,8 @@ export class Rig {
         const s = this.skis[i];
         if (!s) continue;
         s.position.x = foot.x;
-        s.position.z = foot.z + 0.05;
-        foot.y = s.position.y + top;
+        s.position.z = foot.z + this.bindZ;
+        foot.y = targetY;
       }
     } else {
       // Bindings on the board axis, stance width kept from the instructor.
@@ -461,6 +467,50 @@ export class Rig {
     }
     this.reach(b.legL, b.kneeL, fl, this.body.localToWorld(L));
     this.reach(b.legR, b.kneeR, fr, this.body.localToWorld(R));
+  }
+
+  /**
+   * Gear top under the bindings. Shop boards differ in thickness, rocker and fins: the hull
+   * rests on the snow (a fin sinks in), the soles on its top.
+   */
+  private deckHeight() {
+    const board = this.board;
+    const ray = new Raycaster();
+    this.root.updateMatrixWorld(true);
+    if (!board) {
+      // Ski top in front of and behind the bindings, plus the binding plate under the boot.
+      const ski = this.skis[0];
+      if (!ski) return 0.03;
+      const top = (dz: number) => {
+        ray.set(this.body.localToWorld(tmpA.set(ski.position.x, 2, ski.position.z + dz)), tmpDir.set(0, -1, 0));
+        const hit = ray.intersectObject(ski, true)[0];
+        return hit ? this.body.worldToLocal(hit.point).y : null;
+      };
+      const samples: [number, number][] = [];
+      for (let dz = -0.7; dz <= 0.7; dz += 0.02) {
+        const y = top(dz);
+        if (y !== null) samples.push([dz, y]);
+      }
+      if (!samples.length) return 0.03;
+      // Bare ski: the lower half of the mid-section; bindings stand above it.
+      const mid = samples.filter(([dz]) => Math.abs(dz) < 0.55).map(([, y]) => y).sort((a, b) => a - b);
+      const bare = mid[Math.floor(mid.length * 0.25)] ?? samples[0][1];
+      const raised = samples.filter(([dz, y]) => Math.abs(dz) < 0.55 && y > bare + 0.01).map(([dz]) => dz);
+      if (raised.length) this.bindZ = -(Math.min(...raised) + Math.max(...raised)) / 2;
+      return bare + 0.02;
+    }
+    const cast = (z: number, from: number) => {
+      ray.set(this.body.localToWorld(tmpA.set(0, from, z)), tmpDir.set(0, -Math.sign(from), 0));
+      const hit = ray.intersectObject(board, true)[0];
+      return hit ? this.body.worldToLocal(hit.point).y : null;
+    };
+    const zs = [-0.22, 0, 0.22];
+    const tops = zs.map((z) => cast(z, 2)).filter((y): y is number => y !== null);
+    const hulls = zs.map((z) => cast(z, -2)).filter((y): y is number => y !== null);
+    if (!tops.length || !hulls.length) return 0.03;
+    const sink = Math.min(...hulls) - 0.03;
+    board.position.y -= sink;
+    return tops.reduce((a, b) => a + b) / tops.length - sink;
   }
 
   /** Moves a bone by a body-space offset. */
