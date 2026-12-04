@@ -23,7 +23,7 @@ import heroFragPars from "../shaders/fragment/hero.pars.glsl?raw";
 import heroFabric from "../shaders/fragment/hero-fabric.glsl?raw";
 import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
-import { damp } from "../util/math";
+import { clamp, damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
@@ -84,6 +84,23 @@ export interface Pose {
   flip?: number;
   /** Grab 0..1: hand reaches for the board or skis. */
   grab?: number;
+  /** Ground push from bumps, -1..1. */
+  load?: number;
+}
+
+/** Critically-ish damped spring: slight overshoot reads as a body, not a tween. */
+class Spring {
+  x = 0;
+  v = 0;
+  step(target: number, omega: number, zeta: number, dt: number) {
+    const n = Math.max(1, Math.ceil(Math.min(dt, 0.5) / 0.016));
+    const h = Math.min(dt, 0.5) / n;
+    for (let i = 0; i < n; i++) {
+      this.v += (omega * omega * (target - this.x) - 2 * zeta * omega * this.v) * h;
+      this.x += this.v * h;
+    }
+    return this.x;
+  }
 }
 
 /** Flip pivot height: the rider turns around the waist, not the feet. */
@@ -157,6 +174,10 @@ export class Rig {
   private tuck = 0;
   private crouch = 0;
   private grab = 0;
+  private leanS = new Spring();
+  private comp = new Spring();
+  private airT = 0;
+  private wasAir = false;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -327,7 +348,17 @@ export class Rig {
       r.p.copy(r.o.position);
       r.q.copy(r.o.quaternion);
     }
-    this.lean = damp(this.lean, pose.lean, 10, dt);
+    if (this.profile.kind === "quaternius") {
+      this.lean = this.leanS.step(pose.lean, 9, 0.55, dt);
+      // Landing and bumps load the knees, which spring back.
+      if (pose.air) this.airT += dt;
+      else if (this.wasAir) {
+        this.comp.v += Math.min(1.4, 0.3 + this.airT * 1.3) * 5;
+        this.airT = 0;
+      }
+      this.wasAir = pose.air;
+      this.comp.step(Math.max(0, pose.load ?? 0) * 0.35, 13, 0.42, dt);
+    } else this.lean = damp(this.lean, pose.lean, 10, dt);
     this.tuck = damp(this.tuck, pose.tuck, 6, dt);
     this.crouch = damp(this.crouch, pose.crouch, 16, dt);
     this.grab = damp(this.grab, pose.grab ?? 0, 14, dt);
@@ -414,21 +445,29 @@ export class Rig {
     const b = this.bones;
     const ski = this.discipline === "ski";
     const lean = this.lean;
-    const knee = 0.32 + flex * 0.45;
+    // Lean velocity: head and chest turn into the curve before the body tips.
+    const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35);
+    const absorb = clamp(this.comp.x, -0.1, 0.6);
+    const breath = Math.sin(this.t * 1.7) * 0.018 * (1 - pose.speed * 0.6);
+    const knee = 0.32 + flex * 0.45 + absorb;
     const inL = Math.max(0, lean) * 0.35;
     const inR = Math.max(0, -lean) * 0.35;
     if (ski) {
       this.bend(b.legL, b.kneeL, knee + inL);
       this.bend(b.legR, b.kneeR, knee + inR);
       this.drop(b.root, 0.9 * (1 - Math.cos(knee + (inL + inR) / 2)));
-      this.turn(b.torso, "x", 0.28 + flex * 0.35 + wob);
+      this.turn(b.torso, "x", 0.28 + flex * 0.35 + wob + breath + absorb * 0.4);
       this.turn(b.torso, "z", -lean * 0.2);
-      this.turn(b.head, "x", -0.2 - flex * 0.25);
+      this.turn(b.torso, "y", steer * 0.8);
+      // Head keeps the horizon level and looks into the turn.
+      this.turn(b.head, "x", -0.2 - flex * 0.25 - absorb * 0.3);
+      this.turn(b.head, "z", -lean * 0.22);
+      this.turn(b.head, "y", steer * 0.6);
       for (const [i, arm] of [b.armL, b.armR].entries()) {
         const s = i === 0 ? 1 : -1;
         const plant = !pose.air ? Math.max(0, Math.sin(this.t * 4.5 + i * Math.PI)) * 0.2 * (1 - flex) * pose.speed : 0;
-        this.turn(arm, "z", -s * 1.15);
-        this.turn(arm, "x", -0.75 - flex * 0.3 + plant);
+        this.turn(arm, "z", -s * (1.15 - absorb * 0.5) + steer * 0.4);
+        this.turn(arm, "x", -0.75 - flex * 0.3 + plant - absorb * 0.3);
       }
       this.carveSki(false, 0.13);
       this.root.updateMatrixWorld(true);
@@ -447,11 +486,14 @@ export class Rig {
       this.bend(b.legL, b.kneeL, k);
       this.bend(b.legR, b.kneeR, k);
       this.drop(b.root, 0.9 * (1 - Math.cos(k)) + 0.03);
-      this.turn(b.torso, "y", 0.45);
-      this.turn(b.torso, "x", 0.12 + heel * 0.35 - toe * 0.1 + flex * 0.2 + wob);
-      this.turn(b.head, "y", 0.7);
-      this.turn(b.armL, "z", -0.75 - heel * 0.2);
-      this.turn(b.armR, "z", 0.75 + heel * 0.2);
+      this.turn(b.torso, "y", 0.45 + steer);
+      this.turn(b.torso, "x", 0.12 + heel * 0.35 - toe * 0.1 + flex * 0.2 + wob + breath + absorb * 0.3);
+      this.turn(b.head, "y", 0.7 + steer * 0.5);
+      this.turn(b.head, "z", -lean * 0.25);
+      // Arms balance against the edge change.
+      const balance = steer * 1.2 - lean * 0.15;
+      this.turn(b.armL, "z", -0.75 - heel * 0.2 + balance + absorb * 0.4);
+      this.turn(b.armR, "z", 0.75 + heel * 0.2 + balance - absorb * 0.4);
       this.turn(b.armL, "x", -0.25 - heel * 0.4);
       this.turn(b.armR, "x", -0.25 - heel * 0.4);
       if (this.board) {

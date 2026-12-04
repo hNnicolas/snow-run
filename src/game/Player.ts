@@ -104,6 +104,9 @@ export class Player {
   agility = 1;
   private crestAir = false;
   private lastGroundV = 0;
+  private prevStepGroundV = 0;
+  /** Smoothed ground push (bumps): > 0 compresses the legs. */
+  private load = 0;
   wobble = 0;
   shield = false;
   boost = 0;
@@ -316,6 +319,9 @@ export class Player {
     const groundV = (ground - this.prevGround) / Math.max(dt, 1e-4);
     this.prevGround = ground;
     this.lastGroundV = groundV;
+    const push = this.grounded ? clamp((groundV - this.prevStepGroundV) / Math.max(dt, 1e-4) / 45, -1, 1) : 0;
+    this.prevStepGroundV = groundV;
+    this.load = damp(this.load, push, 10, dt);
     if (this.grounded) {
       if (kick) {
         // Side entry onto a raised ramp: climb smoothly, no teleport.
@@ -441,6 +447,7 @@ export class Player {
         speed: clamp(this.speed / Math.max(maxSpeed, 1), 0, 1),
         spin: this.spin,
         flip: this.flip,
+        load: this.load,
         grab: this.grab > 0 ? 1 : 0,
       },
       reducedMotion,
