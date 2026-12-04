@@ -14,8 +14,9 @@ export interface MonkeySlot {
   pose: MonkeyPose;
 }
 
-const POOL = 8;
-const HEIGHT = 0.75;
+const POOL = 14;
+/** Larger than life: readable at full speed. */
+const HEIGHT = 1.25;
 
 interface Monkey {
   root: Object3D;

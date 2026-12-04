@@ -46,7 +46,7 @@ const TUNNEL_LENGTH = 72;
 /** Divider between piste and off-piste lanes. */
 const FORK_D = LANE_WIDTH * 0.5;
 /** Model units: placed width, stage top, water surface, pool center. */
-const ONSEN_WIDTH = 7.5;
+const ONSEN_WIDTH = 11;
 const ONSEN_STAGE = 0.96;
 const ONSEN_SURFACE = 0.82;
 const ONSEN_WATER = [2.15, 1.78];
@@ -771,10 +771,20 @@ export class Scenery {
       }
       for (let s = Math.ceil(s0 / 110) * 110 + 55; s < s1; s += 110) {
         const side = Math.round(s / 110) % 2 ? 1 : -1;
-        const d = side * (ph + 6.5);
-        if (this.inTunnel(s) || !free(s, d, 4.5)) continue;
+        const d = side * (ph + 8);
+        if (this.inTunnel(s) || !free(s, d, 6.5)) continue;
         this.buildOnsen(chunk, s, d, r);
-        zones.push({ s, d, r: 5.5 });
+        zones.push({ s, d, r: 7.5 });
+        // A macaque at the piste edge, just before the bath, watching the riders come.
+        const gs = s - 14;
+        const gd = side * (ph + 1.7);
+        if (free(gs, gd, 1)) {
+          const pos = this.track.toWorld(gs, gd, new Vector3());
+          pos.y = groundHeight(this.track, gs, gd);
+          const toRider = this.track.toWorld(gs - 25, 0, new Vector3()).sub(pos);
+          this.monkeys.push({ s: gs, pos, yaw: Math.atan2(toRider.x, toRider.z), pose: 'Idling' });
+          zones.push({ s: gs, d: gd, r: 1 });
+        }
       }
       for (let s = Math.ceil(s0 / 20) * 20; s < s1; s += 20) {
         for (const side of [-1, 1]) {
@@ -833,9 +843,11 @@ export class Scenery {
     this.scatter.add(chunk, 'hot-spring', new Matrix4().compose(base, this.q, this.sc.setScalar(k)));
     const water = new Vector3(ONSEN_WATER[0] * k, 0, ONSEN_WATER[1] * k).applyQuaternion(this.q).add(c);
     const surface = c.y - (ONSEN_STAGE - ONSEN_SURFACE) * k;
-    for (const [dx, dz, inWater] of [[-0.6, 0.5, true], [0.8, -0.6, true], [-1.9, -1.4, false]] as const) {
-      const pos = new Vector3(dx, 0, dz).applyQuaternion(this.q).add(water);
-      pos.y = inWater ? surface - 0.22 : c.y - 0.05;
+    const f = ONSEN_WIDTH / 7.5;
+    const spots = [[-0.6, 0.5, true], [0.8, -0.6, true], [0.4, 1.2, true], [1.5, 0.5, true], [-1.9, -1.4, false]] as const;
+    for (const [dx, dz, inWater] of spots) {
+      const pos = new Vector3(dx * f, 0, dz * f).applyQuaternion(this.q).add(water);
+      pos.y = inWater ? surface - 0.37 : c.y - 0.05;
       const toCenter = water.clone().sub(pos);
       this.monkeys.push({ s, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
     }
