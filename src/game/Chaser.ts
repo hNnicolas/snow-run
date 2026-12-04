@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, Group, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type SkinnedMesh } from 'three';
+import { AnimationMixer, Box3, Group, Vector3, type Object3D, LoopOnce, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type SkinnedMesh } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assets } from '../core/Assets';
 import { damp } from '../util/math';
@@ -67,6 +67,8 @@ export class Chaser {
   private instructor: Rig;
   private creatures: Partial<Record<CreatureName, Creature>> = {};
   private creature: Creature | null = null;
+  /** Instructor gear touching the snow (skis or board), for its tracks. */
+  private gear: Object3D[] = [];
   private action: AnimationAction | null = null;
   private dist = 40;
   private d = 0;
@@ -99,6 +101,7 @@ export class Chaser {
     for (const c of Object.values(this.creatures)) c.group.visible = false;
     this.creature = null;
     this.action = null;
+    this.gear = [];
     if (name) {
       let c = this.creatures[name];
       if (!c) {
@@ -118,8 +121,28 @@ export class Chaser {
         this.root.add(c.group);
       }
       this.creature = c;
+      const parts = name === 'ski-instructor' ? ['skiL', 'skiR'] : name === 'snowboarder' ? ['Snowboard_5'] : [];
+      this.gear = parts.map((n) => c.model.getObjectByName(n)).filter((o): o is Object3D => !!o);
     }
     this.reset();
+  }
+
+  /** Where the instructor's skis or board touch the snow; empty when hidden or not an instructor. */
+  contacts(out: Vector3[]) {
+    if (!this.root.visible || !this.creature?.group.visible) {
+      out.length = 0;
+      return out;
+    }
+    for (const [i, g] of this.gear.entries()) {
+      const v = g.getWorldPosition(out[i] ?? (out[i] = new Vector3()));
+      v.y = this.root.position.y;
+    }
+    out.length = this.gear.length;
+    return out;
+  }
+
+  get ridesBoard() {
+    return this.gear.length === 1;
   }
 
   reset() {

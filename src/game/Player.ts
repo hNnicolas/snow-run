@@ -448,6 +448,7 @@ export class Player {
         spin: this.spin,
         flip: this.flip,
         load: this.load,
+        motion: this.state === 'ride' && this.flyTimer <= 0 && this.speed > 1 ? 1 : 0,
         grab: this.grab > 0 ? 1 : 0,
       },
       reducedMotion,

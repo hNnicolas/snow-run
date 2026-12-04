@@ -96,6 +96,8 @@ export interface Pose {
   grab?: number;
   /** Ground push from bumps, -1..1. */
   load?: number;
+  /** 1 while actually riding down; 0 standing still or carried by the sleigh. */
+  motion?: number;
 }
 
 /** Critically-ish damped spring: slight overshoot reads as a body, not a tween. */
@@ -373,19 +375,23 @@ export class Rig {
     const b = this.bones;
     const ski = this.discipline === "ski";
     const lean = this.lean;
-    if (ski) src.timeScale = 0.7 + pose.speed * 0.5;
-    else src.play(lean > 0.35 ? "Turn_Left" : lean < -0.35 ? "Turn_Right" : "Idle");
-    src.update(dt);
+    const motion = pose.motion ?? (pose.speed > 0.05 ? 1 : 0);
+    src.drive(lean, motion, dt);
     for (const s of SEGMENTS) {
       const pair = this.aimed[s];
       if (pair) this.aim(pair[0], pair[1], src.dirs.get(s)!);
     }
+    // Duck (down arrow), speed tuck and landing absorption: knees and hips go down, chest forward.
+    const flex = Math.max(this.crouch, this.tuck * 0.5);
     const absorb = clamp(this.comp.x, -0.1, 0.6);
-    if (absorb > 0.01) {
-      this.bend(b.legL, b.kneeL, absorb);
-      this.bend(b.legR, b.kneeR, absorb);
+    const sink = flex * 0.7 + Math.max(0, absorb);
+    if (sink > 0.01) {
+      this.bend(b.legL, b.kneeL, sink);
+      this.bend(b.legR, b.kneeR, sink);
+      this.turn(b.torso, "x", flex * 0.45);
+      this.turn(b.head, "x", -flex * 0.3);
     }
-    const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35);
+    const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35) * motion;
     this.turn(b.head, "y", steer * 0.6);
     if (ski) this.carveSki(false, 0.13);
     else {
@@ -394,7 +400,7 @@ export class Rig {
       if (this.board) this.board.rotation.set(0, lean * 0.1, lean * 0.06);
     }
     this.body.rotation.z *= 0.7;
-    this.plant(ski);
+    this.plant(ski, flex);
     if (ski) {
       // Poles hang from the hands toward the snow, behind and outside the skis.
       this.body.getWorldQuaternion(tmpQ2);
@@ -410,7 +416,7 @@ export class Rig {
    * Feet on the gear: hips recentred over the skis / board (the lean stays in the legs), then
    * a two-bone solve puts each sole exactly on its ski or on the board.
    */
-  private plant(ski: boolean) {
+  private plant(ski: boolean, flex = 0) {
     const b = this.bones;
     const [fl, fr] = this.feet;
     if (!fl || !fr) return;
@@ -421,10 +427,10 @@ export class Rig {
     const top = 0.02;
     const targetY = 0.03 + top;
     tmpV.set(-(L.x + R.x) / 2, targetY - Math.min(L.y, R.y), -(L.z + R.z) / 2);
-    // Hips never sink below 72 % of the leg length: deep crouches stay on the feet, not the knees.
+    // Hips stay above 72 % of the leg (55 % ducking): crouches stay on the feet, not the knees.
     const leg = b.legL.getWorldPosition(tmpH).distanceTo(b.kneeL.getWorldPosition(tmpK)) + tmpK.distanceTo(fl.getWorldPosition(tmpF));
     const hipY = this.body.worldToLocal(b.legL.getWorldPosition(tmpH)).y + tmpV.y;
-    tmpV.y += Math.max(0, targetY + leg * 0.72 - hipY);
+    tmpV.y += Math.max(0, targetY + leg * (0.72 - flex * 0.17) - hipY);
     this.shift(b.root, tmpV);
     L.add(tmpV);
     R.add(tmpV);

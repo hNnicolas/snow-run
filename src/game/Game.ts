@@ -70,6 +70,8 @@ export class Game {
   private flakes = 0;
   private presents = 0;
   private contacts: Vector3[] = [];
+  private coachContacts: Vector3[] = [];
+  private coachTrail = { ski: new Trail(90, 'ski'), board: new Trail(90, 'board') };
   private tricks = 0;
   private close = 0;
   private runTime = 0;
@@ -367,6 +369,10 @@ export class Game {
     this.trail = new Trail(140, this.discipline === 'ski' ? 'ski' : 'board');
     this.trail.setTint(this.world.ambiance.id === 'night' ? new Color(0x6c7fb0) : new Color(0xb4c2da));
     this.engine.scene.add(this.trail.mesh);
+    for (const t of Object.values(this.coachTrail)) {
+      t.setTint(this.world.ambiance.id === 'night' ? new Color(0x6c7fb0) : new Color(0xb4c2da));
+      this.engine.scene.add(t.mesh);
+    }
     const s = this.state === 'menu' ? 30 : 4;
     this.player.reset(s);
     if (this.state === 'menu') this.startAutopilot();
@@ -767,6 +773,7 @@ export class Game {
       const chasing = this.state === 'playing' && p.wobble > 0;
       if (this.state === 'menu' || this.state === 'rider' || this.state === 'course') this.chaser.reset();
       else this.chaser.update(dt, this.world.track, p, chasing, reduced);
+      this.coachTracks();
       if (this.state !== 'playing') this.letterToken.hide();
       this.effects(dt, def.speed[1]);
       this.spray.update(dt);
@@ -851,6 +858,19 @@ export class Game {
       }
       if (o.type === 'high' && dist < 8) p.crouchTimer = 0.6;
     }
+  }
+
+  /** The chasing instructor leaves tracks too; they fade out with it. */
+  private coachTracks() {
+    const c = this.chaser.contacts(this.coachContacts);
+    const trail = this.chaser.ridesBoard ? this.coachTrail.board : this.coachTrail.ski;
+    const idle = this.chaser.ridesBoard ? this.coachTrail.ski : this.coachTrail.board;
+    idle.reset();
+    if (!c.length) {
+      trail.reset();
+      return;
+    }
+    trail.push(c, this.right, true);
   }
 
   private effects(dt: number, maxSpeed: number) {
