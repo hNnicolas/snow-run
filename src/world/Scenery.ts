@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
+import { AdditiveBlending, Box3, BoxGeometry, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { inject } from '../shaders/inject';
 import tunnelBorePars from '../shaders/fragment/tunnel-bore.pars.glsl?raw';
 import tunnelBore from '../shaders/fragment/tunnel-bore.glsl?raw';
@@ -255,6 +255,7 @@ export class Scenery {
   private qa = new Quaternion();
   private n = new Vector3();
   private sc = new Vector3();
+  private sc2 = new Vector3();
 
   constructor(private track: Track, private def: CourseDef, private density: number) {
     this.group.add(this.scatter.group);
@@ -284,6 +285,8 @@ export class Scenery {
     })), true);
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new PlaneGeometry(1.7, 1.7), haloMaterial());
+    // Dry-stone foundation, top face at the origin.
+    this.scatter.registerGeometry('plinth', new BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new MeshStandardMaterial({ color: 0x6a6f79, roughness: 0.95 }), true);
     const poleColor = PISTE_COLOR[def.difficulty];
     this.scatter.register('pole', pisteFlag(poleColor), true);
     this.scatter.register('net', safetyNet(12, 7), true);
@@ -349,7 +352,7 @@ export class Scenery {
     bore.uBoreCount.value = near.length;
   }
 
-  private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0, conform = false) {
+  private put(chunk: number, key: string, s: number, d: number, yaw: number, scale: number | Vector3, sink = 0.05, tilt = 0, conform = false, building = false) {
     const p = this.track.toWorld(s, d, this.v);
     // Sits on the lowest rendered ground under its footprint: no gap at any camera angle.
     const k = typeof scale === 'number' ? scale : Math.max(scale.x, scale.z);
@@ -366,8 +369,56 @@ export class Scenery {
     if (conform) this.q.premultiply(this.qa.setFromUnitVectors(UP, this.n.set(-gd, 1, gs).normalize()));
     if (typeof scale === 'number') this.sc.set(scale, scale, scale);
     else this.sc.copy(scale);
+    let base: { low: number; at: number; box: Box3 } | null = null;
+    if (building) {
+      base = this.seat(key as ProtoName, s, d, this.q, this.sc, 0.35);
+      this.track.toWorld(s, d, p).setY(base.at - sink);
+    }
     this.tmp.compose(p, this.q, this.sc);
     this.scatter.add(chunk, key, this.tmp);
+    if (base) this.plinth(chunk, p.clone(), this.q, this.sc.clone(), base.box, base.at - base.low);
+  }
+
+  private boxes = new Map<string, Box3>();
+
+  /**
+   * Height for a building whose whole base (7 x 7 points of its real, rotated footprint) stays on
+   * or under the rendered ground: no corner or edge hangs over a dip.
+   */
+  private seat(key: ProtoName, s: number, d: number, q: Quaternion, scale: Vector3, level = 0) {
+    let box = this.boxes.get(key);
+    if (!box) {
+      box = new Box3();
+      for (const part of assets.proto(key).parts) {
+        part.geometry.computeBoundingBox();
+        box.union(part.geometry.boundingBox!);
+      }
+      this.boxes.set(key, box);
+    }
+    const m = this.tmp.compose(this.track.toWorld(s, d, this.v).setY(0), q, scale);
+    const ys: number[] = [];
+    for (let i = 0; i <= 6; i++)
+      for (let j = 0; j <= 6; j++) {
+        const p = this.n.set(box.min.x + ((box.max.x - box.min.x) * i) / 6, box.min.y, box.min.z + ((box.max.z - box.min.z) * j) / 6).applyMatrix4(m);
+        const ps = -p.z;
+        ys.push(groundHeight(this.track, ps, p.x - this.track.cx(ps)) - p.y);
+      }
+    ys.sort((a, b) => a - b);
+    // `level` 0: lowest point (nothing hangs); higher: part of the base stands on a foundation.
+    return { low: ys[0], at: ys[Math.round(level * (ys.length - 1))], box };
+  }
+
+  /** Stone foundation under a building raised above the lowest ground of its footprint. */
+  private plinth(chunk: number, p: Vector3, q: Quaternion, scale: Vector3, box: Box3, depth: number) {
+    if (depth < 0.15) return;
+    const c = box.getCenter(this.n).setY(0).multiply(scale).applyQuaternion(q);
+    const top = p.y + box.min.y * scale.y + 0.05;
+    this.tmp.compose(
+      this.v.set(p.x + c.x, top, p.z + c.z),
+      q,
+      this.sc2.set((box.max.x - box.min.x) * scale.x * 0.96, depth + 0.4, (box.max.z - box.min.z) * scale.z * 0.96),
+    );
+    this.scatter.add(chunk, 'plinth', this.tmp);
   }
 
   private r0(s: number) {
@@ -491,7 +542,7 @@ export class Scenery {
         const d = side * (ph + 10 + r.range(0, 14) + width / 2);
         const ss = s + r.range(-5, 5);
         if (!free(ss, d, width * 0.7)) continue;
-        this.put(chunk, house, ss, d, (side > 0 ? -Math.PI / 2 + 0.5 : Math.PI / 2 - 0.5) + r.range(-0.12, 0.12), k, 0.25);
+        this.put(chunk, house, ss, d, (side > 0 ? -Math.PI / 2 + 0.5 : Math.PI / 2 - 0.5) + r.range(-0.12, 0.12), k, 0.25, 0, false, true);
         zones.push({ s: ss, d, r: width * 0.75 });
         if (r.chance(Math.min(1, def.scenery.decor * mix.decor))) {
           const n = r.int(1, 3);
@@ -752,14 +803,10 @@ export class Scenery {
           const d = side * (ph + gap + (size.x * k) / 2);
           const ss = s + r.range(-10, 10);
           if (!free(ss, d, half * 0.6)) continue;
-          let low = Infinity;
-          const hx = (size.x * k) / 2;
-          const hz = (size.z * k) / 2;
-          for (const [ds, dd] of [[-hz, -hx], [hz, -hx], [-hz, hx], [hz, hx], [0, 0]]) low = Math.min(low, groundHeight(this.track, ss + ds, d + dd));
-          const p = this.track.toWorld(ss, d, new Vector3());
-          p.y = low - 0.15;
           const yaw = this.yawAlong(ss) + (name === 'ryokan-room' ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
           this.q.setFromEuler(this.e.set(0, yaw, 0));
+          const p = this.track.toWorld(ss, d, new Vector3());
+          p.y = this.seat(name, ss, d, this.q, this.sc.setScalar(k)).low - 0.15;
           this.scatter.add(chunk, name, new Matrix4().compose(p, this.q, this.sc.setScalar(k)));
           zones.push({ s: ss, d, r: half });
           const vd = side * (ph + gap - 1.5);
