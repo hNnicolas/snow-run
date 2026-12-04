@@ -25,6 +25,7 @@ import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
 import { clamp, damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
+import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
@@ -67,6 +68,8 @@ const tmpV = new Vector3();
 const tmpQ3 = new Quaternion();
 const tmpQ4 = new Quaternion();
 const tmpS = new Vector3();
+const tmpDir = new Vector3();
+const DOWN = new Vector3(0, -1, 0);
 const AXES = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 
 export type Discipline = "ski" | "board";
@@ -178,6 +181,11 @@ export class Rig {
   private comp = new Spring();
   private airT = 0;
   private wasAir = false;
+  /** Instructor whose posture the rider copies (Quaternius rigs), once its model is loaded. */
+  private source: PoseSource | null = null;
+  private aimed: Partial<Record<Segment, [Object3D, Object3D]>> = {};
+  private feet: Object3D[] = [];
+  private ankle = 0;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -302,7 +310,110 @@ export class Rig {
     this.body.add(facing);
     this.root.add(this.body);
     curveTree(this.root);
+    if (profile.kind === "quaternius") this.bindTargets();
     this.play("idle");
+  }
+
+  private bindTargets() {
+    const get = (n: string) => this.model.getObjectByName(n);
+    const pairs: Record<Segment, [string, string]> = {
+      abdomen: ["Abdomen", "Chest"],
+      chest: ["Chest", "Head"],
+      thighL: ["UpperLegL", "LowerLegL"],
+      shinL: ["LowerLegL", "FootL"],
+      thighR: ["UpperLegR", "LowerLegR"],
+      shinR: ["LowerLegR", "FootR"],
+      armL: ["UpperArmL", "LowerArmL"],
+      forearmL: ["LowerArmL", "WristL"],
+      armR: ["UpperArmR", "LowerArmR"],
+      forearmR: ["LowerArmR", "WristR"],
+    };
+    for (const s of SEGMENTS) {
+      const [from, to] = pairs[s].map(get);
+      if (from && to) this.aimed[s] = [from, to];
+    }
+    this.feet = ["FootL", "FootR"].map(get).filter((o): o is Object3D => !!o);
+    // Rest ankle height above the snow, in world units.
+    this.root.updateMatrixWorld(true);
+    const y0 = this.body.getWorldPosition(tmpV).y;
+    this.ankle = Math.min(...this.feet.map((f) => f.getWorldPosition(tmpS).y)) - y0;
+  }
+
+  /** Lazily attached once the instructors have loaded in the background. */
+  private poseSource() {
+    if (this.source || this.profile.kind !== "quaternius") return this.source;
+    const name = this.discipline === "ski" ? "ski-instructor" : "snowboarder";
+    if (!assets.hasCreature(name)) return null;
+    const src = new PoseSource(assets.creature(name), this.discipline === "ski" ? "Scene" : "Idle");
+    this.source = src.ready ? src : null;
+    return this.source;
+  }
+
+  /** Aims a bone so the segment to its child points along `dir` (character frame). */
+  private aim(bone: Object3D, child: Object3D, dir: Vector3) {
+    if (!bone.parent) return;
+    bone.updateMatrixWorld(true);
+    const from = bone.getWorldPosition(tmpV);
+    const cur = child.getWorldPosition(tmpS).sub(from).normalize();
+    const want = tmpDir.copy(dir).applyQuaternion(this.model.getWorldQuaternion(tmpQ4)).normalize();
+    const delta = tmpQ.setFromUnitVectors(cur, want);
+    const P = bone.parent.getWorldQuaternion(tmpQ3);
+    delta.premultiply(tmpQ2.copy(P).invert()).multiply(P);
+    bone.quaternion.premultiply(delta);
+    bone.updateMatrixWorld(true);
+  }
+
+  /**
+   * Instructor posture copied segment by segment, then the snow contact: lowest ankle back at
+   * rest height, skis under the feet. Lean, absorption and look-ahead are layered on top.
+   */
+  private poseRetarget(src: PoseSource, pose: Pose, dt: number) {
+    const b = this.bones;
+    const ski = this.discipline === "ski";
+    const lean = this.lean;
+    if (ski) src.timeScale = 0.7 + pose.speed * 0.5;
+    else src.play(lean > 0.35 ? "Turn_Left" : lean < -0.35 ? "Turn_Right" : "Idle");
+    src.update(dt);
+    for (const s of SEGMENTS) {
+      const pair = this.aimed[s];
+      if (pair) this.aim(pair[0], pair[1], src.dirs.get(s)!);
+    }
+    const absorb = clamp(this.comp.x, -0.1, 0.6);
+    if (absorb > 0.01) {
+      this.bend(b.legL, b.kneeL, absorb);
+      this.bend(b.legR, b.kneeR, absorb);
+    }
+    const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35);
+    this.turn(b.head, "y", steer * 0.6);
+    if (ski) this.carveSki(false, 0.13);
+    else {
+      this.body.rotation.z = lean * 0.25;
+      this.body.rotation.y = lean * 0.12;
+      if (this.board) this.board.rotation.set(0, lean * 0.1, lean * 0.06);
+    }
+    this.body.rotation.z *= 0.7;
+    // Snow contact: the lowest ankle goes back to its rest height.
+    this.root.updateMatrixWorld(true);
+    const ground = this.body.getWorldPosition(tmpV).y + this.ankle;
+    const low = Math.min(...this.feet.map((f) => f.getWorldPosition(tmpS).y));
+    this.drop(b.root, (low - ground) / this.model.getWorldScale(tmpS).y);
+    if (ski) {
+      this.root.updateMatrixWorld(true);
+      for (const [i, s] of this.skis.entries()) {
+        const foot = this.feet[i];
+        if (!foot) continue;
+        this.body.worldToLocal(foot.getWorldPosition(tmpV));
+        s.position.x = tmpV.x;
+        s.position.z = tmpV.z + 0.05;
+      }
+      // Poles hang from the hands toward the snow, behind and outside the skis.
+      this.body.getWorldQuaternion(tmpQ2);
+      for (const [i, pole] of this.poles.entries()) {
+        tmpDir.set(i === 0 ? -0.22 : 0.22, -1, 0.5).normalize().applyQuaternion(tmpQ2);
+        tmpQ.setFromUnitVectors(DOWN, tmpDir);
+        pole.parent!.getWorldQuaternion(pole.quaternion).invert().multiply(tmpQ);
+      }
+    }
   }
 
   /** Clothes recoloured into a ski suit: arms and bare skin become sleeves, legs the pants, feet boots. */
@@ -366,7 +477,10 @@ export class Rig {
     const wob = reducedMotion ? 0 : Math.sin(this.t * 9) * 0.03 * pose.speed;
     const flex = Math.max(this.tuck * 0.6, this.crouch);
 
-    if (this.profile.kind === "quaternius") {
+    const src = this.poseSource();
+    if (src) {
+      this.poseRetarget(src, pose, dt);
+    } else if (this.profile.kind === "quaternius") {
       this.poseQuaternius(pose, flex, wob);
     } else if (this.discipline === "ski") {
       b.torso.rotation.x += 0.2 + flex * 0.4 + wob;
