@@ -35,6 +35,8 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 const PLAYER_HALF_W = 0.45;
 const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night', shrine: 'day', onsen: 'sunset', bamboo: 'night' } as const;
+/** Seconds for avalanche snow to melt off the suit. */
+const SNOW_MELT = 9;
 const NIGHT_TRAIL = new Color(0x6c7fb0);
 const DAY_TRAIL = new Color(0xb4c2da);
 const LEVEL_GEMS = 5;
@@ -84,6 +86,8 @@ export class Game {
   private avalancheShake = 0;
   private inPowder = false;
   private avalancheCloud: { s: number; side: number; t: number } | null = null;
+  /** Avalanche snow on the rider's suit, 1 .. 0 over SNOW_MELT seconds. */
+  private snowCover = 0;
   private lastPylon = 0;
   private fireworksTimer = 0;
   private resultsShown = false;
@@ -500,6 +504,8 @@ export class Game {
     this.avalancheTimer = this.nextAvalancheDelay();
     this.avalancheShake = 0;
     this.avalancheCloud = null;
+    this.snowCover = 0;
+    this.player.rig.setSnow(0);
   }
 
   /** Shaders for every ambiance the run can switch to (endless biomes change the lighting). */
@@ -616,6 +622,8 @@ export class Game {
   private emitAvalancheCloud(dt: number) {
     const c = this.avalancheCloud!;
     c.t -= dt;
+    // Riding through the powder blast on the free lane still dusts the suit.
+    if (Math.abs(this.player.s - c.s) < 12 && !this.player.flying) this.snowCover = Math.max(this.snowCover, 0.75);
     const track = this.world.track;
     const ph = COURSES[this.course].pisteHalf;
     const density = this.engine.quality.density;
@@ -904,8 +912,24 @@ export class Game {
     trail.push(c, this.right, true);
   }
 
+  /** Caked snow melts and shakes off patch by patch, shedding clumps behind the rider. */
+  private tickSnowCover(dt: number) {
+    if (this.snowCover <= 0) return;
+    this.snowCover = Math.max(0, this.snowCover - dt / SNOW_MELT);
+    this.player.rig.setSnow(this.snowCover);
+    const p = this.player;
+    if (this.snowCover < 0.15 || settings.get().reducedMotion) return;
+    const n = Math.floor(this.snowCover * 14 * dt * this.engine.quality.density + Math.random());
+    for (let i = 0; i < n; i++) {
+      const at = this.tmpAt.set(p.position.x + (Math.random() - 0.5) * 0.5, p.position.y + 0.6 + Math.random() * 0.9, p.position.z + (Math.random() - 0.5) * 0.4);
+      const v = this.tmpV.set((Math.random() - 0.5) * 1.5, -0.5 - Math.random(), p.speed * 0.15);
+      this.spray.emit(at, v, 0.08 + Math.random() * 0.08, 0.6 + Math.random() * 0.4, this.snowColor, 1);
+    }
+  }
+
   private effects(dt: number, maxSpeed: number) {
     const p = this.player;
+    this.tickSnowCover(dt);
     const ratio = clamp(p.speed / maxSpeed, 0, 1);
     this.snowColor.copy(this.world.ambiance.snowTint);
     const right = this.right.set(Math.cos(p.heading), 0, -Math.sin(p.heading));
@@ -981,6 +1005,8 @@ export class Game {
   private onHit(o: Obstacle) {
     o.hit = true;
     const p = this.player;
+    // Through a landslide: shield, boost or stumble, the rider comes out caked in snow.
+    if (o.kind === 'slide') this.snowCover = 1;
     this.burstAt(this.tmpAt.set(p.position.x, p.position.y + 0.8, p.position.z - 1), 30, this.fxColor.setHex(0xffffff), false);
     if (p.boost > 0) {
       audio.hit();

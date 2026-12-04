@@ -23,6 +23,8 @@ import heroVert from "../shaders/vertex/hero.glsl?raw";
 import heroFragPars from "../shaders/fragment/hero.pars.glsl?raw";
 import heroFabric from "../shaders/fragment/hero-fabric.glsl?raw";
 import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
+import heroSnowPars from "../shaders/fragment/hero-snow.pars.glsl?raw";
+import heroSnow from "../shaders/fragment/hero-snow.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
 import { clamp, damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
@@ -122,12 +124,12 @@ class Spring {
 /** Flip pivot height: the rider turns around the waist, not the feet. */
 const FLIP_PIVOT = 0.85;
 
-const heroMaterials = new Map<MeshStandardMaterial, MeshStandardMaterial>();
-
-function heroMaterial(src: MeshStandardMaterial) {
-  let mat = heroMaterials.get(src);
-  if (mat) return mat;
-  mat = src.clone();
+/**
+ * The player's look: woven fabric, rim light, and avalanche snow caked on the suit. Built per rig
+ * (after the suit colours) so each rider has its own snow level.
+ */
+function heroMaterial(src: MeshStandardMaterial, snow: { value: number }, snowScale: { value: number }) {
+  const mat = src.clone();
   if (mat.map) {
     mat.map = mat.map.clone();
     mat.map.generateMipmaps = false;
@@ -135,18 +137,18 @@ function heroMaterial(src: MeshStandardMaterial) {
     mat.map.anisotropy = 4;
     mat.map.needsUpdate = true;
   }
-  mat.roughness = 0.72;
+  mat.roughness = Math.max(mat.roughness, 0.6);
   mat.metalness = 0;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRiderSnow = snow;
+    shader.uniforms.uRiderSnowScale = snowScale;
     shader.vertexShader = inject(inject(shader.vertexShader, "common", heroVertPars), "begin_vertex", heroVert);
-    shader.fragmentShader = inject(
-      inject(inject(shader.fragmentShader, "common", heroFragPars), "map_fragment", heroFabric),
-      "emissivemap_fragment",
-      heroRim,
-    );
+    let f = inject(shader.fragmentShader, "common", `${heroFragPars}\n${heroSnowPars}`);
+    f = inject(f, "map_fragment", heroFabric);
+    f = inject(f, "normal_fragment_maps", heroSnow);
+    shader.fragmentShader = inject(f, "emissivemap_fragment", heroRim);
   };
   mat.customProgramCacheKey = () => "hero";
-  heroMaterials.set(src, mat);
   return mat;
 }
 
@@ -205,6 +207,8 @@ export class Rig {
   private stagK = new Spring();
   private nextCatch = 0;
   private shaken = [0, 0, 0, 0];
+  private snow = { value: 0 };
+  private snowScale = { value: 1 };
   private chest: Object3D | null = null;
   private airT = 0;
   private wasAir = false;
@@ -232,10 +236,6 @@ export class Rig {
       if ((o as Mesh).isMesh) {
         o.castShadow = true;
         o.frustumCulled = false;
-        if (hero)
-          (o as Mesh).material = heroMaterial(
-            (o as Mesh).material as MeshStandardMaterial,
-          );
       }
     });
     const find = (n: string) => (n ? this.model.getObjectByName(n) : null) ?? new Object3D();
@@ -342,6 +342,14 @@ export class Rig {
       }
     }
 
+    if (hero) {
+      // Snow patches sized in metres on the body, whatever the model's own units.
+      this.snowScale.value = this.model.scale.x;
+      this.model.traverse((o) => {
+        const mesh = o as Mesh;
+        if (mesh.isMesh && mesh.name !== "face-decal" && (mesh.material as MeshStandardMaterial).isMeshStandardMaterial) mesh.material = heroMaterial(mesh.material as MeshStandardMaterial, this.snow, this.snowScale);
+      });
+    }
     this.body.add(facing);
     this.root.add(this.body);
     this.deck = this.deckHeight();
@@ -623,6 +631,11 @@ export class Rig {
     next.play();
     this.current = next;
     this.oneShot = once ? name : null;
+  }
+
+  /** Avalanche snow on the suit, 1 caked .. 0 clean. */
+  setSnow(level: number) {
+    this.snow.value = level;
   }
 
   /**
