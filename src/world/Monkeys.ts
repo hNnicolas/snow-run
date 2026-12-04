@@ -16,7 +16,7 @@ export interface MonkeySlot {
 
 const POOL = 14;
 /** Larger than life: readable at full speed. */
-const HEIGHT = 1.25;
+export const MACAQUE_HEIGHT = 1.4;
 
 interface Monkey {
   root: Object3D;
@@ -48,7 +48,7 @@ export class MonkeyTroop {
     const probe = cloneSkinned(asset.scene);
     probe.updateMatrixWorld(true);
     const size = new Box3().setFromObject(probe).getSize(new Vector3());
-    const k = HEIGHT / Math.max(size.y, 0.01);
+    const k = MACAQUE_HEIGHT / Math.max(size.y, 0.01);
     for (let i = 0; i < POOL; i++) {
       const model = cloneSkinned(asset.scene);
       model.scale.setScalar(k);

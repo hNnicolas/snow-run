@@ -46,7 +46,7 @@ const TUNNEL_LENGTH = 72;
 /** Divider between piste and off-piste lanes. */
 const FORK_D = LANE_WIDTH * 0.5;
 /** Model units: placed width, stage top, water surface, pool center. */
-const ONSEN_WIDTH = 11;
+const ONSEN_WIDTH = 14;
 const ONSEN_STAGE = 0.96;
 const ONSEN_SURFACE = 0.82;
 const ONSEN_WATER = [2.15, 1.78];
@@ -139,7 +139,7 @@ const UP = new Vector3(0, 1, 0);
 const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
-import type { MonkeySlot } from './Monkeys';
+import { MACAQUE_HEIGHT, type MonkeySlot } from './Monkeys';
 import {
   buildArch,
   onsenMaterial,
@@ -771,10 +771,10 @@ export class Scenery {
       }
       for (let s = Math.ceil(s0 / 110) * 110 + 55; s < s1; s += 110) {
         const side = Math.round(s / 110) % 2 ? 1 : -1;
-        const d = side * (ph + 8);
-        if (this.inTunnel(s) || !free(s, d, 6.5)) continue;
+        const d = side * (ph + 9.5);
+        if (this.inTunnel(s) || !free(s, d, 8)) continue;
         this.buildOnsen(chunk, s, d, r);
-        zones.push({ s, d, r: 7.5 });
+        zones.push({ s, d, r: 9 });
         // A macaque at the piste edge, just before the bath, watching the riders come.
         const gs = s - 14;
         const gd = side * (ph + 1.7);
@@ -847,7 +847,8 @@ export class Scenery {
     const spots = [[-0.6, 0.5, true], [0.8, -0.6, true], [0.4, 1.2, true], [1.5, 0.5, true], [-1.9, -1.4, false]] as const;
     for (const [dx, dz, inWater] of spots) {
       const pos = new Vector3(dx * f, 0, dz * f).applyQuaternion(this.q).add(water);
-      pos.y = inWater ? surface - 0.37 : c.y - 0.05;
+      // Bathers: only head and shoulders above the water.
+      pos.y = inWater ? surface - MACAQUE_HEIGHT * 0.5 : c.y - 0.05;
       const toCenter = water.clone().sub(pos);
       this.monkeys.push({ s, pos, yaw: Math.atan2(toCenter.x, toCenter.z) + (inWater ? Math.PI + r.range(-0.5, 0.5) : 0), pose: inWater ? 'Sitting' : 'Freezing' });
     }
