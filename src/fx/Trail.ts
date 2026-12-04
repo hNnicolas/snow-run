@@ -7,14 +7,14 @@ export class Trail {
   private last = new Vector3(Infinity, 0, 0);
   private empty = true;
   private pair = new Float32Array(6);
-  private readonly offsets: number[];
+  private readonly strips: number;
   private readonly width: number;
   private readonly mat: MeshBasicMaterial;
 
   constructor(private segments: number, tracks: 'ski' | 'board') {
-    this.offsets = tracks === 'ski' ? [-0.2, 0.2] : [0];
+    this.strips = tracks === 'ski' ? 2 : 1;
     this.width = tracks === 'ski' ? 0.1 : 0.28;
-    const strips = this.offsets.length;
+    const strips = this.strips;
     this.pos = new Float32Array(segments * 2 * strips * 3);
     const idx: number[] = [];
     for (let k = 0; k < strips; k++) {
@@ -51,23 +51,26 @@ export class Trail {
     this.mesh.visible = false;
   }
 
-  push(center: Vector3, right: Vector3, grounded: boolean) {
+  /** `points`: one contact per strip (each ski, or the board), on the snow. */
+  push(points: Vector3[], right: Vector3, grounded: boolean) {
+    const center = points[0];
     if (!grounded) {
       this.last.set(Infinity, 0, 0);
       return;
     }
+    if (!center) return;
     const dist2 = this.last.distanceToSquared(center);
     if (dist2 < 0.16) return;
     const restart = dist2 > 9;
     this.last.copy(center);
     const seg = this.segments;
     const hw = this.width / 2;
-    for (let k = 0; k < this.offsets.length; k++) {
+    for (let k = 0; k < this.strips; k++) {
       const base = k * seg * 6;
-      const o = this.offsets[k];
-      const cx = center.x + right.x * o;
-      const cy = center.y + right.y * o + 0.03;
-      const cz = center.z + right.z * o;
+      const p = points[k] ?? center;
+      const cx = p.x;
+      const cy = p.y + 0.03;
+      const cz = p.z;
       const pair = this.pair;
       pair[0] = cx - right.x * hw;
       pair[1] = cy;

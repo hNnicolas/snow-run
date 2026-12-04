@@ -70,6 +70,13 @@ const tmpQ4 = new Quaternion();
 const tmpS = new Vector3();
 const tmpDir = new Vector3();
 const DOWN = new Vector3(0, -1, 0);
+const tmpA = new Vector3();
+const tmpB = new Vector3();
+const tmpH = new Vector3();
+const tmpK = new Vector3();
+const tmpF = new Vector3();
+const tmpT = new Vector3();
+const tmpN = new Vector3();
 const AXES = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
 
 export type Discipline = "ski" | "board";
@@ -185,7 +192,6 @@ export class Rig {
   private source: PoseSource | null = null;
   private aimed: Partial<Record<Segment, [Object3D, Object3D]>> = {};
   private feet: Object3D[] = [];
-  private ankle = 0;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -333,10 +339,6 @@ export class Rig {
       if (from && to) this.aimed[s] = [from, to];
     }
     this.feet = ["FootL", "FootR"].map(get).filter((o): o is Object3D => !!o);
-    // Rest ankle height above the snow, in world units.
-    this.root.updateMatrixWorld(true);
-    const y0 = this.body.getWorldPosition(tmpV).y;
-    this.ankle = Math.min(...this.feet.map((f) => f.getWorldPosition(tmpS).y)) - y0;
   }
 
   /** Lazily attached once the instructors have loaded in the background. */
@@ -364,8 +366,8 @@ export class Rig {
   }
 
   /**
-   * Instructor posture copied segment by segment, then the snow contact: lowest ankle back at
-   * rest height, skis under the feet. Lean, absorption and look-ahead are layered on top.
+   * Instructor posture copied segment by segment, then the feet planted on the skis / board.
+   * Lean, absorption and look-ahead are layered on top.
    */
   private poseRetarget(src: PoseSource, pose: Pose, dt: number) {
     const b = this.bones;
@@ -392,20 +394,8 @@ export class Rig {
       if (this.board) this.board.rotation.set(0, lean * 0.1, lean * 0.06);
     }
     this.body.rotation.z *= 0.7;
-    // Snow contact: the lowest ankle goes back to its rest height.
-    this.root.updateMatrixWorld(true);
-    const ground = this.body.getWorldPosition(tmpV).y + this.ankle;
-    const low = Math.min(...this.feet.map((f) => f.getWorldPosition(tmpS).y));
-    this.drop(b.root, (low - ground) / this.model.getWorldScale(tmpS).y);
+    this.plant(ski);
     if (ski) {
-      this.root.updateMatrixWorld(true);
-      for (const [i, s] of this.skis.entries()) {
-        const foot = this.feet[i];
-        if (!foot) continue;
-        this.body.worldToLocal(foot.getWorldPosition(tmpV));
-        s.position.x = tmpV.x;
-        s.position.z = tmpV.z + 0.05;
-      }
       // Poles hang from the hands toward the snow, behind and outside the skis.
       this.body.getWorldQuaternion(tmpQ2);
       for (const [i, pole] of this.poles.entries()) {
@@ -414,6 +404,98 @@ export class Rig {
         pole.parent!.getWorldQuaternion(pole.quaternion).invert().multiply(tmpQ);
       }
     }
+  }
+
+  /**
+   * Feet on the gear: hips recentred over the skis / board (the lean stays in the legs), then
+   * a two-bone solve puts each sole exactly on its ski or on the board.
+   */
+  private plant(ski: boolean) {
+    const b = this.bones;
+    const [fl, fr] = this.feet;
+    if (!fl || !fr) return;
+    this.root.updateMatrixWorld(true);
+    const L = this.body.worldToLocal(fl.getWorldPosition(tmpA));
+    const R = this.body.worldToLocal(fr.getWorldPosition(tmpB));
+    // Foot bones sit at the sole: soles on the ski / board top surface.
+    const top = 0.02;
+    const targetY = 0.03 + top;
+    tmpV.set(-(L.x + R.x) / 2, targetY - Math.min(L.y, R.y), -(L.z + R.z) / 2);
+    // Hips never sink below 72 % of the leg length: deep crouches stay on the feet, not the knees.
+    const leg = b.legL.getWorldPosition(tmpH).distanceTo(b.kneeL.getWorldPosition(tmpK)) + tmpK.distanceTo(fl.getWorldPosition(tmpF));
+    const hipY = this.body.worldToLocal(b.legL.getWorldPosition(tmpH)).y + tmpV.y;
+    tmpV.y += Math.max(0, targetY + leg * 0.72 - hipY);
+    this.shift(b.root, tmpV);
+    L.add(tmpV);
+    R.add(tmpV);
+    if (ski) {
+      for (const [i, foot] of [L, R].entries()) {
+        const s = this.skis[i];
+        if (!s) continue;
+        s.position.x = foot.x;
+        s.position.z = foot.z + 0.05;
+        foot.y = s.position.y + top;
+      }
+    } else {
+      // Bindings on the board axis, stance width kept from the instructor.
+      const half = clamp(Math.abs(L.z - R.z) / 2, 0.2, 0.28);
+      const lz = L.z < R.z ? -half : half;
+      L.set(0, targetY, lz);
+      R.set(0, targetY, -lz);
+    }
+    this.reach(b.legL, b.kneeL, fl, this.body.localToWorld(L));
+    this.reach(b.legR, b.kneeR, fr, this.body.localToWorld(R));
+  }
+
+  /** Moves a bone by a body-space offset. */
+  private shift(bone: Object3D, bodyDelta: Vector3) {
+    if (!bone.parent) return;
+    tmpDir.copy(bodyDelta).applyQuaternion(this.body.getWorldQuaternion(tmpQ4));
+    bone.parent.updateWorldMatrix(true, false);
+    tmpDir.applyQuaternion(bone.parent.getWorldQuaternion(tmpQ3).invert()).divideScalar(bone.parent.getWorldScale(tmpS).y);
+    bone.position.add(tmpDir);
+    bone.updateMatrixWorld(true);
+  }
+
+  /** Two-bone leg solve: foot on `target` (world), knee bending the way it already does. */
+  private reach(thigh: Object3D, shin: Object3D, foot: Object3D, target: Vector3) {
+    thigh.updateMatrixWorld(true);
+    const H = thigh.getWorldPosition(tmpH);
+    const K = shin.getWorldPosition(tmpK);
+    const A = foot.getWorldPosition(tmpF);
+    const a = H.distanceTo(K);
+    const c = K.distanceTo(A);
+    const toT = tmpT.copy(target).sub(H);
+    const d = clamp(toT.length(), Math.abs(a - c) + 1e-3, a + c - 1e-3);
+    toT.normalize();
+    // Bend plane: current knee offset from the hip-target line.
+    const bend = tmpN.copy(K).sub(H);
+    bend.addScaledVector(toT, -bend.dot(toT));
+    if (bend.lengthSq() < 1e-6) bend.set(0, 0, 1).applyQuaternion(this.model.getWorldQuaternion(tmpQ4));
+    bend.normalize();
+    const cosA = clamp((a * a + d * d - c * c) / (2 * a * d), -1, 1);
+    const knee = tmpK.copy(H).addScaledVector(toT, a * cosA).addScaledVector(bend, a * Math.sqrt(1 - cosA * cosA));
+    this.aimWorld(thigh, shin, knee.sub(H));
+    this.aimWorld(shin, foot, tmpT.copy(target).sub(shin.getWorldPosition(tmpK)));
+  }
+
+  private aimWorld(bone: Object3D, child: Object3D, want: Vector3) {
+    if (!bone.parent) return;
+    bone.updateMatrixWorld(true);
+    const cur = child.getWorldPosition(tmpS).sub(bone.getWorldPosition(tmpV)).normalize();
+    const delta = tmpQ.setFromUnitVectors(cur, want.normalize());
+    const P = bone.parent.getWorldQuaternion(tmpQ3);
+    delta.premultiply(tmpQ2.copy(P).invert()).multiply(P);
+    bone.quaternion.premultiply(delta);
+    bone.updateMatrixWorld(true);
+  }
+
+  /** World positions where the gear touches the snow: each ski, or the board. */
+  contacts(out: Vector3[]) {
+    const gear = this.discipline === "ski" ? this.skis : this.board ? [this.board] : [];
+    for (const [i, g] of gear.entries()) g.getWorldPosition(out[i] ?? (out[i] = new Vector3()));
+    out.length = gear.length;
+    return out;
   }
 
   /** Clothes recoloured into a ski suit: arms and bare skin become sleeves, legs the pants, feet boots. */

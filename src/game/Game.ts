@@ -69,6 +69,7 @@ export class Game {
   private score = 0;
   private flakes = 0;
   private presents = 0;
+  private contacts: Vector3[] = [];
   private tricks = 0;
   private close = 0;
   private runTime = 0;
@@ -857,14 +858,18 @@ export class Game {
     const ratio = clamp(p.speed / maxSpeed, 0, 1);
     this.snowColor.copy(this.world.ambiance.snowTint);
     const right = this.right.set(Math.cos(p.heading), 0, -Math.sin(p.heading));
-    this.trail.push(p.position, right, p.grounded && p.speed > 1);
+    // Tracks and spray start where each ski (or the board) actually touches the snow.
+    const contacts = p.rig.contacts(this.contacts);
+    for (const c of contacts) c.y = p.position.y;
+    this.trail.push(contacts, right, p.grounded && p.speed > 1);
     if (p.grounded && p.speed > 3) {
       const carve = clamp(Math.abs(p.lateralVelocity) / 10, 0, 1);
       const rate = (6 + ratio * 22 + carve * 40) * this.engine.quality.density;
       const n = Math.floor(rate * dt + Math.random());
       for (let i = 0; i < n; i++) {
-        const side = this.discipline === 'ski' ? (Math.random() < 0.5 ? -0.2 : 0.2) : (Math.random() - 0.5) * 0.5;
-        const pos = this.tmpAt.set(p.position.x + right.x * side, p.position.y + 0.08, p.position.z + 0.7);
+        const at = contacts[Math.floor(Math.random() * contacts.length)] ?? p.position;
+        const side = this.discipline === 'ski' ? 0 : (Math.random() - 0.5) * 0.5;
+        const pos = this.tmpAt.set(at.x + right.x * side, p.position.y + 0.08, at.z + 0.7);
         const v = this.tmpV.set(right.x * (Math.random() - 0.5) * 2 - p.lateralVelocity * 0.25, 0.6 + Math.random() * 1.4 + carve * 1.5, p.speed * 0.12);
         this.spray.emit(pos, v, 0.09 + Math.random() * 0.1 + carve * 0.08, 0.55 + Math.random() * 0.3, this.snowColor, 0.6);
       }

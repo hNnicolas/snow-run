@@ -6,7 +6,9 @@
 
 No install, no account. Mirror on [GitHub Pages](https://hnnicolas.github.io/snow-run/).
 
-![Snow Run: skiing toward Mount Fuji at sunset on the Japan Powder run](docs/screenshots/japan.jpg)
+![Snow Run: Zoé skiing toward Mount Fuji at sunset on Japan Powder](docs/screenshots/hero.jpg)
+
+Press image in full HD: [docs/press/snow-run-hero-1920x1080.jpg](docs/press/snow-run-hero-1920x1080.jpg).
 
 Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, duck under banners, ride through tunnels carved into the rock and collect golden snowflakes. Outrun the avalanches, fill your ski school booklet and climb to a ×7 score multiplier.
 
@@ -88,7 +90,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | 🎁 Mystery gift | Opened after the run: flakes, rescue sleds or gear |
 
 ### Shop
-- **Riders**: eight characters, four women and four men, each in their own ski suit, on skis or snowboard.
+- **Riders**: eight characters, four women and four men, each in their own ski suit, on skis or snowboard. Their posture is copied live from the animated ski and snowboard instructors, feet planted on the gear.
 - **Gear**: skis, snowboards, suits, goggles and hats, eight per slot in four rarities, each with a small bonus (score, flakes, agility, tricks, visibility).
 - **3D try-on**: preview any item on your rider and spin it before buying.
 - **December exclusives**, upgrades for every power-up, rescue sleds and head starts.
@@ -107,13 +109,13 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | | |
 |---|---|
 | ![Christmas Village at sunset](docs/screenshots/village.jpg) | ![Frozen Forest by day](docs/screenshots/forest.jpg) |
-| **Christmas Village**: sunset over the chalets | **Frozen Forest**: daylight and chairlift |
+| **Christmas Village**: Mia at sunset over the chalets | **Frozen Forest**: Bjorn on a snowboard under the chairlift |
 | ![Arctic Extreme under the aurora](docs/screenshots/arctic.jpg) | ![Himalayan Peaks](docs/screenshots/couloir.jpg) |
-| **Arctic Extreme**: night and aurora | **Himalayan Peaks**: the expert run |
+| **Arctic Extreme**: Nina under the aurora | **Himalayan Peaks**: Lily in the expert valley |
 | ![North Pole endless run](docs/screenshots/north-pole.jpg) | ![Japan Powder with Mount Fuji](docs/screenshots/japan.jpg) |
-| **North Pole**: endless Candy Lane | **Japan Powder**: Mount Fuji at sunset |
+| **North Pole**: Léo in Candy Lane | **Japan Powder**: Zoé below Mount Fuji |
 
-![On a phone: home screen, run selection, gear shop and a run through a tunnel](docs/screenshots/mobile.jpg)
+![On a phone: home screen, run selection, rider shop and a night run under the aurora](docs/screenshots/mobile.jpg)
 
 ## Accessibility
 
