@@ -1,5 +1,4 @@
 import { MobileLock } from '../core/MobileLock';
-import { biomeAt } from '../world/Scenery';
 import { Color, Group, Mesh, Vector3 } from 'three';
 import { gearItem, type GearItem, type Slot } from './Gear';
 import { assets, type ProtoName } from '../core/Assets';
@@ -41,6 +40,22 @@ const JAPAN_DUSK: [number, AmbianceId][] = [
   [1500, 'sunset'],
   [2100, 'sunset'],
   [3000, 'night'],
+];
+/**
+ * North Pole, one 2,700 m lap of its biomes (candy canes at sunset, pines by day, glacier at night):
+ * sunrise into the pines, dusk into the glacier, dawn back to the candy canes.
+ */
+const POLE_CYCLE = 2700;
+const POLE_DAY: [number, AmbianceId][] = [
+  [-150, 'night'],
+  [150, 'sunset'],
+  [750, 'sunset'],
+  [1050, 'day'],
+  [1500, 'day'],
+  [1700, 'sunset'],
+  [1950, 'night'],
+  [2550, 'night'],
+  [2850, 'sunset'],
 ];
 /** Seconds for avalanche snow to melt off the suit. */
 const SNOW_MELT = 9;
@@ -787,7 +802,7 @@ export class Game {
         this.tickWeather(dt, progress);
         this.tickPowers(dt);
         this.tickLetter(dt, time);
-        if (def.endless) this.tickEndless(p.s);
+        if (def.endless) this.tickDusk(p.s);
         else if (p.s >= def.length) this.finish();
         break;
       case 'paused':
@@ -831,19 +846,23 @@ export class Game {
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
   }
 
-  /** Japan Powder: the light follows the distance, from full day through sunset into nightfall. */
+  /** The light follows the distance: Japan Powder sinks into nightfall, North Pole cycles with its biomes. */
   private tickDusk(s: number) {
     if (settings.get().ambiance !== 'auto') return;
-    let from: AmbianceId = JAPAN_DUSK[0][1];
+    const pole = this.course === 'endless';
+    const frames = pole ? POLE_DAY : JAPAN_DUSK;
+    // First lap of North Pole starts at sunset, not mid-dawn.
+    const at = pole ? (s < 150 ? 150 : s % POLE_CYCLE) : s;
+    let from: AmbianceId = frames[0][1];
     let to = from;
     let t = 0;
-    for (let i = 0; i < JAPAN_DUSK.length - 1; i++) {
-      const [s0, a] = JAPAN_DUSK[i];
-      const [s1, b] = JAPAN_DUSK[i + 1];
-      if (s < s0) break;
+    for (let i = 0; i < frames.length - 1; i++) {
+      const [s0, a] = frames[i];
+      const [s1, b] = frames[i + 1];
+      if (at < s0) break;
       from = a;
       to = b;
-      t = Math.min(1, (s - s0) / (s1 - s0));
+      t = Math.min(1, (at - s0) / (s1 - s0));
     }
     if (t >= 1) {
       from = to;
@@ -856,7 +875,7 @@ export class Game {
     const before = this.world.ambiance.id;
     this.duskKey = key;
     // No aurora over Japan: a clear starry sky.
-    this.world.setTimeOfDay(from, to, t, { aurora: 0 });
+    this.world.setTimeOfDay(from, to, t, pole ? {} : { aurora: 0 });
     this.updateBloom();
     if (this.world.ambiance.id === before) return;
     const tint = this.world.ambiance.id === 'night' ? NIGHT_TRAIL : DAY_TRAIL;
@@ -864,18 +883,6 @@ export class Game {
     this.world.spawner.setTrailTint(tint);
   }
 
-  private tickEndless(s: number) {
-    if (this.course === 'japan') return this.tickDusk(s);
-    const biome = biomeAt(this.course, s);
-    if (!biome) return;
-    const id = ENDLESS_AMBIANCE[biome];
-    if (settings.get().ambiance !== 'auto' || this.world.ambiance.id === id) return;
-    this.world.setAmbiance(id);
-    this.updateBloom();
-    const tint = id === 'night' ? NIGHT_TRAIL : DAY_TRAIL;
-    for (const t of [this.trail, ...Object.values(this.coachTrail), this.chaser.prints]) t.setTint(tint);
-    this.world.spawner.setTrailTint(tint);
-  }
 
   private tickWeather(dt: number, progress: number) {
     const changed = this.world.tickWeather(dt);

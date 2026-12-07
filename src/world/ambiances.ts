@@ -106,20 +106,22 @@ const mixColor = (a: Color, b: Color, t: number) => a.clone().lerp(b, t);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * Light between two ambiances, for a time of day that moves. When the sun goes and the moon comes
- * (sunset to night) the sun sinks under the horizon first, light dips through dusk, then the moon
- * takes over: the sun never climbs back towards the moon's place.
+ * Light between two ambiances, for a time of day that moves. When the sun hands over to the moon
+ * (dusk) or the moon to the sun (dawn), the first light sinks under the horizon, light dips, then the
+ * other one rises: neither ever slides across the sky towards the other.
  */
 export function blendAmbiance(a: Ambiance, b: Ambiance, t: number): Ambiance {
   const k = Math.min(1, Math.max(0, t));
-  const handover = a.sunDisc > 0.5 && b.sunDisc < 0.5;
+  const handover = a.sunDisc > 0.5 !== b.sunDisc > 0.5;
   let sunDir: Vector3;
   let sunDisc = mix(a.sunDisc, b.sunDisc, k);
   let dusk = 1;
   if (handover) {
-    const sink = Math.min(1, k * 2);
-    sunDir = k < 0.5 ? a.sunDir.clone().setY(a.sunDir.y - sink * 0.22).normalize() : b.sunDir.clone();
-    sunDisc = k < 0.5 ? 1 : 0;
+    const first = k < 0.5;
+    const low = first ? k * 2 : (1 - k) * 2;
+    const src = first ? a.sunDir : b.sunDir;
+    sunDir = src.clone().setY(src.y - low * 0.22).normalize();
+    sunDisc = first ? a.sunDisc : b.sunDisc;
     dusk = 1 - 0.75 * Math.max(0, 1 - Math.abs(k - 0.5) / 0.2);
   } else sunDir = a.sunDir.clone().lerp(b.sunDir, k).normalize();
   return {
