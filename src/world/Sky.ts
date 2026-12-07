@@ -63,7 +63,15 @@ export class Sky {
     u.uPhotoRot.value = (PHOTO_SUN[from] ?? 0.5) - sunU;
     u.uPhotoRot2.value = (PHOTO_SUN[to] ?? 0.5) - sunU;
     const key = `${from}>${to}`;
-    if (this.wanted !== key) {
+    const p1 = assets.skies.get(from);
+    const p2 = assets.skies.get(to);
+    if (this.wanted !== key && p1 && p2) {
+      // Swapped in the same frame as the blend: no frame showing the previous photo.
+      this.wanted = key;
+      u.uPhoto.value = p1;
+      u.uPhoto2.value = p2;
+      u.uPhotoMix.value = 1;
+    } else if (this.wanted !== key) {
       this.wanted = key;
       void Promise.all([assets.sky(from), assets.sky(to)]).then(([a1, a2]) => {
         if (this.wanted !== key) return;

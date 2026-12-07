@@ -7,6 +7,8 @@ import {
   Vector2,
   WebGLRenderer,
   type Object3D,
+  type Mesh,
+  type Texture,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -74,10 +76,16 @@ export class Engine {
     this.resize();
   }
 
-  setBloom(on: boolean, strength = 0.55) {
+  /** Light changing mid-run: the composer stays, so enabling bloom never switches pipeline nor recompiles. */
+  keepComposer = false;
+  private bloomStrength = 0.55;
+
+  setBloom(on: boolean, strength = this.bloomStrength) {
     this.bloomWanted = on;
+    this.bloomStrength = strength;
     const active = on && this.quality.bloom;
-    if (active && !this.composer) {
+    const composed = this.quality.bloom && (active || this.keepComposer);
+    if (composed && !this.composer) {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       const size = this.renderer.getSize(new Vector2());
@@ -91,7 +99,7 @@ export class Engine {
       this.bloomPass.enabled = active;
       this.bloomPass.strength = strength;
     }
-    if (!active && this.composer) {
+    if (!composed && this.composer) {
       this.composer.dispose();
       this.composer = null;
       this.bloomPass = null;
@@ -119,14 +127,22 @@ export class Engine {
    * the first time an onsen, a macaque or a monster comes into view. Programs are created now;
    * linking finishes in the background where the driver supports it.
    */
-  prewarm() {
+  prewarm(textures: Texture[] = []) {
     const hidden: Object3D[] = [];
+    const maps = new Set(textures);
     this.scene.traverse((o) => {
       if (!o.visible) {
         hidden.push(o);
         o.visible = true;
       }
+      const mats = (o as Mesh).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        for (const v of Object.values(m)) if ((v as Texture | null)?.isTexture) maps.add(v as Texture);
+      }
     });
+    // Uploads now rather than on the first frame a texture shows up.
+    for (const t of maps) if (t.image) this.renderer.initTexture(t);
     // Same target as the real frame: with post-processing, shaders output linear colour.
     const prev = this.renderer.getRenderTarget();
     this.renderer.setRenderTarget(this.composer ? this.composer.readBuffer : null);

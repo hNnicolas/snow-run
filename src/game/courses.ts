@@ -50,6 +50,8 @@ export interface CourseDef {
   wobble: number;
   avalanche: number;
   endless?: boolean;
+  /** Light runs from day to night along the course. */
+  dusk?: boolean;
 }
 
 export const COURSES: Record<CourseId, CourseDef> = {
@@ -220,12 +222,14 @@ export const COURSES: Record<CourseId, CourseDef> = {
     wobble: 5,
     avalanche: 0.6,
     endless: true,
+    dusk: true,
   },
   japan: {
     id: "japan",
     difficulty: 2,
     ambiance: "day",
-    length: 1_000_000,
+    // Night falls at 3 km: finish line 500 m into the dark.
+    length: 3500,
     speed: [18, 35],
     grade: 0.2,
     curve: { a1: 20, w1: 1 / 400, a2: 7, w2: 1 / 160 },
@@ -239,7 +243,7 @@ export const COURSES: Record<CourseId, CourseDef> = {
     weather: { snow: [0.35, 0.85], wind: 0.8, fog: [1, 0.85] },
     wobble: 5,
     avalanche: 0.5,
-    endless: true,
+    dusk: true,
   },
 };
 

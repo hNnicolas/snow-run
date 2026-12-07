@@ -288,6 +288,8 @@ class AssetStore {
   }
 
   private skyJobs = new Map<string, Promise<Texture>>();
+  /** Sky photos already decoded, usable in the same frame. */
+  readonly skies = new Map<string, Texture>();
 
   sky(id: 'day' | 'sunset' | 'night') {
     let job = this.skyJobs.get(id);
@@ -296,6 +298,7 @@ class AssetStore {
         t.colorSpace = SRGBColorSpace;
         t.wrapS = RepeatWrapping;
         t.anisotropy = 4;
+        this.skies.set(id, t);
         return t;
       });
       this.skyJobs.set(id, job);

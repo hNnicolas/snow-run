@@ -33,7 +33,8 @@ import type { Obstacle } from './Spawner';
 type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 'crashed' | 'finished';
 
 const PLAYER_HALF_W = 0.45;
-const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night', shrine: 'day', onsen: 'sunset', bamboo: 'night' } as const;
+/** Bloom strength per time of day, blended along the dusk. */
+const BLOOM: Record<AmbianceId, number> = { day: 0, sunset: 0.4, night: 0.75 };
 /** Japan Powder time of day along the run (metres): day, sunset, then night stays. */
 const JAPAN_DUSK: [number, AmbianceId][] = [
   [600, 'day'],
@@ -331,10 +332,14 @@ export class Game {
     return a === 'auto' ? COURSES[this.course].ambiance : a;
   }
 
-  private updateBloom() {
-    const id = this.world.ambiance.id;
-    const soft = settings.get().softLights;
-    this.engine.setBloom(!soft && id !== 'day', id === 'night' ? 0.75 : 0.4);
+  private updateBloom(from = this.world.ambiance.id, to = from, t = 0) {
+    const k = BLOOM[from] + (BLOOM[to] - BLOOM[from]) * t;
+    this.engine.setBloom(!settings.get().softLights && k > 0.01, k);
+  }
+
+  /** Runs going through day, dusk and night. */
+  private get dusk() {
+    return !!COURSES[this.course].dusk && settings.get().ambiance === 'auto';
   }
 
   private loadCourse() {
@@ -536,7 +541,15 @@ export class Game {
   private prewarm() {
     const start = this.world.ambiance.id;
     const ids = new Set<AmbianceId>([start]);
-    if (COURSES[this.course].endless && settings.get().ambiance === 'auto') for (const id of Object.values(ENDLESS_AMBIANCE)) ids.add(id);
+    this.engine.keepComposer = this.dusk;
+    this.updateBloom();
+    if (this.dusk) {
+      for (const id of ['day', 'sunset', 'night'] as const) ids.add(id);
+      // Sky photos decoded and uploaded before the run: no stall when the dusk reaches them.
+      void Promise.all([...ids].map((id) => assets.sky(id))).then((skies) => {
+        for (const t of skies) this.engine.renderer.initTexture(t);
+      });
+    }
     for (const id of ids) {
       if (id !== this.world.ambiance.id) {
         this.world.setAmbiance(id);
@@ -802,8 +815,8 @@ export class Game {
         this.tickWeather(dt, progress);
         this.tickPowers(dt);
         this.tickLetter(dt, time);
-        if (def.endless) this.tickDusk(p.s);
-        else if (p.s >= def.length) this.finish();
+        if (def.dusk) this.tickDusk(p.s);
+        if (!def.endless && p.s >= def.length) this.finish();
         break;
       case 'paused':
         break;
@@ -876,7 +889,7 @@ export class Game {
     this.duskKey = key;
     // No aurora over Japan: a clear starry sky.
     this.world.setTimeOfDay(from, to, t, pole ? {} : { aurora: 0 });
-    this.updateBloom();
+    this.updateBloom(from, to, t);
     if (this.world.ambiance.id === before) return;
     const tint = this.world.ambiance.id === 'night' ? NIGHT_TRAIL : DAY_TRAIL;
     for (const tr of [this.trail, ...Object.values(this.coachTrail), this.chaser.prints]) tr.setTint(tint);
