@@ -2,7 +2,7 @@ import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3, type Te
 import skyVert from '../shaders/vertex/sky.glsl?raw';
 import skyFrag from '../shaders/fragment/sky.glsl?raw';
 import { assets } from '../core/Assets';
-import type { Ambiance } from './ambiances';
+import type { Ambiance, AmbianceId } from './ambiances';
 
 /** Sun azimuth in each photo (equirect u). */
 const PHOTO_SUN: Record<string, number> = { day: 0.5, sunset: 0.669, night: 0.5 };
@@ -35,6 +35,9 @@ export class Sky {
         uPhoto: { value: null as Texture | null },
         uPhotoMix: { value: 0 },
         uPhotoRot: { value: 0 },
+        uPhoto2: { value: null as Texture | null },
+        uPhotoRot2: { value: 0 },
+        uPhotoBlend: { value: 0 },
       },
       vertexShader: skyVert,
       fragmentShader: skyFrag,
@@ -45,7 +48,8 @@ export class Sky {
     this.mesh.name = 'sky';
   }
 
-  apply(a: Ambiance, soft: boolean) {
+  /** `to`/`t`: second sky photo cross-faded in while the time of day moves. */
+  apply(a: Ambiance, soft: boolean, from: AmbianceId = a.id, to: AmbianceId = from, t = 0) {
     const u = this.mat.uniforms;
     u.uTop.value.copy(a.sky.top);
     u.uHorizon.value.copy(a.sky.horizon);
@@ -56,14 +60,19 @@ export class Sky {
     this.base = { stars: a.stars, aurora: soft ? a.aurora * 0.5 : a.aurora, clouds: a.clouds };
     u.uSoft.value = soft ? 1 : 0;
     const sunU = Math.atan2(a.sunDir.z, a.sunDir.x) / (Math.PI * 2) + 0.5;
-    u.uPhotoRot.value = (PHOTO_SUN[a.id] ?? 0.5) - sunU;
-    const id = a.id;
-    this.wanted = id;
-    void assets.sky(id).then((tex) => {
-      if (this.wanted !== id) return;
-      u.uPhoto.value = tex;
-      u.uPhotoMix.value = 1;
-    });
+    u.uPhotoRot.value = (PHOTO_SUN[from] ?? 0.5) - sunU;
+    u.uPhotoRot2.value = (PHOTO_SUN[to] ?? 0.5) - sunU;
+    const key = `${from}>${to}`;
+    if (this.wanted !== key) {
+      this.wanted = key;
+      void Promise.all([assets.sky(from), assets.sky(to)]).then(([a1, a2]) => {
+        if (this.wanted !== key) return;
+        u.uPhoto.value = a1;
+        u.uPhoto2.value = a2;
+        u.uPhotoMix.value = 1;
+      });
+    }
+    u.uPhotoBlend.value = to === from ? 0 : t;
     this.setWeather(0);
   }
 

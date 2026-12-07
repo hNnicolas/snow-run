@@ -27,7 +27,11 @@ export const iceMaterial = new MeshStandardMaterial({
 iceMaterial.userData.baseIntensity = 0.35;
 export const goldMaterial = new MeshStandardMaterial({ color: 0xffc43a, metalness: 0.85, roughness: 0.25, emissive: 0xb8770a, emissiveIntensity: 0.6 });
 goldMaterial.userData.baseIntensity = 0.6;
-export const glowMaterials = [windowMaterial, lampMaterial, iceMaterial, goldMaterial, ...bulbMaterials];
+/** Paper of the chochin lanterns: barely lit by day, glowing once the night falls. */
+export const chochinPaper = new MeshStandardMaterial({ color: 0xd8361f, emissive: 0xff6a2a, roughness: 0.85 });
+chochinPaper.userData.baseIntensity = 0.9;
+
+export const glowMaterials = [windowMaterial, lampMaterial, iceMaterial, goldMaterial, ...bulbMaterials, chochinPaper];
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas');

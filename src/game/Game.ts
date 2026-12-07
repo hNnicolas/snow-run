@@ -35,6 +35,13 @@ type State = 'menu' | 'rider' | 'course' | 'countdown' | 'playing' | 'paused' | 
 
 const PLAYER_HALF_W = 0.45;
 const ENDLESS_AMBIANCE = { candy: 'sunset', pines: 'day', glacier: 'night', shrine: 'day', onsen: 'sunset', bamboo: 'night' } as const;
+/** Japan Powder time of day along the run (metres): day, sunset, then night stays. */
+const JAPAN_DUSK: [number, AmbianceId][] = [
+  [600, 'day'],
+  [1500, 'sunset'],
+  [2100, 'sunset'],
+  [3000, 'night'],
+];
 /** Seconds for avalanche snow to melt off the suit. */
 const SNOW_MELT = 9;
 const NIGHT_TRAIL = new Color(0x6c7fb0);
@@ -86,6 +93,7 @@ export class Game {
   private avalancheShake = 0;
   private inPowder = false;
   private avalancheCloud: { s: number; side: number; t: number } | null = null;
+  private duskKey = '';
   /** Avalanche snow on the rider's suit, 1 .. 0 over SNOW_MELT seconds. */
   private snowCover = 0;
   private lastPylon = 0;
@@ -504,6 +512,7 @@ export class Game {
     this.avalancheTimer = this.nextAvalancheDelay();
     this.avalancheShake = 0;
     this.avalancheCloud = null;
+    this.duskKey = '';
     this.snowCover = 0;
     this.player.rig.setSnow(0);
   }
@@ -822,7 +831,41 @@ export class Game {
     this.world.update(this.state === 'paused' ? 0 : dt, time, p.s, p.position, this.engine.camera.position, p.speed);
   }
 
+  /** Japan Powder: the light follows the distance, from full day through sunset into nightfall. */
+  private tickDusk(s: number) {
+    if (settings.get().ambiance !== 'auto') return;
+    let from: AmbianceId = JAPAN_DUSK[0][1];
+    let to = from;
+    let t = 0;
+    for (let i = 0; i < JAPAN_DUSK.length - 1; i++) {
+      const [s0, a] = JAPAN_DUSK[i];
+      const [s1, b] = JAPAN_DUSK[i + 1];
+      if (s < s0) break;
+      from = a;
+      to = b;
+      t = Math.min(1, (s - s0) / (s1 - s0));
+    }
+    if (t >= 1) {
+      from = to;
+      t = 0;
+    }
+    // Steps of 1 %: unnoticeable, and the scene is not relit every frame.
+    t = Math.round(t * 100) / 100;
+    const key = `${from}>${to}:${t}`;
+    if (key === this.duskKey) return;
+    const before = this.world.ambiance.id;
+    this.duskKey = key;
+    // No aurora over Japan: a clear starry sky.
+    this.world.setTimeOfDay(from, to, t, { aurora: 0 });
+    this.updateBloom();
+    if (this.world.ambiance.id === before) return;
+    const tint = this.world.ambiance.id === 'night' ? NIGHT_TRAIL : DAY_TRAIL;
+    for (const tr of [this.trail, ...Object.values(this.coachTrail), this.chaser.prints]) tr.setTint(tint);
+    this.world.spawner.setTrailTint(tint);
+  }
+
   private tickEndless(s: number) {
+    if (this.course === 'japan') return this.tickDusk(s);
     const biome = biomeAt(this.course, s);
     if (!biome) return;
     const id = ENDLESS_AMBIANCE[biome];

@@ -101,3 +101,48 @@ export const AMBIANCES: Record<AmbianceId, Ambiance> = {
     peakTint: c(0xbfd0ff),
   },
 };
+
+const mixColor = (a: Color, b: Color, t: number) => a.clone().lerp(b, t);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Light between two ambiances, for a time of day that moves. When the sun goes and the moon comes
+ * (sunset to night) the sun sinks under the horizon first, light dips through dusk, then the moon
+ * takes over: the sun never climbs back towards the moon's place.
+ */
+export function blendAmbiance(a: Ambiance, b: Ambiance, t: number): Ambiance {
+  const k = Math.min(1, Math.max(0, t));
+  const handover = a.sunDisc > 0.5 && b.sunDisc < 0.5;
+  let sunDir: Vector3;
+  let sunDisc = mix(a.sunDisc, b.sunDisc, k);
+  let dusk = 1;
+  if (handover) {
+    const sink = Math.min(1, k * 2);
+    sunDir = k < 0.5 ? a.sunDir.clone().setY(a.sunDir.y - sink * 0.22).normalize() : b.sunDir.clone();
+    sunDisc = k < 0.5 ? 1 : 0;
+    dusk = 1 - 0.75 * Math.max(0, 1 - Math.abs(k - 0.5) / 0.2);
+  } else sunDir = a.sunDir.clone().lerp(b.sunDir, k).normalize();
+  return {
+    id: k < 0.5 ? a.id : b.id,
+    sky: { top: mixColor(a.sky.top, b.sky.top, k), horizon: mixColor(a.sky.horizon, b.sky.horizon, k), bottom: mixColor(a.sky.bottom, b.sky.bottom, k) },
+    sunDir,
+    sunColor: mixColor(a.sunColor, b.sunColor, k),
+    sunIntensity: mix(a.sunIntensity, b.sunIntensity, k) * dusk,
+    sunDisc,
+    hemiSky: mixColor(a.hemiSky, b.hemiSky, k),
+    hemiGround: mixColor(a.hemiGround, b.hemiGround, k),
+    hemiIntensity: mix(a.hemiIntensity, b.hemiIntensity, k),
+    ambient: mix(a.ambient, b.ambient, k),
+    fog: mixColor(a.fog, b.fog, k),
+    fogNear: mix(a.fogNear, b.fogNear, k),
+    fogFar: mix(a.fogFar, b.fogFar, k),
+    exposure: mix(a.exposure, b.exposure, k),
+    glow: mix(a.glow, b.glow, k),
+    stars: mix(a.stars, b.stars, k * k),
+    aurora: mix(a.aurora, b.aurora, k * k),
+    clouds: mix(a.clouds, b.clouds, k),
+    snowTint: mixColor(a.snowTint, b.snowTint, k),
+    haze: mix(a.haze, b.haze, k),
+    peakTint: mixColor(a.peakTint, b.peakTint, k),
+  };
+}

@@ -1,6 +1,6 @@
 uniform vec3 uTop, uHorizon, uBottom, uSunDir, uSunColor;
-uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft, uOvercast, uClear, uPhotoMix, uPhotoRot;
-uniform sampler2D uPhoto;
+uniform float uSunDisc, uStars, uAurora, uClouds, uTime, uSoft, uOvercast, uClear, uPhotoMix, uPhotoRot, uPhotoRot2, uPhotoBlend;
+uniform sampler2D uPhoto, uPhoto2;
 varying vec3 vDir;
 float hash(vec3 p){ p = fract(p*0.3183099+0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -19,9 +19,13 @@ void main() {
   // Photo sky: upper hemisphere, rotated so its sun matches the scene light; bottom fades into haze.
   float photo = 0.0;
   if (uPhotoMix > 0.0 && h > 0.0) {
-    vec2 uv = vec2(fract(atan(d.z, d.x) / 6.2831853 + 0.5 + uPhotoRot), asin(clamp(h, 0.0, 1.0)) / 1.5707963);
+    float az = atan(d.z, d.x) / 6.2831853 + 0.5;
+    float el = asin(clamp(h, 0.0, 1.0)) / 1.5707963;
+    vec3 pc = texture2D(uPhoto, vec2(fract(az + uPhotoRot), el)).rgb;
+    // Time of day moving: cross-fade towards the next sky.
+    if (uPhotoBlend > 0.0) pc = mix(pc, texture2D(uPhoto2, vec2(fract(az + uPhotoRot2), el)).rgb, uPhotoBlend);
     photo = uPhotoMix * smoothstep(0.03, 0.13, h);
-    col = mix(col, texture2D(uPhoto, uv).rgb, photo);
+    col = mix(col, pc, photo);
   }
   col = mix(col, uBottom, uOvercast * 0.75);
   col = mix(col, uTop, uClear * 0.6 * smoothstep(0.02, 0.4, h));

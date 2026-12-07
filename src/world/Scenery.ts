@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, BoxGeometry, Color, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
+import { AdditiveBlending, Box3, BoxGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { inject } from '../shaders/inject';
 import tunnelBorePars from '../shaders/fragment/tunnel-bore.pars.glsl?raw';
 import tunnelBore from '../shaders/fragment/tunnel-bore.glsl?raw';
@@ -47,6 +47,8 @@ const TUNNEL_LENGTH = 72;
 const FORK_D = LANE_WIDTH * 0.5;
 /** Model units: placed width, stage top, water surface, pool center. */
 const ONSEN_WIDTH = 14;
+/** Height of the chochin lantern posts. */
+const CHOCHIN_POST = 2.4;
 const ONSEN_STAGE = 0.96;
 const ONSEN_SURFACE = 0.82;
 const ONSEN_WATER = [2.15, 1.78];
@@ -143,6 +145,7 @@ import { MACAQUE_HEIGHT, type MonkeySlot } from './Monkeys';
 import {
   buildArch,
   onsenMaterial,
+  chochinPaper,
   bulbGeometry,
   bulbMaterials,
   lampMaterial,
@@ -285,6 +288,10 @@ export class Scenery {
     })), true);
     bulbMaterials.forEach((m, i) => this.scatter.registerGeometry(`bulb${i}`, bulbGeometry, m));
     this.scatter.registerGeometry('lampGlow', new PlaneGeometry(1.7, 1.7), haloMaterial());
+    if (def.id === 'japan') {
+      this.scatter.register('chochin', assets.proto('chochin').parts.map((p) => (p.material.name === 'mat8' ? { geometry: p.geometry, material: chochinPaper } : p)), true);
+      this.scatter.registerGeometry('chochin-post', new CylinderGeometry(0.045, 0.06, CHOCHIN_POST, 6).translate(0, CHOCHIN_POST / 2, 0), new MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.9 }), true);
+    }
     // Dry-stone foundation, top face at the origin.
     this.scatter.registerGeometry('plinth', new BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new MeshStandardMaterial({ color: 0x6a6f79, roughness: 0.95 }), true);
     const poleColor = PISTE_COLOR[def.difficulty];
@@ -868,6 +875,17 @@ export class Scenery {
         const side = Math.round(s / 400) % 2 ? 1 : -1;
         this.putModel(chunk, 'pagoda-dark', s, side * (ph + 45), r.range(0, 6.28), 28, 0.5);
       }
+    }
+    // Paper lanterns on posts along the piste: dim by day, they light up as the night falls.
+    for (let s = Math.ceil(s0 / 24) * 24 + 12; s < s1; s += 24) {
+      if (this.inTunnel(s)) continue;
+      const side = Math.round(s / 24) % 2 ? 1 : -1;
+      const d = side * (ph + 3.8);
+      if (!free(s, d, 0.8)) continue;
+      this.put(chunk, 'chochin-post', s, d, 0, 1, 0.05);
+      this.putModel(chunk, 'chochin', s, d, r.range(0, 6.28), 0.7, -CHOCHIN_POST);
+      this.put(chunk, 'lampGlow', s, d, 0, 1.4, -(CHOCHIN_POST + 0.35));
+      zones.push({ s, d, r: 0.8 });
     }
   }
 

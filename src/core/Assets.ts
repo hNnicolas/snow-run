@@ -68,7 +68,7 @@ const MODELS = {
   resort: ['snowcat', 'chair', 'chalet-cabin', 'bridge-rope', 'xmas-bulb', 'santa-sleigh', 'igloo', 'street-lamp', 'sign', 'arch', 'gold-coin', 'magnet', 'boots', 'kicker', 'piste-flag', 'hazard-pole', 'star-coin', 'ice-block', 'net-fence', 'cottage', 'chalet-alpine', 'lift-pylon', 'tunnel-mountain', 'ski-pole', 'chevron', 'race-banner', 'mountain-peak', 'tunnel-rock'],
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
-    'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring',
+    'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring', 'chochin',
   ],
   himalaya: ['stupa', 'prayer-wheel', 'yak', 'tent-a', 'tent-b'],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],

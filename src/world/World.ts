@@ -16,7 +16,7 @@ import type { QualityProfile } from '../core/Quality';
 import type { CourseDef } from '../game/courses';
 import { Spawner } from '../game/Spawner';
 import { lerp } from '../util/math';
-import { AMBIANCES, type Ambiance, type AmbianceId } from './ambiances';
+import { AMBIANCES, blendAmbiance, type Ambiance, type AmbianceId } from './ambiances';
 import { ChairLift } from './ChairLift';
 import { curveMaterial, curveTree, curveUniforms } from './CurvedWorld';
 import { createGroundMaterial, sharedUniforms } from './materials';
@@ -176,9 +176,19 @@ export class World {
   }
 
   setAmbiance(id: AmbianceId) {
-    const a = AMBIANCES[id];
+    this.applyAmbiance(AMBIANCES[id], id, id, 0);
+  }
+
+  /** Time of day between two ambiances, `t` 0 (from) .. 1 (to). */
+  setTimeOfDay(from: AmbianceId, to: AmbianceId, t: number, look: Partial<Ambiance> = {}) {
+    this.applyAmbiance({ ...blendAmbiance(AMBIANCES[from], AMBIANCES[to], t), ...look }, from, to, t);
+  }
+
+  private applyAmbiance(a: Ambiance, from: AmbianceId, to: AmbianceId, t: number) {
+    const id = a.id;
+    const lerp = (v: Record<AmbianceId, number>) => v[from] + (v[to] - v[from]) * t;
     this.ambiance = a;
-    this.sky.apply(a, this.softLights);
+    this.sky.apply(a, this.softLights, from, to, t);
     this.mountains.apply(a);
     this.hemi.color.copy(a.hemiSky);
     this.hemi.groundColor.copy(a.hemiGround);
@@ -190,15 +200,15 @@ export class World {
     sharedUniforms.uSnowColor.value.copy(a.snowTint).multiplyScalar(0.96);
     setRelief(a);
     this.groomed?.setTint(this.groomedTint());
-    sharedUniforms.uSparkle.value = this.softLights ? 0.3 : id === 'night' ? 0.6 : 1;
+    sharedUniforms.uSparkle.value = this.softLights ? 0.3 : lerp({ day: 1, sunset: 1, night: 0.6 });
     setHaloOpacity(Math.min(1, 0.12 + a.glow * 0.6) * (this.softLights ? 0.6 : 1));
     for (const m of glowMaterials) {
       const base = (m.userData.baseIntensity as number) ?? 1;
       m.emissiveIntensity = base * (m === glowMaterials[2] || m === glowMaterials[3] ? 1 : a.glow) * (this.softLights ? 0.6 : 1);
     }
-    this.lamp.intensity = id === 'night' ? 18 : id === 'sunset' ? 4 : 0;
+    this.lamp.intensity = lerp({ day: 0, sunset: 4, night: 18 });
     this.scene.environment = assets.textures.env[id] ?? null;
-    this.scene.environmentIntensity = id === 'night' ? 0.35 : 0.42;
+    this.scene.environmentIntensity = lerp({ day: 0.42, sunset: 0.42, night: 0.35 });
     this.applyWeather(0);
   }
 
