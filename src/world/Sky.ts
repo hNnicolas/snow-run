@@ -2,10 +2,12 @@ import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3, type Te
 import skyVert from '../shaders/vertex/sky.glsl?raw';
 import skyFrag from '../shaders/fragment/sky.glsl?raw';
 import { assets } from '../core/Assets';
-import type { Ambiance, AmbianceId } from './ambiances';
+import { AMBIANCES, type Ambiance, type AmbianceId } from './ambiances';
 
 /** Sun azimuth in each photo (equirect u). */
 const PHOTO_SUN: Record<string, number> = { day: 0.5, sunset: 0.669, night: 0.5 };
+
+const sunU = (dir: Vector3) => Math.atan2(dir.z, dir.x) / (Math.PI * 2) + 0.5;
 
 export class Sky {
   readonly mesh: Mesh;
@@ -59,9 +61,9 @@ export class Sky {
     u.uSunDisc.value = a.sunDisc;
     this.base = { stars: a.stars, aurora: soft ? a.aurora * 0.5 : a.aurora, clouds: a.clouds };
     u.uSoft.value = soft ? 1 : 0;
-    const sunU = Math.atan2(a.sunDir.z, a.sunDir.x) / (Math.PI * 2) + 0.5;
-    u.uPhotoRot.value = (PHOTO_SUN[from] ?? 0.5) - sunU;
-    u.uPhotoRot2.value = (PHOTO_SUN[to] ?? 0.5) - sunU;
+    // Each photo keeps the bearing of its own sun: clouds never slide while the light blends.
+    u.uPhotoRot.value = (PHOTO_SUN[from] ?? 0.5) - sunU(AMBIANCES[from].sunDir);
+    u.uPhotoRot2.value = (PHOTO_SUN[to] ?? 0.5) - sunU(AMBIANCES[to].sunDir);
     const key = `${from}>${to}`;
     const p1 = assets.skies.get(from);
     const p2 = assets.skies.get(to);
