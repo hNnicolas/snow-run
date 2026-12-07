@@ -37,10 +37,10 @@ const PLAYER_HALF_W = 0.45;
 const BLOOM: Record<AmbianceId, number> = { day: 0, sunset: 0.4, night: 0.75 };
 /** Japan Powder time of day along the run (metres): day, sunset, then night stays. */
 const JAPAN_DUSK: [number, AmbianceId][] = [
-  [600, 'day'],
-  [1500, 'sunset'],
-  [2100, 'sunset'],
-  [3000, 'night'],
+  [800, 'day'],
+  [2000, 'sunset'],
+  [2800, 'sunset'],
+  [4000, 'night'],
 ];
 /**
  * North Pole, one 2,700 m lap of its biomes (candy canes at sunset, pines by day, glacier at night):

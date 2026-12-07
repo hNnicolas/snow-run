@@ -228,8 +228,8 @@ export const COURSES: Record<CourseId, CourseDef> = {
     id: "japan",
     difficulty: 2,
     ambiance: "day",
-    // Night falls at 3 km: finish line 500 m into the dark.
-    length: 3500,
+    // Night falls at 4 km: finish line 500 m into the dark.
+    length: 4500,
     speed: [18, 35],
     grade: 0.2,
     curve: { a1: 20, w1: 1 / 400, a2: 7, w2: 1 / 160 },

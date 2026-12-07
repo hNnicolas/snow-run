@@ -34,7 +34,8 @@ void main() {
   float veil = (1.0 - uOvercast * 0.75) * (1.0 - photo);
   col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5) * veil;
   if (uSunDisc > 0.5) {
-    col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 6.0 * veil;
+    // Just over the bloom threshold: a tight glow, not a halo spilling over the peaks in front.
+    col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 1.8 * veil;
   } else {
     float moon = smoothstep(0.99935, 0.99955, sd);
     vec2 mp = (d.xz - uSunDir.xz) * 900.0;
