@@ -17,6 +17,8 @@ import {
   Vector3,
   Box3,
   Color,
+  DoubleSide,
+  FrontSide,
   type Texture,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -36,6 +38,9 @@ export interface Proto {
   parts: ProtoPart[];
   size: Vector3;
 }
+/** Models whose transparent cards render as cut-outs. */
+const CUTOUT = new Set(['sakura']);
+
 export interface CharacterAsset {
   scene: Group;
   clips: AnimationClip[];
@@ -69,7 +74,7 @@ const MODELS = {
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring', 'chochin',
-    'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge',
+    'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge', 'sakura',
   ],
   himalaya: ['stupa', 'prayer-wheel', 'yak', 'tent-a', 'tent-b'],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
@@ -420,13 +425,14 @@ class AssetStore {
       box.union(geometry.boundingBox!);
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const vc = !!geometry.getAttribute('color');
-      if (mats.length === 1) parts.push({ geometry, material: this.shareMaterial(mats[0], textured, group, vc) });
+      const cutout = CUTOUT.has(name);
+      if (mats.length === 1) parts.push({ geometry, material: this.shareMaterial(mats[0], textured, group, vc, cutout) });
       else {
         for (const g of geometry.groups) {
           const sub = geometry.clone();
           sub.setIndex(new BufferAttribute(geometry.index!.array.slice(g.start, g.start + g.count), 1));
           sub.clearGroups();
-          parts.push({ geometry: sub, material: this.shareMaterial(mats[g.materialIndex ?? 0], textured, group, vc) });
+          parts.push({ geometry: sub, material: this.shareMaterial(mats[g.materialIndex ?? 0], textured, group, vc, cutout) });
         }
       }
     });
@@ -434,9 +440,9 @@ class AssetStore {
     this.protos.set(name, { name, parts, size: box.getSize(new Vector3()) });
   }
 
-  private shareMaterial(src: Material, textured: boolean, group: string, vc = false): Material {
+  private shareMaterial(src: Material, textured: boolean, group: string, vc = false, cutout = false): Material {
     const m = src as MeshStandardMaterial;
-    const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}:${vc}`;
+    const key = textured ? `tex:${group}` : `${group}:${m.color?.getHexString()}:${m.name}:${vc}:${cutout}`;
     let shared = this.materials.get(key);
     if (!shared) {
       const mat = new MeshStandardMaterial({
@@ -446,7 +452,10 @@ class AssetStore {
         metalness: 0,
         flatShading: !textured && !(group === 'himalaya' && m.map),
         vertexColors: vc,
-        transparent: m.transparent,
+        // Cut-out cards (blossoms): alpha test instead of blending, nothing to sort.
+        transparent: m.transparent && !cutout,
+        alphaTest: cutout && m.transparent ? 0.5 : 0,
+        side: cutout ? DoubleSide : FrontSide,
         opacity: m.opacity,
       });
       mat.name = m.name;

@@ -239,7 +239,7 @@ const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
   'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
-  'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge',
+  'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge', 'sakura',
 ];
 /** Japanese trees from miniature models: height in metres, sink as a share of it. */
 const TREE_SIZE: Partial<Record<ProtoName, { height: number; sink: number }>> = {
@@ -310,6 +310,8 @@ export class Scenery {
       ...(def.id === 'endless' ? (['lights-colored', 'fence_simple'] as ProtoName[]) : []),
       ...(def.id === 'japan' ? JAPAN_MODELS : []),
     ];
+    // Its source scene sits 52 m (scaled) off its origin: recentred, else it hangs over the piste.
+    if (def.id === 'japan') this.scatter.register('pagoda-dark', assets.fitted('pagoda-dark', 1, 1, 1));
     for (const n of new Set([...TREE_SETS[def.id], ...ROCKS, ...DECOR, ...extra, 'lantern', 'tree-decorated', 'present-a-round', 'present-b-cube', 'wreath-decorated', 'snow-pile', 'log_large', 'stump_old'] as ProtoName[])) {
       reg(n, n.startsWith('tree') || n.startsWith('rocks'));
     }
@@ -847,6 +849,12 @@ export class Scenery {
         if (free(hs, d, 12)) {
           this.putModel(chunk, 'hokora', hs, d, face(side), 13, 0.6);
           zones.push({ s: hs, d, r: 12 });
+          // The one cherry tree of the run, in bloom beside the shrine.
+          const cd = side * (ph + 20);
+          if (start === 0 && free(hs + 13, cd, 4)) {
+            this.putModel(chunk, 'sakura', hs + 13, cd, r.range(0, 6.28), 9, 0.2);
+            zones.push({ s: hs + 13, d: cd, r: 4 });
+          }
           this.sittingMacaque(hs - 9, d - side * 8, zones);
         }
       }

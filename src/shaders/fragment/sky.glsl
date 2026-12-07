@@ -32,12 +32,14 @@ void main() {
   float sd = max(dot(d, uSunDir), 0.0);
   // Procedural sun, clouds and stars only where the photo doesn't provide them.
   float veil = (1.0 - uOvercast * 0.75) * (1.0 - photo);
-  col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5) * veil;
+  // Discs sink into the horizon haze: never drawn under the skyline, in the gaps below the peaks.
+  float above = smoothstep(0.0, 0.05, h);
+  col += uSunColor * (pow(sd, 6.0) * 0.28 + pow(sd, 64.0) * 0.5 * above) * veil;
   if (uSunDisc > 0.5) {
     // Just over the bloom threshold: a tight glow, not a halo spilling over the peaks in front.
-    col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 1.8 * veil;
+    col += uSunColor * smoothstep(0.9993, 0.9996, sd) * 1.8 * veil * above;
   } else {
-    float moon = smoothstep(0.99935, 0.99955, sd);
+    float moon = smoothstep(0.99935, 0.99955, sd) * above;
     vec2 mp = (d.xz - uSunDir.xz) * 900.0;
     float crater = 0.82 + 0.18 * vnoise(mp * 0.6);
     col = mix(col, vec3(0.93, 0.95, 1.0) * crater * 1.6, moon * (1.0 - photo));
