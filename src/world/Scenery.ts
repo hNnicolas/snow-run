@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, BoxGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Raycaster, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
+import { AdditiveBlending, Box3, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Raycaster, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { inject } from '../shaders/inject';
 import tunnelBorePars from '../shaders/fragment/tunnel-bore.pars.glsl?raw';
 import tunnelBore from '../shaders/fragment/tunnel-bore.glsl?raw';
@@ -167,6 +167,8 @@ function archFrame(width: number, color: number) {
 const LAMP_HEIGHT = 3.4;
 
 const UP = new Vector3(0, 1, 0);
+/** First `period * k + offset` at or after `s0`: a chunk never skips a spot of the grid. */
+const gridFrom = (s0: number, period: number, offset: number) => Math.ceil((s0 - offset) / period) * period + offset;
 const FOOT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]];
 import type { Track } from './Track';
 import { Scatter } from './Scatter';
@@ -180,6 +182,7 @@ import {
   lampMaterial,
   windowMaterial,
   caveBulbGlass,
+  iceMaterial,
 } from './props';
 
 const TREE_SETS: Record<CourseDef['id'], ProtoName[]> = {
@@ -201,8 +204,8 @@ const BIOME_TREES: Record<Biome, ProtoName[]> = {
   candy: ['tree-decorated-snow', 'tree-decorated', 'tree-snow-a', 'tree-snow-b'],
   pines: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundD', 'tree_pineDefaultB'],
   glacier: ['tree-snow-c', 'tree_pineGroundA', 'tree-snow-a'],
-  shrine: ['matsu', 'matsu', 'ume', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
-  onsen: ['matsu', 'ume', 'ume', 'tree_pineRoundA', 'tree-snow-a'],
+  shrine: ['matsu', 'matsu-b', 'ume', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
+  onsen: ['matsu', 'matsu-b', 'ume', 'ume', 'tree_pineRoundA', 'tree-snow-a'],
   bamboo: ['bamboo-a', 'bamboo-a', 'bamboo-a', 'tree_pineRoundD'],
 };
 const BIOME_DECOR: Record<Biome, ProtoName[]> = {
@@ -218,7 +221,7 @@ const BIOME_MIX: Record<Biome, { forest: number; chalets: number; decor: number;
   pines: { forest: 1.6, chalets: 0.3, decor: 0.6, rocks: 0.7 },
   glacier: { forest: 0.35, chalets: 0, decor: 0.3, rocks: 2.2 },
   shrine: { forest: 0.8, chalets: 0, decor: 1, rocks: 0.5 },
-  onsen: { forest: 0.5, chalets: 0, decor: 1.4, rocks: 1 },
+  onsen: { forest: 1, chalets: 0, decor: 1.4, rocks: 1 },
   bamboo: { forest: 1.7, chalets: 0, decor: 0.8, rocks: 0.3 },
 };
 const BIOME_ARCH: Partial<Record<Biome, [string, string]>> = {
@@ -236,11 +239,12 @@ const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
   'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
-  'kadomatsu', 'matsu', 'ume', 'shiba',
+  'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge',
 ];
 /** Japanese trees from miniature models: height in metres, sink as a share of it. */
 const TREE_SIZE: Partial<Record<ProtoName, { height: number; sink: number }>> = {
   matsu: { height: 7, sink: 0.03 },
+  'matsu-b': { height: 6.5, sink: 0.02 },
   ume: { height: 5.5, sink: 0.02 },
 };
 
@@ -327,6 +331,7 @@ export class Scenery {
     this.scatter.registerGeometry('lampGlow', new PlaneGeometry(1.7, 1.7), haloMaterial());
     if (def.id === 'japan') {
       this.scatter.register('chochin', assets.proto('chochin').parts.map((p) => (p.material.name === 'mat8' ? { geometry: p.geometry, material: chochinPaper } : p)), true);
+      this.scatter.registerGeometry('pond', new CircleGeometry(1, 28).rotateX(-Math.PI / 2), iceMaterial);
       this.scatter.registerGeometry('chochin-post', new CylinderGeometry(0.045, 0.06, CHOCHIN_POST, 6).translate(0, CHOCHIN_POST / 2, 0), new MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.9 }), true);
     }
     // Dry-stone foundation, top face at the origin.
@@ -570,7 +575,7 @@ export class Scenery {
       if (Math.round(s / 9) % 2) this.put(chunk, 'pole', s, FORK_D, 0, 1);
       else this.put(chunk, 'rocks-medium', s, FORK_D, r.range(0, 6.28), r.range(0.7, 1), 0.15);
     }
-    for (let s = Math.ceil(s0 / 300) * 300 + 40; s < s1; s += 300) {
+    for (let s = gridFrom(s0, 300, 40); s < s1; s += 300) {
       const side = (Math.floor(s / 300) % 2) * 2 - 1;
       this.put(chunk, 'sign', s, side * (ph + 3.2), this.yawAlong(s) + side * 0.35, 1);
       zones.push({ s, d: side * (ph + 3.2), r: 2 });
@@ -699,7 +704,7 @@ export class Scenery {
           }
         }
       }
-      for (let s = Math.ceil(s0 / 30) * 30 + 15; s < s1; s += 30) {
+      for (let s = gridFrom(s0, 30, 15); s < s1; s += 30) {
         const side = Math.round(s / 30) % 2 ? 1 : -1;
         const d = side * (ph + 7);
         if (!zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 2)) continue;
@@ -760,7 +765,7 @@ export class Scenery {
       flag(s + 6.5, side * (ph + 12), r.int(0, 4));
       zones.push({ s, d, r: 5 }, { s: s - 11, d: side * (ph + 4.2), r: 3.5 });
     }
-    for (let s = Math.ceil(s0 / 56) * 56 + 28; s < s1; s += 56) {
+    for (let s = gridFrom(s0, 56, 28); s < s1; s += 56) {
       if (this.inTunnel(s) || s < 40) continue;
       const side = r.chance(0.5) ? 1 : -1;
       const d = side * (ph + r.range(3, 6));
@@ -825,7 +830,7 @@ export class Scenery {
           zones.push({ s, d, r: 1.8 });
         }
       }
-      for (let s = Math.ceil(s0 / 14) * 14 + 6; s < s1; s += 14) {
+      for (let s = gridFrom(s0, 14, 6); s < s1; s += 14) {
         if (this.inTunnel(s)) continue;
         for (const side of [-1, 1]) {
           const d = side * (ph + 3);
@@ -833,29 +838,57 @@ export class Scenery {
           zones.push({ s, d, r: 1 });
         }
       }
-      // Between the torii rows: a garden of pines and plum trees, kadomatsu at its entrance.
+      // Between the torii rows: a garden. Once per zone a hillside shrine, in every garden a frozen
+      // pond under a stone bridge, macaques sitting by them.
+      const hs = start + 180;
+      if (hs >= s0 && hs < s1 && !this.inTunnel(hs)) {
+        const side = Math.round(start / BIOME_LENGTH) % 2 ? 1 : -1;
+        const d = side * (ph + 34);
+        if (free(hs, d, 12)) {
+          this.putModel(chunk, 'hokora', hs, d, face(side), 13, 0.6);
+          zones.push({ s: hs, d, r: 12 });
+          this.sittingMacaque(hs - 9, d - side * 8, zones);
+        }
+      }
+      for (let s = gridFrom(s0, 300, 225); s < s1; s += 300) {
+        if (this.inTunnel(s)) continue;
+        const side = Math.round((s - start) / 300) % 2 ? -1 : 1;
+        const d = side * (ph + 22);
+        if (!free(s, d, 9)) continue;
+        this.gardenPond(chunk, s, d);
+        zones.push({ s, d, r: 9 });
+        this.sittingMacaque(s - 7, d - side * 5, zones);
+      }
+      for (let s = gridFrom(s0, 300, 128); s < s1; s += 300) {
+        if (this.inTunnel(s)) continue;
+        for (const side of [-1, 1]) {
+          this.kadomatsu(chunk, s, side * (ph + 4.5), face(side), zones);
+          // Garden gate, its opening towards the piste.
+          const gd = side * (ph + 10);
+          if (free(s + 4, gd, 3)) {
+            this.putModel(chunk, 'torii-low', s + 4, gd, this.yawAlong(s + 4) + Math.PI / 2, 5.5, 0.25);
+            zones.push({ s: s + 4, d: gd, r: 3 });
+          }
+        }
+      }
       for (let s = Math.ceil(s0 / 11) * 11; s < s1; s += 11) {
         const t = (s - start) % 300;
         if (this.inTunnel(s) || t <= 124 || t > 296) continue;
         for (const side of [-1, 1]) {
           const d = side * (ph + 7 + r.range(0, 5));
           if (!free(s, d, 2)) continue;
-          this.placeTree(chunk, r, r.chance(0.6) ? ['matsu'] : ['ume'], s + r.range(-3, 3), d);
+          this.placeTree(chunk, r, r.chance(0.6) ? ['matsu', 'matsu-b'] : ['ume'], s + r.range(-3, 3), d);
           zones.push({ s, d, r: 2 });
         }
       }
-      for (let s = Math.ceil(s0 / 300) * 300 + 128; s < s1; s += 300) {
-        if (this.inTunnel(s)) continue;
-        for (const side of [-1, 1]) this.kadomatsu(chunk, s, side * (ph + 4.5), face(side), zones);
-      }
-      for (let s = Math.ceil(s0 / 150) * 150 + 70; s < s1; s += 150) {
+      for (let s = gridFrom(s0, 150, 70); s < s1; s += 150) {
         const side = Math.round(s / 150) % 2 ? 1 : -1;
         const d = side * (ph + 13);
         if (!free(s, d, 5)) continue;
         this.putModel(chunk, 'fox-shrine', s, d, face(side) + side * 0.3, 6);
         zones.push({ s, d, r: 5 });
       }
-      for (let s = Math.ceil(s0 / 260) * 260 + 130; s < s1; s += 260) {
+      for (let s = gridFrom(s0, 260, 130); s < s1; s += 260) {
         const side = Math.round(s / 260) % 2 ? -1 : 1;
         const d = side * (ph + 40 + r.range(0, 20));
         this.putModel(chunk, 'pagoda', s, d, r.range(0, 6.28), 32, 0.5);
@@ -867,7 +900,7 @@ export class Scenery {
         }
       }
     } else if (biome === 'onsen') {
-      for (let s = Math.ceil(s0 / 90) * 90 + 25; s < s1; s += 90) {
+      for (let s = gridFrom(s0, 90, 25); s < s1; s += 90) {
         for (const side of [-1, 1]) {
           if (this.inTunnel(s) || !r.chance(0.85)) continue;
           const [name, height, gap] = r.pick(HOUSES);
@@ -896,7 +929,7 @@ export class Scenery {
           }
         }
       }
-      for (let s = Math.ceil(s0 / 110) * 110 + 55; s < s1; s += 110) {
+      for (let s = gridFrom(s0, 110, 55); s < s1; s += 110) {
         const side = Math.round(s / 110) % 2 ? 1 : -1;
         const d = side * (ph + 9.5);
         if (this.inTunnel(s) || !free(s, d, 8)) continue;
@@ -917,7 +950,8 @@ export class Scenery {
         for (const side of [-1, 1]) {
           const d = side * (ph + 2.6);
           if (!free(s, d, 1)) continue;
-          this.putModel(chunk, 'stone-lamp', s, d, face(side), 2);
+          if (Math.round(s / 20) % 2) this.putModel(chunk, 'toro-moss', s, d, face(side), 2.4);
+          else this.putModel(chunk, 'stone-lamp', s, d, face(side), 2);
           zones.push({ s, d, r: 1 });
         }
       }
@@ -944,13 +978,13 @@ export class Scenery {
           zones.push({ s: s + (side > 0 ? 8 : 0), d, r: 1 });
         }
       }
-      for (let s = Math.ceil(s0 / 400) * 400 + 200; s < s1; s += 400) {
+      for (let s = gridFrom(s0, 400, 200); s < s1; s += 400) {
         const side = Math.round(s / 400) % 2 ? 1 : -1;
         this.putModel(chunk, 'pagoda-dark', s, side * (ph + 45), r.range(0, 6.28), 28, 0.5);
       }
     }
     // Paper lanterns on posts along the piste: dim by day, they light up as the night falls.
-    for (let s = Math.ceil(s0 / 24) * 24 + 12; s < s1; s += 24) {
+    for (let s = gridFrom(s0, 24, 12); s < s1; s += 24) {
       if (this.inTunnel(s)) continue;
       const side = Math.round(s / 24) % 2 ? 1 : -1;
       const d = side * (ph + 3.8);
@@ -1002,6 +1036,23 @@ export class Scenery {
     const scale = sized ? (sized.height * h) / assets.proto(name).size.y : (kenneyHoliday ? 3.2 : 4.6) * h;
     const sink = sized ? sized.sink * sized.height * h : 0.2;
     this.put(chunk, name, s, d, r.range(0, Math.PI * 2), new Vector3(scale * r.range(0.9, 1.1), scale, scale * r.range(0.9, 1.1)), sink, r.range(-0.05, 0.05));
+  }
+
+  /** Frozen pond laid along the slope, crossed by a stone bridge. */
+  private gardenPond(chunk: number, s: number, d: number) {
+    const yaw = this.yawAlong(s);
+    this.put(chunk, 'pond', s, d, yaw, new Vector3(3.2, 1, 5.5), -0.04, 0, true);
+    const size = assets.proto('stone-bridge').size;
+    this.put(chunk, 'stone-bridge', s, d, yaw, 13 / Math.max(size.x, size.z), 0.3, 0, true);
+  }
+
+  private sittingMacaque(s: number, d: number, zones: Zone[]) {
+    if (!zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 1)) return;
+    const pos = this.track.toWorld(s, d, new Vector3());
+    pos.y = groundHeight(this.track, s, d);
+    const toRider = this.track.toWorld(s - 20, 0, new Vector3()).sub(pos);
+    this.monkeys.push({ s, pos, yaw: Math.atan2(toRider.x, toRider.z), pose: 'Sitting' });
+    zones.push({ s, d, r: 1 });
   }
 
   /** New Year pine and bamboo arrangement. */

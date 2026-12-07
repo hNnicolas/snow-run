@@ -8,6 +8,7 @@ import {
   WebGLRenderer,
   type Object3D,
   type Mesh,
+  type SkinnedMesh,
   type Texture,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -137,6 +138,9 @@ export class Engine {
         hidden.push(o);
         o.visible = true;
       }
+      // Bone textures too: created on first draw otherwise, when a skier comes into view.
+      const skinned = o as SkinnedMesh;
+      if (skinned.isSkinnedMesh) maps.add(skinned.skeleton.boneTexture ?? skinned.skeleton.computeBoneTexture().boneTexture!);
       const mats = (o as Mesh).material;
       if (!mats) return;
       for (const m of Array.isArray(mats) ? mats : [mats]) {

@@ -69,7 +69,7 @@ const MODELS = {
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring', 'chochin',
-    'kadomatsu', 'matsu', 'ume', 'shiba',
+    'kadomatsu', 'matsu', 'ume', 'shiba', 'hokora', 'matsu-b', 'torii-low', 'toro-moss', 'stone-bridge',
   ],
   himalaya: ['stupa', 'prayer-wheel', 'yak', 'tent-a', 'tent-b'],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],

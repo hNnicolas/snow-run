@@ -77,6 +77,11 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Bonsai | Zsky | https://poly.pizza/m/f7SPcHbOxQ | CC-BY 3.0 | Japanese pines of Japan Powder (pot removed, scaled up) |
 | Tree | konta johanna | https://poly.pizza/m/bk19zLgwVAW | CC-BY 3.0 | Plum trees in winter bloom, Japan Powder (simplified) |
 | Shiba Inu | Quaternius | https://poly.pizza/m/y4wdQpg767 | CC0 1.0 | Dogs by the onsen houses |
+| Japan Shrine | Blackarus | https://sketchfab.com/3d-models/e250ed3b9dc64417bd032005ea532aca | CC-BY 4.0 | Hillside shrine on the Japan Powder slopes (simplified, colours baked) |
+| Japanese pine tree | hokugo_wd | https://sketchfab.com/3d-models/6d97fa4e42284a2bb652cacbf53c56e1 | CC-BY 4.0 | Japanese pines (colours baked) |
+| Japanese Torii (Low Poly) | helloworld68 | https://sketchfab.com/3d-models/7b1feb8d870d4c79bed5eddd2a9f7314 | CC-BY 4.0 | Gates of the shrine gardens |
+| Japanese Toro | André Bernardo | https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb | CC-BY 4.0 | Mossy stone lanterns along the onsen stretch (colours baked) |
+| Ancient Bridge | fruitsue | https://sketchfab.com/3d-models/93acfc525f5c4a92930e3a246ce58cfd | CC-BY 4.0 | Stone bridges over the frozen garden ponds (colours baked) |
 | Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night | Poly Haven | https://polyhaven.com/hdris/skies | CC0 | Sky photos (day, sunset, night) |
 | Particle Pack, Smoke Particles | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Falling snow, ski spray, sparkles, lamp halos |
 | Snow 007 A | ambientCG | https://ambientcg.com/view?id=Snow007A | CC0 | Avalanche powder |
