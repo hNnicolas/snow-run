@@ -26,6 +26,7 @@ import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
 import heroSnowPars from "../shaders/fragment/hero-snow.pars.glsl?raw";
 import heroSnow from "../shaders/fragment/hero-snow.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
+import { freeGpu } from "../util/dispose";
 import { clamp, damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
@@ -901,8 +902,11 @@ export class Rig {
     this.body.rotation.y = lean * 0.16;
   }
 
-  dispose() {
+  /** `keep`: shared resources, computed once when many rigs go at once. */
+  dispose(keep?: Set<object>) {
     this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
     this.root.removeFromParent();
+    freeGpu(this.root, keep);
   }
 }

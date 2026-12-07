@@ -19,7 +19,7 @@ import { LANE_WIDTH } from '../world/Track';
 import { World } from '../world/World';
 import { booklet, WORD, type Stat } from './Booklet';
 import { Chaser } from './Chaser';
-import { LetterToken } from './LetterToken';
+import { LetterToken, letterTextures } from './LetterToken';
 import { surfaceY } from './Ramps';
 import { profile } from './Profile';
 import { QUATERNIUS, riderDef } from './Riders';
@@ -555,7 +555,7 @@ export class Game {
         this.world.setAmbiance(id);
         this.updateBloom();
       }
-      void this.engine.prewarm();
+      void this.engine.prewarm(letterTextures());
     }
     if (this.world.ambiance.id !== start) {
       this.world.setAmbiance(start);

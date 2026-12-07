@@ -100,6 +100,8 @@ export class Engine {
       this.bloomPass.strength = strength;
     }
     if (!composed && this.composer) {
+      // The composer frees its own targets, not the passes' (bloom mip chain).
+      for (const pass of this.composer.passes) pass.dispose();
       this.composer.dispose();
       this.composer = null;
       this.bloomPass = null;

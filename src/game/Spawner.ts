@@ -1422,7 +1422,8 @@ export class Spawner {
   }
 
   dispose() {
-    for (const list of Object.values(this.pools)) for (const p of list) p.rig?.dispose();
+    const keep = assets.owned();
+    for (const list of Object.values(this.pools)) for (const p of list) p.rig?.dispose(keep);
     this.obstacles = [];
     this.pickups = [];
     this.kickers = [];

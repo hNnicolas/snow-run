@@ -31,6 +31,7 @@ import { CHUNK_LENGTH, Terrain } from './Terrain';
 import { setRelief } from '../fx/snowRelief';
 import { GroomerTracks, type GroomedBand } from './GroomerTracks';
 import { Track } from './Track';
+import { freeGpu } from '../util/dispose';
 
 const ORIGIN = new Vector3();
 const UP = new Vector3(0, 1, 0);
@@ -72,6 +73,7 @@ export class World {
   private flakeColor = new Color();
   private ground!: MeshStandardMaterial;
   private chunkRange = { first: 0, last: -1 };
+  private streaming: (() => void)[] = [];
 
   private quality: QualityProfile;
   softLights = false;
@@ -164,6 +166,7 @@ export class World {
     }
     this.root.add(this.mountains.group);
     this.chunkRange = { first: 0, last: -1 };
+    this.streaming = [];
     curveTree(this.root);
     this.setAmbiance(ambianceId);
 
@@ -279,22 +282,33 @@ export class World {
     const ahead = Math.min(this.quality.viewDistance, this.fog.far) + 40;
     const first = Math.max(0, Math.floor((s - 50) / CHUNK_LENGTH));
     const last = Math.floor((s + ahead) / CHUNK_LENGTH);
-    if (first !== this.chunkRange.first || last !== this.chunkRange.last) {
+    const prev = this.chunkRange;
+    if (first !== prev.first || last !== prev.last) {
+      this.chunkRange = { first, last };
       // Two snow chunks upstream: rotating cameras never see the void. Three more downstream: on
       // steep runs the eye sees past the fog line, the slope must not end on the flat valley floor.
-      this.terrain.update((first - 2) * CHUNK_LENGTH, (last + 3) * CHUNK_LENGTH + 1);
-      for (let i = this.chunkRange.first; i < first; i++) {
-        this.scenery.release(i);
-        this.spawner.release(i);
+      const steps = [
+        () => this.terrain.update((first - 2) * CHUNK_LENGTH, (last + 3) * CHUNK_LENGTH + 1),
+        () => {
+          for (let i = prev.first; i < Math.min(first, prev.last + 1); i++) this.scenery.release(i);
+          for (let i = first; i <= last; i++) this.scenery.build(i);
+        },
+        () => this.scenery.commit(),
+        () => {
+          for (let i = prev.first; i < Math.min(first, prev.last + 1); i++) this.spawner.release(i);
+          for (let i = first; i <= last; i++) this.spawner.build(i);
+          this.spawner.commit();
+        },
+      ];
+      // A new chunk ahead while riding: one step per frame, built well before it comes into view.
+      // A jump (start, revive) builds everything at once.
+      if (prev.last >= prev.first && Math.abs(first - prev.first) <= 1 && Math.abs(last - prev.last) <= 1) this.streaming.push(...steps);
+      else {
+        for (const step of [...this.streaming, ...steps]) step();
+        this.streaming = [];
       }
-      for (let i = first; i <= last; i++) {
-        this.scenery.build(i);
-        this.spawner.build(i);
-      }
-      this.scenery.commit();
-      this.spawner.commit();
-      this.chunkRange = { first, last };
     }
+    this.streaming.shift()?.();
     const L = this.ambiance.sunDir;
     this.sun.target.position.set(playerPos.x, playerPos.y, playerPos.z - 18);
     this.snapShadow(L);
@@ -325,6 +339,9 @@ export class World {
 
   dispose() {
     if (!this.def) return;
+    // Course-only geometry and textures (fitted copies, banners, rings, pools, skiers), before the
+    // groups below empty themselves.
+    freeGpu(this.root);
     this.terrain.dispose();
     this.scenery.dispose();
     this.spawner.dispose();

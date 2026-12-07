@@ -26,6 +26,11 @@ function letterTexture(ch: string) {
   return tex;
 }
 
+/** Every letter face drawn so far, to upload them all before a run. */
+export function letterTextures() {
+  return [...textures.values()];
+}
+
 export class LetterToken {
   readonly group = new Group();
   private face: MeshStandardMaterial;

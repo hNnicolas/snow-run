@@ -69,6 +69,7 @@ const MODELS = {
   japan: [
     'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
     'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke', 'hot-spring', 'chochin',
+    'kadomatsu', 'matsu', 'ume', 'shiba',
   ],
   himalaya: ['stupa', 'prayer-wheel', 'yak', 'tent-a', 'tent-b'],
   characters: ['character-male-g', 'character-female-c', 'character-male-b', 'character-female-b'],
@@ -285,6 +286,38 @@ class AssetStore {
       t.colorSpace = SRGBColorSpace;
       this.textures.env[k] = t;
     }
+  }
+
+  /** GPU resources kept for every course: a world unloading must not free them. */
+  owned() {
+    const keep = new Set<object>();
+    const material = (m: Material) => {
+      keep.add(m);
+      for (const v of Object.values(m)) if ((v as Texture | null)?.isTexture) keep.add(v as Texture);
+    };
+    const part = (p: ProtoPart) => {
+      keep.add(p.geometry);
+      material(p.material);
+    };
+    const scene = (root: Object3D | null) =>
+      root?.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        keep.add(mesh.geometry);
+        for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material(m);
+      });
+    for (const p of this.protos.values()) p.parts.forEach(part);
+    this.mysteryParts.forEach(part);
+    this.materials.forEach(material);
+    for (const c of this.characters.values()) scene(c.scene);
+    this.gearScenes.forEach(scene);
+    scene(this.fuji);
+    scene(this.everest);
+    const t = this.textures;
+    for (const tex of [t.snowNormal, t.snowColor, t.fireworks, t.ice?.color, t.ice?.normal, t.powder?.color, t.powder?.normal, ...Object.values(t.env), ...Object.values(t.fx), ...this.skies.values()]) {
+      if (tex) keep.add(tex);
+    }
+    return keep;
   }
 
   private skyJobs = new Map<string, Promise<Texture>>();

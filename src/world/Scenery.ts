@@ -201,8 +201,8 @@ const BIOME_TREES: Record<Biome, ProtoName[]> = {
   candy: ['tree-decorated-snow', 'tree-decorated', 'tree-snow-a', 'tree-snow-b'],
   pines: ['tree_pineTallA_detailed', 'tree_pineTallC_detailed', 'tree_pineTallD_detailed', 'tree_pineRoundD', 'tree_pineDefaultB'],
   glacier: ['tree-snow-c', 'tree_pineGroundA', 'tree-snow-a'],
-  shrine: ['tree_pineRoundA', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
-  onsen: ['tree_pineRoundA', 'tree-snow-a', 'tree_pineDefaultB'],
+  shrine: ['matsu', 'matsu', 'ume', 'tree_pineRoundD', 'tree-snow-c', 'tree_pineTallD_detailed'],
+  onsen: ['matsu', 'ume', 'ume', 'tree_pineRoundA', 'tree-snow-a'],
   bamboo: ['bamboo-a', 'bamboo-a', 'bamboo-a', 'tree_pineRoundD'],
 };
 const BIOME_DECOR: Record<Biome, ProtoName[]> = {
@@ -236,7 +236,13 @@ const JAPAN_MODELS: ProtoName[] = [
   'rocks-small',
   'torii-small', 'torii-gate', 'lantern-gate', 'stone-lamp', 'toro-red', 'pagoda', 'pagoda-dark',
   'bamboo-a', 'vending', 'fox-shrine', 'gassho', 'ryokan-room', 'machiya', 'andon', 'oke',
+  'kadomatsu', 'matsu', 'ume', 'shiba',
 ];
+/** Japanese trees from miniature models: height in metres, sink as a share of it. */
+const TREE_SIZE: Partial<Record<ProtoName, { height: number; sink: number }>> = {
+  matsu: { height: 7, sink: 0.03 },
+  ume: { height: 5.5, sink: 0.02 },
+};
 
 export function biomeAt(id: CourseDef['id'], s: number): Biome | null {
   const zones = ZONES[id];
@@ -666,7 +672,10 @@ export class Scenery {
     const ph = this.def.pisteHalf;
     const gate = Math.ceil(s0 / BIOME_LENGTH) * BIOME_LENGTH;
     if (gate >= s0 && gate < s1 && gate > 0) {
-      if (this.def.id === 'japan') this.spanGate(chunk, 'torii-gate', gate, ph * 2 + 5);
+      if (this.def.id === 'japan') {
+        this.spanGate(chunk, 'torii-gate', gate, ph * 2 + 5);
+        for (const side of [-1, 1]) this.kadomatsu(chunk, gate - 4, side * (ph + 1.6), side > 0 ? -Math.PI / 2 : Math.PI / 2, zones);
+      }
       else this.put(chunk, `arch-${biomeAt(this.def.id, gate)}`, gate, 0, this.yawAlong(gate), 1);
       zones.push({ s: gate, d: ph + 2, r: 4 }, { s: gate, d: -ph - 2, r: 4 });
     }
@@ -824,6 +833,21 @@ export class Scenery {
           zones.push({ s, d, r: 1 });
         }
       }
+      // Between the torii rows: a garden of pines and plum trees, kadomatsu at its entrance.
+      for (let s = Math.ceil(s0 / 11) * 11; s < s1; s += 11) {
+        const t = (s - start) % 300;
+        if (this.inTunnel(s) || t <= 124 || t > 296) continue;
+        for (const side of [-1, 1]) {
+          const d = side * (ph + 7 + r.range(0, 5));
+          if (!free(s, d, 2)) continue;
+          this.placeTree(chunk, r, r.chance(0.6) ? ['matsu'] : ['ume'], s + r.range(-3, 3), d);
+          zones.push({ s, d, r: 2 });
+        }
+      }
+      for (let s = Math.ceil(s0 / 300) * 300 + 128; s < s1; s += 300) {
+        if (this.inTunnel(s)) continue;
+        for (const side of [-1, 1]) this.kadomatsu(chunk, s, side * (ph + 4.5), face(side), zones);
+      }
       for (let s = Math.ceil(s0 / 150) * 150 + 70; s < s1; s += 150) {
         const side = Math.round(s / 150) % 2 ? 1 : -1;
         const d = side * (ph + 13);
@@ -863,6 +887,12 @@ export class Scenery {
           if (free(ss + 6, vd, 1) && r.chance(0.6)) {
             this.putModel(chunk, 'vending', ss + 6, vd, face(side), 1.9, 0.05);
             zones.push({ s: ss + 6, d: vd, r: 1 });
+          }
+          this.kadomatsu(chunk, ss - 5, vd, face(side), zones);
+          const dd = side * (ph + gap - 3.5);
+          if (r.chance(0.4) && free(ss + 2, dd, 1)) {
+            this.putModel(chunk, 'shiba', ss + 2, dd, face(side) + r.range(-0.8, 0.8), 0.75, 0.02);
+            zones.push({ s: ss + 2, d: dd, r: 1 });
           }
         }
       }
@@ -968,8 +998,17 @@ export class Scenery {
     const name = r.pick(set);
     const kenneyHoliday = name.startsWith('tree-');
     const h = r.range(0.75, 1.35) * (1 + Math.min(Math.abs(d), 120) / 200);
-    const scale = (kenneyHoliday ? 3.2 : 4.6) * h;
-    this.put(chunk, name, s, d, r.range(0, Math.PI * 2), new Vector3(scale * r.range(0.9, 1.1), scale, scale * r.range(0.9, 1.1)), 0.2, r.range(-0.05, 0.05));
+    const sized = TREE_SIZE[name];
+    const scale = sized ? (sized.height * h) / assets.proto(name).size.y : (kenneyHoliday ? 3.2 : 4.6) * h;
+    const sink = sized ? sized.sink * sized.height * h : 0.2;
+    this.put(chunk, name, s, d, r.range(0, Math.PI * 2), new Vector3(scale * r.range(0.9, 1.1), scale, scale * r.range(0.9, 1.1)), sink, r.range(-0.05, 0.05));
+  }
+
+  /** New Year pine and bamboo arrangement. */
+  private kadomatsu(chunk: number, s: number, d: number, yaw: number, zones: Zone[]) {
+    if (!zones.every((z) => Math.hypot(z.s - s, z.d - d) > z.r + 0.8)) return;
+    this.putModel(chunk, 'kadomatsu', s, d, yaw, 1.7, 0.05);
+    zones.push({ s, d, r: 0.8 });
   }
 
   inTunnel(s: number) {
