@@ -283,6 +283,7 @@ const en = {
   'booklet.levels': 'My levels',
   'booklet.working': 'Working on',
   'booklet.hint': 'Clear all 3 missions to get the stamp and raise your score multiplier.',
+  'booklet.weekly': 'Missions start over every Monday.',
   'booklet.complete': 'Every level is stamped. You are a Gold Star skier!',
   'booklet.word': 'Word of the day',
   'booklet.wordHint': 'Find the letters on the slopes, in order. All 7 today: +2,500 points.',

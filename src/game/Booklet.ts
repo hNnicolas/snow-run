@@ -1,5 +1,5 @@
 import type { CourseId } from './courses';
-import { today } from './Profile';
+import { today, weekKey } from './Profile';
 
 export type Stat =
   | 'jumps'
@@ -94,6 +94,8 @@ interface SaveData {
   progress: number[];
   words: number;
   letters: { day: string; found: number };
+  /** Week the current missions belong to (its Monday). */
+  week: string;
 }
 
 const KEY = 'snow-run:booklet:v1';
@@ -104,6 +106,7 @@ const fresh = (): SaveData => ({
   progress: [0, 0, 0],
   words: 0,
   letters: { day: today(), found: 0 },
+  week: weekKey(),
 });
 
 function load(): SaveData {
@@ -141,11 +144,25 @@ export class Booklet {
     return this.data.words;
   }
 
+  /** Every Monday the missions of the current level start over; level and multiplier are kept. */
+  private rollWeek() {
+    const week = weekKey();
+    if (this.data.week === week) return;
+    this.data.week = week;
+    this.data.done = [false, false, false];
+    this.data.progress = [0, 0, 0];
+    this.run = [0, 0, 0];
+    this.dirty = true;
+    this.save();
+  }
+
   isDone(i: number) {
+    this.rollWeek();
     return this.data.done[i];
   }
 
   progress(i: number) {
+    this.rollWeek();
     const m = this.current?.missions[i];
     if (!m) return 0;
     if (this.data.done[i]) return m.goal;
@@ -153,10 +170,12 @@ export class Booklet {
   }
 
   startRun() {
+    this.rollWeek();
     this.run = [0, 0, 0];
   }
 
   track(stat: Stat, amount = 1, course?: CourseId) {
+    this.rollWeek();
     const level = this.current;
     if (!level || amount <= 0) return;
     level.missions.forEach((m, i) => {

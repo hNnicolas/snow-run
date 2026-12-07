@@ -610,7 +610,7 @@ export class UI {
           <span class="mission__count" aria-hidden="true">${v.toLocaleString('en')} / ${m.goal.toLocaleString('en')}</span>
         </li>`;
       }).join('');
-      $('booklet-hint').textContent = t('booklet.hint');
+      $('booklet-hint').textContent = `${t('booklet.hint')} ${t('booklet.weekly')}`;
     } else {
       working.textContent = t('booklet.complete');
       $('booklet-missions').innerHTML = '';

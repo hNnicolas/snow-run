@@ -71,6 +71,12 @@ const KEY = 'snow-run:profile:v1';
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export const today = () => dayKey(new Date());
+/** Monday of the current week, local time: weekly missions start over on it. */
+export const weekKey = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return dayKey(d);
+};
 const yesterday = () => {
   const d = new Date();
   d.setDate(d.getDate() - 1);
