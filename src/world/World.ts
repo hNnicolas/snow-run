@@ -301,10 +301,13 @@ export class World {
     this.sun.position.copy(this.sun.target.position).addScaledVector(L, 110);
     this.lamp.position.set(playerPos.x, playerPos.y + 3.2, playerPos.z - 2.5);
     this.sky.update(time, camPos);
-    // Lowest ground on screen: the far end of the built slope, bent down by the horizon curve.
-    const far = ahead + 3 * CHUNK_LENGTH;
+    // Lowest ground on screen: the far end of the built slope, bent down by the horizon curve. Taken
+    // from the course's mean grade and its largest rolls, not the actual bumps or the fog distance:
+    // the range (and the summit) must not bob while riding or while the light changes.
+    const far = this.quality.viewDistance + 40 + 3 * CHUNK_LENGTH;
     const bend = curveUniforms.uCurve.value * Math.max(0, far - curveUniforms.uCurveStart.value) ** 2;
-    this.mountains.update(camPos, this.track.height(s + far, 0) - bend);
+    const lowest = -(s + far) * this.def.grade - this.def.rolls.a * 1.45 - 25 - bend;
+    this.mountains.update(camPos, lowest);
     this.scenery.updateBore(s);
     this.snow.update(time, camPos);
     this.lift?.update(s, time);

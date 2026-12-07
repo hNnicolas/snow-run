@@ -30,6 +30,7 @@ export class Mountains {
   private peaks: InstancedMesh;
   private peakMaterial: MeshLambertMaterial;
   private haze = { value: new Color() };
+  private floor!: Mesh;
   private hazeAmount = { value: 0 };
   private summit: {
     holder: Group;
@@ -81,7 +82,8 @@ export class Mountains {
       }
     }
     this.group.add(this.peaks);
-    this.group.add(this.valleyFloor());
+    this.floor = this.valleyFloor();
+    this.group.add(this.floor);
   }
 
   /** Valley floor: no sky below the horizon, even from above. */
@@ -194,9 +196,13 @@ export class Mountains {
     m.depthWrite = !m.transparent;
   }
 
-  /** `lowest`: lowest terrain in view; the floor stays under it on steep runs (no flat plane over the slope). */
+  /**
+   * `lowest`: lowest terrain in view. Only the valley floor goes under it on steep runs (no flat
+   * plane over the slope); the range and the summit keep their place on the horizon.
+   */
   update(camPos: Vector3, lowest = Infinity) {
-    this.group.position.set(camPos.x, Math.min(camPos.y - 70, lowest + FLOOR_DEPTH - 40), camPos.z);
+    this.group.position.set(camPos.x, camPos.y - 70, camPos.z);
+    this.floor.position.y = Math.min(-FLOOR_DEPTH, lowest - 40 - this.group.position.y);
     if (this.summit) {
       this.summit.bottom.value = this.group.position.y + this.summit.holder.position.y;
       this.summit.top.value = this.summit.bottom.value + this.summit.rise;
