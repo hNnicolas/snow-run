@@ -72,6 +72,7 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Winter Sled | Jakers_H | https://poly.pizza/m/cWKeLYaXdef | CC-BY 3.0 | Rescue sled icon, pre-rendered |
 | Stag | Quaternius | https://poly.pizza/m/tQdzbZ1Cmw | CC0 | Head start icon, pre-rendered |
 | red lantern | Sophie Kim | https://poly.pizza/m/7PZhxLFiGc2 | CC-BY 3.0 | Chochin paper lanterns along Japan Powder, lit at nightfall |
+| Light bulb | reelpersen | https://poly.pizza/m/kDo0SbQW9Y | CC0 1.0 | Bare bulbs hanging from the tunnel vaults |
 | Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night | Poly Haven | https://polyhaven.com/hdris/skies | CC0 | Sky photos (day, sunset, night) |
 | Particle Pack, Smoke Particles | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Falling snow, ski spray, sparkles, lamp halos |
 | Snow 007 A | ambientCG | https://ambientcg.com/view?id=Snow007A | CC0 | Avalanche powder |

@@ -1,4 +1,4 @@
-import { AdditiveBlending, Box3, BoxGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
+import { AdditiveBlending, Box3, BoxGeometry, Color, CylinderGeometry, DoubleSide, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Raycaster, Vector2, type Material, Quaternion, Vector3, Euler, Group } from 'three';
 import { inject } from '../shaders/inject';
 import tunnelBorePars from '../shaders/fragment/tunnel-bore.pars.glsl?raw';
 import tunnelBore from '../shaders/fragment/tunnel-bore.glsl?raw';
@@ -6,7 +6,7 @@ import lampHaloBegin from '../shaders/vertex/lamp-halo-begin.glsl?raw';
 import lampHaloVert from '../shaders/vertex/lamp-halo.glsl?raw';
 import pisteFlagPars from '../shaders/fragment/piste-flag.pars.glsl?raw';
 import pisteFlagFrag from '../shaders/fragment/piste-flag.glsl?raw';
-import { assets, type ProtoName } from '../core/Assets';
+import { assets, type ProtoName, type ProtoPart } from '../core/Assets';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { inFork, offPisteAt, PISTE_COLOR, type CourseDef } from '../game/courses';
 import { rng, type Rng } from '../util/math';
@@ -67,6 +67,35 @@ function tunnelRock(pisteHalf: number) {
     mat.side = DoubleSide;
     return { geometry: p.geometry, material: mat as Material };
   });
+}
+
+/** Lowest point of the vault above the piste axis, in section units. */
+function vaultHeight(parts: ProtoPart[]) {
+  const rock = parts.map((p) => new Mesh(p.geometry, new MeshBasicMaterial({ side: DoubleSide })));
+  const ray = new Raycaster();
+  let low = TUNNEL_HEIGHT;
+  for (let z = -TUNNEL_STEP / 2; z <= TUNNEL_STEP / 2; z += 1) {
+    ray.set(new Vector3(0, 1, z), UP);
+    const hit = ray.intersectObjects(rock, false)[0];
+    if (hit) low = Math.min(low, hit.point.y);
+  }
+  for (const m of rock) (m.material as Material).dispose();
+  return low;
+}
+
+/** Bare bulb hanging from the vault on its cord. */
+const CAVE_BULB = 0.2;
+function caveBulb() {
+  const parts = assets.fitted('cave-bulb', CAVE_BULB, CAVE_BULB, CAVE_BULB).map((p) => ({
+    geometry: p.geometry,
+    material: p.material.name === 'light' ? (caveBulbGlass as Material) : p.material,
+  }));
+  const glass = new Box3();
+  for (const p of parts) {
+    p.geometry.computeBoundingBox();
+    if (p.material === caveBulbGlass) glass.union(p.geometry.boundingBox!);
+  }
+  return { parts, top: assets.proto('cave-bulb').size.y * CAVE_BULB, glass: glass.getCenter(new Vector3()).y };
 }
 
 /** Rock hollowed in the shader around the tube (half-ellipse). */
@@ -150,6 +179,7 @@ import {
   bulbMaterials,
   lampMaterial,
   windowMaterial,
+  caveBulbGlass,
 } from './props';
 
 const TREE_SETS: Record<CourseDef['id'], ProtoName[]> = {
@@ -251,6 +281,7 @@ export class Scenery {
   readonly monkeys: MonkeySlot[] = [];
   private built = new Set<number>();
   private bridgeBulbs: Vector3[] = [];
+  private caveLamp = { vault: TUNNEL_HEIGHT, top: 0, glass: 0 };
   private tmp = new Matrix4();
   private q = new Quaternion();
   private e = new Euler();
@@ -326,7 +357,11 @@ export class Scenery {
     for (const p of deck) p.geometry.translate(0, 6.6, 0);
     this.scatter.register('bridge-deck', deck, true);
     this.scatter.register('tunnel-mountain', tunnelMountain(def.pisteHalf + 4.3), true);
-    this.scatter.register('tunnel', tunnelRock(def.pisteHalf), true);
+    const rock = tunnelRock(def.pisteHalf);
+    this.scatter.register('tunnel', rock, true);
+    const bulb = caveBulb();
+    this.scatter.register('cave-bulb', bulb.parts);
+    this.caveLamp = { vault: vaultHeight(rock), top: bulb.top, glass: bulb.glass };
     this.scatter.registerGeometry('tunnelGlow', new PlaneGeometry(1.7, 1.7), haloMaterial(false));
     this.planLandmarks();
   }
@@ -486,8 +521,16 @@ export class Scenery {
           const c = s + TUNNEL_STEP / 2;
           const slope = Math.atan((this.track.base(c + 1) - this.track.base(c - 1)) / 2);
           const stretch = new Vector3(1, 1, 1.7);
-          this.put(chunk, 'tunnel', c, 0, this.yawAlong(c), stretch, 0.4, slope);
-          this.put(chunk, 'tunnelGlow', c, 0, 0, 1.6, -TUNNEL_HEIGHT * 0.86);
+          const yaw = this.yawAlong(c);
+          this.put(chunk, 'tunnel', c, 0, yaw, stretch, 0.4, slope);
+          // Cord tucked 15 cm into the rock, hanging plumb under the vault.
+          const { vault, top, glass } = this.caveLamp;
+          const hook = this.v.set(0, vault, 0).applyMatrix4(this.tmp);
+          hook.y -= top - 0.15;
+          this.q.setFromEuler(this.e.set(0, yaw, 0));
+          this.scatter.add(chunk, 'cave-bulb', this.tmp.compose(hook, this.q, this.sc.set(1, 1, 1)));
+          hook.y += glass;
+          this.scatter.add(chunk, 'tunnelGlow', this.tmp.compose(hook, this.q.identity(), this.sc.setScalar(1.1)));
         }
         const mid = (l.s0 + l.s1) / 2;
         const size = assets.proto('tunnel-mountain').size;

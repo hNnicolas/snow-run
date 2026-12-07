@@ -14,6 +14,8 @@ import { createGlowMaterial } from './materials';
 export const windowMaterial = createGlowMaterial(0xffb45a, 1.4);
 export const bulbMaterials = [0xff4a3d, 0xffd24a, 0x3dff8b, 0x4ab6ff, 0xffffff].map((c) => createGlowMaterial(c, 2.2));
 export const lampMaterial = createGlowMaterial(0xffc46b, 2.4);
+/** Tunnel bulbs stay lit at any hour: not in `glowMaterials`. */
+export const caveBulbGlass = createGlowMaterial(0xffd08a, 3.2);
 export const onsenMaterial = new MeshStandardMaterial({ color: 0x7fd3cf, roughness: 0.1, metalness: 0.1, emissive: 0x1f6f73, emissiveIntensity: 0.35 });
 export const iceMaterial = new MeshStandardMaterial({
   color: 0x9fdcff,
