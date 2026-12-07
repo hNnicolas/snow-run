@@ -29,13 +29,12 @@ const ICONS: Record<string, () => Object3D> = {
   sleigh: () => model('santa-sleigh', 0.25, 2.4),
   boots: () => model('boots', 0.2, 0.7),
   double: () => model('gold-coin', 0.1, 0.35),
-  rescue: () => model('sled', 0.35, 0.8),
-  headstart: () => model('reindeer', 0.15, 1.1),
   gift: () => group(assets.mystery(), 0.3, 0.6),
   flakes: () => group(assets.proto('snowflake-a').parts.map((p) => ({ geometry: p.geometry, material: goldMaterial })), 0.1, 0.3),
-  gems: () => model('gem', 0.9, 0.4),
-  swap: () => model('gem', 0.9, 0.4),
 };
+
+/** Pre-rendered from detailed glTF models (cut gem, wooden sled, stag): 11 KB instead of 0.5 MB of meshes. */
+const BAKED: Record<string, string> = { gems: 'gems', swap: 'gems', rescue: 'rescue', headstart: 'headstart' };
 
 export function renderModelIcons() {
   let renderer: WebGLRenderer;
@@ -65,6 +64,8 @@ export function renderModelIcons() {
   }
   renderer.dispose();
   renderer.forceContextLoss();
+  for (const [key, file] of Object.entries(BAKED))
+    rules.push(`.shop__icon--${key}{background:url(${import.meta.env.BASE_URL}assets/icons/${file}.webp) center/100% no-repeat,radial-gradient(circle,#ffffff 0,#dbe7f6 70%)}`);
   const style = document.createElement('style');
   style.textContent = `${rules.join('\n')}
 .shop__icon{position:relative}

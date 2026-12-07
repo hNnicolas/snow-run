@@ -68,7 +68,9 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Low Poly Red Flag - Wooden Pole Banner | marishka1611 | https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be | CC-BY 4.0 | Piste marker flags (tinted by difficulty) |
 | Road Safety Pole – Low Poly Traffic Delineator | KenVeel | https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454 | CC-BY 4.0 | Hazard markers before low obstacles at high speed |
 | Star Coin | Quaternius | https://poly.pizza/m/n5nJIQAozN | CC0 | Star pickup |
-| Gem Blue | Quaternius | https://poly.pizza/m/QgQ4rESqNc | CC0 | Gem icon (shop, rewards) |
+| Gem | Poly by Google | https://poly.pizza/m/09p9-Mnp4Sc | CC-BY 3.0 | Gem icon (shop, rewards), pre-rendered |
+| Winter Sled | Jakers_H | https://poly.pizza/m/cWKeLYaXdef | CC-BY 3.0 | Rescue sled icon, pre-rendered |
+| Stag | Quaternius | https://poly.pizza/m/tQdzbZ1Cmw | CC0 | Head start icon, pre-rendered |
 | Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night | Poly Haven | https://polyhaven.com/hdris/skies | CC0 | Sky photos (day, sunset, night) |
 | Particle Pack, Smoke Particles | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Falling snow, ski spray, sparkles, lamp halos |
 | Snow 007 A | ambientCG | https://ambientcg.com/view?id=Snow007A | CC0 | Avalanche powder |
