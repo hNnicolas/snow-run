@@ -208,13 +208,14 @@ class AssetStore {
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
     jobs.push(async () => {
-      const g = await this.loader.loadAsync(`${BASE}models/pack-gear.glb`);
-      for (const c of [...g.scene.children]) {
-        c.position.set(0, 0, 0);
-        const wrap = new Group();
-        wrap.add(c);
-        this.gearScenes.set(c.name.replace(/^P_/, ''), wrap);
-      }
+      const packs = await Promise.all(['gear', 'headwear'].map((p) => this.loader.loadAsync(`${BASE}models/pack-${p}.glb`)));
+      for (const g of packs)
+        for (const c of [...g.scene.children]) {
+          c.position.set(0, 0, 0);
+          const wrap = new Group();
+          wrap.add(c);
+          this.gearScenes.set(c.name.replace(/^P_/, ''), wrap);
+        }
     });
     let done = 0;
     const total = jobs.length;

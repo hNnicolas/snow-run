@@ -168,11 +168,22 @@ export function flatten(group: Object3D) {
 /** Imported hats face +x in their source model. */
 const HAT_YAW: Record<string, number> = { 'hat-cat': -Math.PI / 2, 'hat-frog': -Math.PI / 2 };
 /** Model point resting on top of the skull. */
-const HAT_RIM: Record<string, number> = { 'beanie-cap': 0.7 };
+const HAT_RIM: Record<string, number> = { 'beanie-cap': 0.7, helmet: 0.45, ushanka: 0.45, 'beanie-docker': 0.3, 'beanie-peru': 0.55, 'beanie-nordic': 0.25, 'muffs-knit': 0.15, 'muffs-fur': 0.15, 'band-reindeer': 0, 'hair-bow': 0.5 };
 /** Relative width: the chapka wraps the head. */
-const HAT_FIT: Record<string, number> = { 'beanie-cap': 1.2 };
+const HAT_FIT: Record<string, number> = { 'beanie-cap': 1.2, helmet: 1.25, ushanka: 1.25, 'beanie-docker': 1.15, 'beanie-peru': 1.15, 'beanie-nordic': 1.15, 'muffs-knit': 1.45, 'muffs-fur': 1.45, 'band-reindeer': 1.3, 'hair-bow': 0.8 };
 /** Vertical squash to fit the game's round heads. */
-const HAT_SQUASH: Record<string, number> = { 'beanie-cap': 0.6 };
+const HAT_SQUASH: Record<string, number> = { 'beanie-cap': 0.6, 'beanie-docker': 0.8, 'beanie-nordic': 0.85 };
+/** Textured knits and furs: the tint multiplies the texture instead of replacing it. */
+const HAT_TEXTURED = new Set(['ushanka', 'beanie-docker', 'beanie-nordic', 'muffs-knit', 'muffs-fur']);
+/** Worn over the hair, which stays visible; offsets in eye spans (down, back) from the forehead. */
+const HAIR_PIECES: Record<string, { lift: number; back: number }> = {
+  'muffs-knit': { lift: -0.95, back: 0.3 },
+  'muffs-fur': { lift: -0.95, back: 0.3 },
+  'band-reindeer': { lift: -0.3, back: 0.5 },
+  'hair-bow': { lift: -0.2, back: 1.9 },
+};
+
+export const hairPiece = (item: GearItem) => (item.model ? HAIR_PIECES[item.model] : undefined);
 
 export function hatModel(item: GearItem, width: number) {
   const src = assets.gear(item.model!).clone(true);
@@ -180,7 +191,7 @@ export function hatModel(item: GearItem, width: number) {
   const pivot = new Group();
   pivot.add(src);
   const { group, size } = centered(pivot);
-  recolor(group, (n, c) => ({ color: item.tint?.[n] ?? c, roughness: 0.75 }));
+  recolor(group, (n, c) => ({ color: item.tint?.[n] ?? c, roughness: 0.75 }), HAT_TEXTURED.has(item.model!));
   const k = (width * (HAT_FIT[item.model!] ?? 1)) / Math.max(size.x, size.z);
   const ky = k * (HAT_SQUASH[item.model!] ?? 1);
   group.scale.set(k, ky, k);

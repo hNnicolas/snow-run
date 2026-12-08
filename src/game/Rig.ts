@@ -37,7 +37,7 @@ import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, gearItem, type GearItem } from "./Gear";
 import { softenFace } from "./Kawaii";
 import { tailorSuit, type SuitFit } from "./Fit";
-import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
+import { boardModel, boneBox, flatten, gogglesModel, hairPiece, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
   board?: GearItem;
@@ -359,7 +359,10 @@ export class Rig {
     const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95, skull) : null;
     if (hatHead && hatItem) {
       const size = hatHead.getSize(new Vector3());
-      const hat = hatModel(hatItem, Math.max(size.x, size.z) * (skull ? 1.36 : 1.15));
+      const piece = hairPiece(hatItem);
+      // Worn over the hair: as wide as the hairdo, not the skull.
+      const hairdo = piece && skull ? boneBox(this.model, this.bones.head, 0.1, 0.95)?.getSize(new Vector3()).x : undefined;
+      const hat = hatModel(hatItem, hairdo ? hairdo * 1.08 : Math.max(size.x, size.z) * (skull ? 1.36 : 1.15));
       hat.position.set((hatHead.min.x + hatHead.max.x) / 2, hatHead.max.y - size.y * 0.3, (hatHead.min.z + hatHead.max.z) / 2);
       // Rim on the forehead, just above the brows.
       const eyeL = skull && profile.eyes && this.model.getObjectByName(profile.eyes[0]);
@@ -368,12 +371,14 @@ export class Rig {
         this.model.updateMatrixWorld(true);
         const l = this.model.worldToLocal(eyeL.getWorldPosition(new Vector3()));
         const r = this.model.worldToLocal(eyeR.getWorldPosition(new Vector3()));
-        hat.position.y = (l.y + r.y) / 2 + l.distanceTo(r) * 0.85;
-        hat.position.z -= l.distanceTo(r) * 0.3;
+        const span = l.distanceTo(r);
+        hat.position.y = (l.y + r.y) / 2 + span * (0.85 + (piece?.lift ?? 0));
+        hat.position.z -= span * (0.3 + (piece?.back ?? 0));
         // Hair tucked under the hat: it would poke through the crown.
-        this.model.traverse((o) => {
-          if ((o as Mesh).isMesh && ((o as Mesh).material as MeshStandardMaterial).name === "hair") o.visible = false;
-        });
+        if (!piece)
+          this.model.traverse((o) => {
+            if ((o as Mesh).isMesh && ((o as Mesh).material as MeshStandardMaterial).name === "hair") o.visible = false;
+          });
       }
       this.model.add(hat);
       this.bones.head.attach(hat);

@@ -70,7 +70,8 @@ class GearPreview {
       root.rotation.set(-1.25, 0.35, -0.35);
     } else if (g.slot === 'beanie') {
       root.add(hatModel(g, 0.4));
-      root.rotation.set(0.25, 0.5, 0);
+      // The bow is worn at the back of the head.
+      root.rotation.set(0.25, g.model === 'hair-bow' ? Math.PI + 0.5 : 0.5, 0);
     } else if (g.slot === 'board') {
       root.add(boardModel(g, 1.5));
       root.rotation.set(0.9, 0.6, 0.5);

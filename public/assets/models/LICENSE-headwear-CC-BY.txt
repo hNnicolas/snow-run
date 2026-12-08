@@ -1,0 +1,15 @@
+Headwear in the shop (pack-headwear.glb)
+
+muffs-fur     "3December day 08 earmuffs" by Aurelio Maldonado   https://sketchfab.com/3d-models/3december-day-08-earmuffs-cb44876e8d3849dbb6dfd559f284fc70
+muffs-knit    "#3December - Earmuffs" by P3TroV              https://sketchfab.com/3d-models/3december-earmuffs-629c2b7ef5d44aceaf50fadca448eae4
+hair-bow      "Hair Bow, Hair Ribbon" by Rauschkugel         https://sketchfab.com/3d-models/hair-bow-hair-ribbon-388dc49d323d42fdbd08e53021c10e82
+band-reindeer "Christmas Reindeer Headband" by Veicoo              https://sketchfab.com/3d-models/christmas-reindeer-headband-60b0f5bad10749208e9cb8e80082fbba
+beanie-docker "Low-poly beanie" by Iggy3D              https://sketchfab.com/3d-models/low-poly-beanie-f1d328dc5d49429e8b381ca3c38a25c4
+beanie-peru   "Low Poly Cartoon Beanie Cap" by chroma3d            https://sketchfab.com/3d-models/low-poly-cartoon-beanie-cap-b4e559480f364fdfb4915c046b0dc9a0
+ushanka       "Ushanka - Trapper Hat" by PeteDeee            https://sketchfab.com/3d-models/ushanka-trapper-hat-1046cd56a67d4b79902e47aa0daf3ccb
+beanie-nordic "Beanie With Pom-Pom" by lord cabal          https://sketchfab.com/3d-models/beanie-with-pom-pom-16569f9d12da457aa20884fb8ea97080
+helmet        "Helmet(normal+AO)" by simanovskydmitry    https://sketchfab.com/3d-models/helmetnormalao-93037025fcf04b5c8ff81a27ad269ccb
+
+License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: reoriented, centred and scaled; meshes simplified, materials renamed and recoloured,
+textures resized and compressed; Nordic pom-pom label patch painted out; Docker beanie texture made greyscale.

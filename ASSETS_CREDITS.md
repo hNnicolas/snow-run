@@ -16,6 +16,15 @@ Most third-party assets are **CC0 (public domain)**. The Japan map also uses **C
 | Stylized Women | YØD | https://sketchfab.com/3d-models/stylized-women-b0b32706250a48f2a32d24506bd9f45a | CC-BY 4.0 | Lily: head, hair (cut to shoulder length) and neck, rigged and grafted on her ski suit |
 | Cartoon Girl Character - Rig Expression | P-Vi.Art | https://sketchfab.com/3d-models/cartoon-girl-character-rig-expression-41b6ad9f8848441e9347f129531b7366 | CC-BY 4.0 | Yuki: head, eyes, lashes, brows, hair and neck, grafted on her ski suit |
 | cartoon Asian Boy | giyasudeen31 | https://sketchfab.com/3d-models/cartoon-asian-boy-db62a970abc549f58f8be3f53ac96f94 | CC-BY 4.0 | Sora: head, eyes, lashes, hair (half the strands) and neck, grafted on his ski suit |
+| 3December day 08 earmuffs | Aurelio Maldonado | https://sketchfab.com/3d-models/3december-day-08-earmuffs-cb44876e8d3849dbb6dfd559f284fc70 | CC-BY 4.0 | Fluffy earmuffs (headwear) |
+| #3December - Earmuffs | P3TroV | https://sketchfab.com/3d-models/3december-earmuffs-629c2b7ef5d44aceaf50fadca448eae4 | CC-BY 4.0 | Knitted earmuffs (headwear) |
+| Hair Bow, Hair Ribbon | Rauschkugel | https://sketchfab.com/3d-models/hair-bow-hair-ribbon-388dc49d323d42fdbd08e53021c10e82 | CC-BY 4.0 | Velvet bow (headwear), recoloured, worn at the back of the head |
+| Christmas Reindeer Headband | Veicoo | https://sketchfab.com/3d-models/christmas-reindeer-headband-60b0f5bad10749208e9cb8e80082fbba | CC-BY 4.0 | Reindeer antlers (headwear), recoloured |
+| Low-poly beanie | Iggy3D | https://sketchfab.com/3d-models/low-poly-beanie-f1d328dc5d49429e8b381ca3c38a25c4 | CC-BY 4.0 | Docker beanie (headwear), texture turned to greyscale for tinting |
+| Low Poly Cartoon Beanie Cap | chroma3d | https://sketchfab.com/3d-models/low-poly-cartoon-beanie-cap-b4e559480f364fdfb4915c046b0dc9a0 | CC-BY 4.0 | Andes beanie (headwear) |
+| Ushanka - Trapper Hat | PeteDeee | https://sketchfab.com/3d-models/ushanka-trapper-hat-1046cd56a67d4b79902e47aa0daf3ccb | CC-BY 4.0 | Trapper hat (headwear) |
+| Beanie With Pom-Pom | lord cabal | https://sketchfab.com/3d-models/beanie-with-pom-pom-16569f9d12da457aa20884fb8ea97080 | CC-BY 4.0 | Nordic pom-pom (headwear), label patch painted out |
+| Helmet(normal+AO) | simanovskydmitry | https://sketchfab.com/3d-models/helmetnormalao-93037025fcf04b5c8ff81a27ad269ccb | CC-BY 4.0 | Snow helmet (headwear), recoloured |
 | Particle Pack | Kenney | https://kenney.nl/assets/particle-pack | CC0 | Firework sparkles, glow and flash (star_07, circle_05, flare_01) |
 | Snowboard / Ski Goggles / Jacket | Geldvillager / iPoly3D / Polygonal Mind | https://poly.pizza | CC0 | Shop gear previews |
 | Present | CreativeTrio | https://poly.pizza/m/LVg3ynJDxa | CC0 | Mystery box (recoloured purple and gold, texture baked to vertex colours) |

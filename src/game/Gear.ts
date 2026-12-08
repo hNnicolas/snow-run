@@ -74,6 +74,16 @@ export const GEAR: GearItem[] = [
   { id: 'beanie-cat', slot: 'beanie', rarity: 'epic', price: 1800, currency: 'flakes', color: 0x9a9a9a, model: 'hat-cat', bonus: { score: 0.05 } },
   { id: 'beanie-tiger', slot: 'beanie', rarity: 'legendary', price: 30, currency: 'gems', color: 0xff8a1a, model: 'hat-cat', tint: { Beanie_White: 0xff8a1a, Pink: 0x111111 }, bonus: { score: 0.08 } },
 
+  { id: 'muffs-fur', slot: 'beanie', model: 'muffs-fur', tint: { fur: 0xfff4f8 }, rarity: 'rare', price: 900, currency: 'flakes', color: 0xf4f6fa, bonus: { score: 0.03 } },
+  { id: 'muffs-knit', slot: 'beanie', model: 'muffs-knit', tint: { band: 0xff8fb8 }, rarity: 'rare', price: 900, currency: 'flakes', color: 0xd8282f, bonus: { score: 0.03 } },
+  { id: 'hair-bow', slot: 'beanie', model: 'hair-bow', tint: { ribbon: 0xb3122e, knot: 0xe0a800 }, rarity: 'rare', price: 700, currency: 'flakes', color: 0xb3122e, bonus: { score: 0.02 } },
+  { id: 'band-reindeer', slot: 'beanie', model: 'band-reindeer', rarity: 'epic', price: 1800, currency: 'flakes', color: 0xc1373c, bonus: { score: 0.05 }, december: true },
+  { id: 'beanie-docker', slot: 'beanie', model: 'beanie-docker', tint: { knit: 0x3a4250 }, rarity: 'common', price: 300, currency: 'flakes', color: 0x3a4250, bonus: { score: 0.01 } },
+  { id: 'beanie-peru', slot: 'beanie', model: 'beanie-peru', rarity: 'rare', price: 700, currency: 'flakes', color: 0x7e1d15, bonus: { score: 0.02 } },
+  { id: 'ushanka', slot: 'beanie', model: 'ushanka', rarity: 'rare', price: 1000, currency: 'flakes', color: 0x5a3a22, bonus: { score: 0.03 } },
+  { id: 'beanie-nordic', slot: 'beanie', model: 'beanie-nordic', rarity: 'epic', price: 1500, currency: 'flakes', color: 0xf4f1ea, accent: 0x1d5fd1, bonus: { score: 0.04 } },
+  { id: 'helmet', slot: 'beanie', model: 'helmet', tint: { shell: 0x1b1d22 }, rarity: 'epic', price: 2200, currency: 'flakes', color: 0x1b1d22, bonus: { score: 0.04, tricks: 0.1 } },
+
   { id: 'suit-sweater', slot: 'suit', rarity: 'epic', price: 2500, currency: 'flakes', color: 0xb3202a, accent: 0x1f7a3a, bonus: { flakes: 0.15, score: 0.03 }, december: true },
 
   { id: 'skis-candy', slot: 'skis', rarity: 'legendary', price: 0, currency: 'flakes', color: 0xf4f6fa, accent: 0xd8282f, bonus: { agility: 0.25, score: 0.1 }, advent: true },
