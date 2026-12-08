@@ -1,7 +1,7 @@
 import type { CharacterAsset, CharacterName } from '../core/Assets';
 import type { Segment } from './PoseSource';
 
-export type RiderId = 'alex' | 'mia' | 'nina' | 'bjorn' | 'zoe' | 'lily' | 'leo' | 'rudy';
+export type RiderId = 'alex' | 'mia' | 'nina' | 'bjorn' | 'zoe' | 'lily' | 'leo' | 'rudy' | 'yuki' | 'sora';
 export type BoneKey = 'root' | 'torso' | 'head' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'kneeL' | 'kneeR';
 export type ClipName = 'idle' | 'jump' | 'fall' | 'crouch' | 'die' | 'emote-yes' | 'sprint' | 'drive' | 'sit' | 'static';
 
@@ -104,6 +104,9 @@ export const RIDERS: RiderDef[] = [
   { id: 'lily', price: 4000, beanie: null, height: 1.64, suit: { jacket: 0x7e57c2, pants: 0x1b1b1f, accent: 0xb3e5fc, gloves: 0xb3e5fc } },
   { id: 'leo', price: 5000, beanie: null, height: 1.74, suit: { jacket: 0xff7a1a, pants: 0x2f3e46, accent: 0xf4f6fa, gloves: 0x2f3e46 } },
   { id: 'rudy', price: 6000, beanie: null, height: 1.7, suit: { jacket: 0xffcc00, pants: 0x1b1b1f, accent: 0xd8282f, gloves: 0x1b1b1f } },
+  // Kids: big heads, short limbs.
+  { id: 'yuki', price: 7000, beanie: null, height: 1.24, suit: { jacket: 0xffb3cf, pants: 0x8fd6e8, accent: 0xfff3a6, gloves: 0xfff3a6 } },
+  { id: 'sora', price: 7000, beanie: null, height: 1.28, suit: { jacket: 0x7fd36b, pants: 0x3b5bdb, accent: 0xffd23f, gloves: 0x3b5bdb } },
 ];
 
 export const riderDef = (id: string) => RIDERS.find((r) => r.id === id) ?? RIDERS[0];

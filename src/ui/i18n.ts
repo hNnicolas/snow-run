@@ -267,6 +267,8 @@ const en = {
   'rider.bjorn': 'Bjorn',
   'rider.lily': 'Lily',
   'rider.rudy': 'Rudy',
+  'rider.yuki': 'Yuki',
+  'rider.sora': 'Sora',
   'rider.zoe': 'Zoé',
   'rider.leo': 'Léo',
   'home.bank': 'Flakes',

@@ -3,7 +3,8 @@ Riders built from three characters by Canino3d — https://sketchfab.com/Canino3
 "Free Cartoon Game Man Character (Rigged)"     https://sketchfab.com/3d-models/a69c8962f4a14ea89bf623d716a81411
 "Free Stylized Cartoon Game Boy Character Rigged" https://sketchfab.com/3d-models/92b4b22d14194be191c0df00f6e62b3d
 
-mia, nina, zoe, lily = girl      alex, bjorn = man      leo, rudy = boy
+mia, nina, zoe, lily, yuki, sora = girl      alex, bjorn = man      leo, rudy = boy
+yuki and sora: child proportions (larger head and eyes, shorter limbs and torso)
 
 License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 Changes: ski suits assembled from the three outfits (shell jacket and pants from the man, hooded jacket from the boy,
