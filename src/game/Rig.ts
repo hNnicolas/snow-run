@@ -35,6 +35,7 @@ import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
 import { KENNEY, type BoneKey, type ClipName, type RiderStyle, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
+import { softenFace } from "./Kawaii";
 import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
@@ -51,6 +52,8 @@ export interface RiderModel {
   /** Rider's own ski suit (CC rigs). */
   suit?: SuitColors;
   style?: RiderStyle;
+  /** Softer, rounder face (0..1). */
+  face?: number;
 }
 
 const BOOTS = 0x24272e;
@@ -253,6 +256,8 @@ export class Rig {
   /** Ankle bone height above the sole. */
   private sole = 0;
   private style: RiderStyle | null = null;
+  /** The rider's own clock, for the personal rhythm. */
+  private clock = 0;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -264,12 +269,17 @@ export class Rig {
     outfit: Outfit = {},
   ) {
     this.discipline = discipline;
-    const { asset, profile, suit, style } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined } : name;
+    const { asset, profile, suit, style, face } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined, face: undefined } : name;
     this.profile = profile;
     this.style = style ?? null;
     this.model = cloneSkinned(asset.scene);
     if (profile.kind === "kenney") this.model.scale.setScalar(CHARACTER_SCALE);
     else this.model.scale.setScalar(profile.height / naturalHeight(asset, this.model));
+    if (face && profile.eyes) {
+      softenFace(this.model, profile.eyes, profile.bones.head, { strength: face });
+      // Slightly bigger head: the rounder, younger proportions of the kawaii look.
+      this.model.getObjectByName(profile.bones.head)?.scale.multiplyScalar(1 + 0.06 * face);
+    }
     this.model.traverse((o) => {
       if ((o as Mesh).isMesh) {
         o.castShadow = true;
@@ -480,16 +490,27 @@ export class Rig {
     // Duck (down arrow), speed tuck and landing absorption: knees and hips go down, chest forward.
     const flex = Math.max(this.crouch, this.tuck * 0.5);
     const absorb = clamp(this.comp.x, -0.1, 0.6);
-    const st = this.style;
-    const sink = flex * 0.7 + Math.max(0, absorb) + (st?.crouch ?? 0);
+    // The rider's own stance, with its snowboard variant.
+    const st = this.style && (ski ? this.style : { ...this.style, ...this.style.board });
+    this.clock += dt;
+    // Personal rhythm: two unrelated waves, so the motion never loops visibly.
+    const phase = ((st?.phase ?? 0) + this.clock * (st?.tempo ?? 1)) * Math.PI * 2;
+    const wave = Math.sin(phase) * 0.65 + Math.sin(phase * 1.618 + 1.3) * 0.35;
+    const breath = Math.sin(phase * 0.5 + 0.7);
+    const sway = (st?.sway ?? 0) * (0.5 + 0.5 * motion);
+    const sink = flex * 0.7 + Math.max(0, absorb) + (st?.crouch ?? 0) + (breath * 0.5 + 0.5) * sway * 0.8;
     if (st) {
-      // The rider's own stance: chest, arms and head over the copied posture.
-      this.turn(b.torso, "x", st.chest);
-      this.turn(b.armL, "z", st.arms);
-      this.turn(b.armR, "z", -st.arms);
-      this.turn(b.armL, "x", -st.reach);
-      this.turn(b.armR, "x", -st.reach);
-      this.turn(b.head, "z", st.tilt);
+      // Chest, arms and head over the copied posture.
+      this.turn(b.torso, "x", st.chest + breath * sway * 0.3);
+      this.turn(b.torso, "y", st.twist ?? 0);
+      this.turn(b.torso, "z", wave * sway);
+      this.turn(b.armL, "z", st.arms + breath * sway * 0.6);
+      this.turn(b.armR, "z", -st.arms - breath * sway * 0.6);
+      this.turn(b.armL, "x", -st.reach - (st.lead ?? 0) + wave * sway * 0.5);
+      this.turn(b.armR, "x", -st.reach + (st.lead ?? 0) - wave * sway * 0.5);
+      // The head stays steady over the sway: the eyes keep the line.
+      this.turn(b.head, "z", st.tilt - wave * sway * 0.7);
+      this.turn(b.head, "x", -(st.look ?? 0));
     }
     if (sink > 0.01) {
       this.bend(b.legL, b.kneeL, sink);

@@ -17,6 +17,8 @@ import { assets } from '../core/Assets';
 import type { Pose, Rig } from '../game/Rig';
 
 const FRONT = Math.PI - 0.35;
+/** A snowboarder rides sideways: turned so the face and chest meet the camera. */
+const BOARD_FRONT = -Math.PI / 2 + 0.45;
 const STILL: Pose = { lean: 0, tuck: 0, crouch: 0, air: false, speed: 0, spin: 0 };
 const ZOOM_MIN = 0.3;
 
@@ -165,7 +167,7 @@ export class TryOn {
       this.rig.dispose();
     }
     this.rig = rig;
-    this.yaw = FRONT;
+    this.yaw = rig.discipline === 'board' ? BOARD_FRONT : FRONT;
     this.pitch = 0.12;
     this.zoom = 1;
     this.t = 0;
