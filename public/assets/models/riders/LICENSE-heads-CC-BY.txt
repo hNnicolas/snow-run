@@ -5,8 +5,9 @@ lily  "Stylized Women" by YØD                                  https://sketchfa
 yuki  "Cartoon Girl Character - Rig Expression" by P-Vi.Art    https://sketchfab.com/3d-models/41b6ad9f8848441e9347f129531b7366
 sora  "cartoon Asian Boy" by giyasudeen31                       https://sketchfab.com/3d-models/db62a970abc549f58f8be3f53ac96f94
 kira  "Anime_Girl_Character_Free_GameReady_Animated" by RahulTambat  https://sketchfab.com/3d-models/b8e1967c0703492e8121d9457f056d27
+ava   "Anime Girl Head" by Woygnamir                              https://sketchfab.com/3d-models/73f1b71114ef460c8c3487870b09d421
 
 License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 Changes: head, eyes, lashes, hair and neck cut from each character, straightened, scaled and rebound to the
 rider skeleton; Lily's head (unrigged sculpt) split into skin and hair by colour, hair cut to shoulder length;
-half of Sora's hair strands removed; Kira's hair bleached to honey blonde and her skin tanned; meshes simplified, textures resized and compressed.
+half of Sora's hair strands removed; Kira's hair bleached to honey blonde and her skin tanned; Ava's unrigged head fitted eye to eye, hair recoloured copper; meshes simplified, textures resized and compressed.

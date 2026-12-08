@@ -1414,7 +1414,7 @@ export class Game {
   }
 
   private points(n: number) {
-    const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1) * (1 + this.bonus.score);
+    const gain = n * booklet.multiplier * (this.powers.double > 0 ? 2 : 1) * (1 + this.bonus.score + perkOf(profile.rider, 'score'));
     this.score += gain;
     this.stat('score', gain);
     return Math.round(gain);
