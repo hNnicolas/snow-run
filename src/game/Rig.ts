@@ -36,6 +36,7 @@ import { KENNEY, type BoneKey, type ClipName, type RiderStyle, type RigProfile, 
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
 import { softenFace } from "./Kawaii";
+import { tailorSuit, type SuitFit } from "./Fit";
 import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
@@ -54,6 +55,8 @@ export interface RiderModel {
   style?: RiderStyle;
   /** Softer, rounder face (0..1). */
   face?: number;
+  /** Tailored suit. */
+  fit?: SuitFit;
 }
 
 const BOOTS = 0x24272e;
@@ -269,12 +272,13 @@ export class Rig {
     outfit: Outfit = {},
   ) {
     this.discipline = discipline;
-    const { asset, profile, suit, style, face } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined, face: undefined } : name;
+    const { asset, profile, suit, style, face, fit } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined, face: undefined, fit: undefined } : name;
     this.profile = profile;
     this.style = style ?? null;
     this.model = cloneSkinned(asset.scene);
     if (profile.kind === "kenney") this.model.scale.setScalar(CHARACTER_SCALE);
     else this.model.scale.setScalar(profile.height / naturalHeight(asset, this.model));
+    if (fit) tailorSuit(this.model, profile.bones.torso, fit);
     if (face && profile.eyes) {
       softenFace(this.model, profile.eyes, profile.bones.head, { strength: face });
       // Slightly bigger head: the rounder, younger proportions of the kawaii look.

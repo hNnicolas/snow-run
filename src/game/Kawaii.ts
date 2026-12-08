@@ -69,17 +69,21 @@ export function softenFace(model: Object3D, eyes: [string, string], head: string
 
   // Eyeball centres from the eye meshes themselves: the eye bones sit off the globes.
   const eyeMeshes = meshes.filter((m) => (m.material as MeshStandardMaterial).name === "eye");
+  // Eye meshes may be split in layers (globe, cornea): all their points, grouped by side.
+  const pts: Vector3[] = [];
+  for (const m of eyeMeshes) for (let i = 0; i < m.geometry.getAttribute("position").count; i++) pts.push(world(m, i, new Vector3()));
+  if (pts.length < 8) return;
+  const centre = pts.reduce((a, q) => a.add(q), new Vector3()).divideScalar(pts.length);
+  const across = new Box3().setFromPoints(pts).getSize(new Vector3());
+  const axis = across.x >= across.z ? "x" : "z";
   const fronts = new Vector3();
-  const globes = eyeMeshes.map((m) => {
-    const pts: Vector3[] = [];
-    const box = new Box3();
-    for (let i = 0; i < m.geometry.getAttribute("position").count; i++) box.expandByPoint(pts[pts.push(world(m, i, new Vector3())) - 1]);
-    const c = fitSphere(pts);
+  const globes = [1, -1].map((sign) => {
+    const own = pts.filter((q) => (q[axis] - centre[axis]) * sign > 0);
+    const c = fitSphere(own);
     // The mesh covers the front of the globe: its box centre sits forward of the sphere's.
-    fronts.add(box.getCenter(new Vector3()).sub(c));
+    fronts.add(new Box3().setFromPoints(own).getCenter(new Vector3()).sub(c));
     return c;
   });
-  if (globes.length !== 2) return;
   const lw = eyeBone.getWorldPosition(new Vector3());
   const [l, r] = globes[0].distanceTo(lw) < globes[1].distanceTo(lw) ? globes : [globes[1], globes[0]];
 
