@@ -784,6 +784,7 @@ dialog.gift .btn--primary { width: 100%; }
 .rider-card__view:hover img { filter: brightness(1.06); }
 .rider-card__3d { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(9, 18, 40, 0.82); color: #fff; font-weight: 900; font-size: 0.75rem; letter-spacing: 0.04em; }
 .rider-card__name { font-weight: 900; font-size: 1.05rem; }
+.rider-card__perk { font-size: 0.82rem; line-height: 1.25; opacity: 0.85; text-align: center; }
 .rider-card .shop__btn { width: 100%; }
 .shop__item--upgrade .shop__name { gap: 3px; }
 .shop__pips { display: flex; gap: 4px; }

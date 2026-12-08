@@ -22,7 +22,7 @@ import { Chaser } from './Chaser';
 import { LetterToken, letterTextures } from './LetterToken';
 import { surfaceY } from './Ramps';
 import { profile } from './Profile';
-import { riderDef, riderModel } from './Riders';
+import { perkOf, riderDef, riderModel } from './Riders';
 import { CameraRig } from './CameraRig';
 import { COURSES, courseProgress, inFork, nextOffPiste, OFF_PISTE_LANE, type CourseId } from './courses';
 import { FLY_HEIGHT, Player, type Tricks } from './Player';
@@ -385,7 +385,7 @@ export class Game {
     const o = this.outfit(this.discipline);
     this.player = new Player(this.world.track, o.model, this.discipline, o.beanie, o.gear, o.outfit);
     this.bonus = profile.bonus(this.discipline);
-    this.player.agility = 1 + this.bonus.agility;
+    this.applyPerks();
     this.world.clarity = this.bonus.clarity;
     this.player.events = {
       jump: () => {
@@ -478,6 +478,16 @@ export class Game {
     });
   }
 
+  /** Gear bonuses and the current rider's own perk, applied to the player. */
+  private applyPerks() {
+    const rider = profile.rider;
+    this.bonus = profile.bonus(this.discipline);
+    this.player.agility = 1 + this.bonus.agility + perkOf(rider, 'agility');
+    this.player.lift = 1 + perkOf(rider, 'jump');
+    this.player.float = perkOf(rider, 'float');
+    this.player.startShield = perkOf(rider, 'shield') > 0;
+  }
+
   private ensureCourse(c: CourseId) {
     const job = c === 'japan' ? assets.loadJapan() : c === 'couloir' ? assets.loadHimalaya() : null;
     if (!job) return Promise.resolve();
@@ -517,6 +527,7 @@ export class Game {
     this.ui.letters(booklet.lettersFound);
     this.ui.multiplier(booklet.multiplier);
     this.ui.powers(this.powers);
+    this.applyPerks();
     this.player.reset(2);
     this.player.rig.play('idle');
     this.trail.reset();
@@ -766,7 +777,7 @@ export class Game {
       this.stat('tricks', moves);
       const name = [tricks.spins ? `${tricks.spins * 360}` : '', tricks.flips ? `${tricks.flips > 1 ? `${tricks.flips}× ` : ''}${t('trick.flip')}` : '', tricks.grab ? t('trick.grab') : ''].filter(Boolean).join(' + ');
       this.ui.toastText(name, true);
-      this.addScore(Math.round(base * (1 + 0.5 * (moves - 1)) * (1 + this.bonus.tricks)), 'toast.trick');
+      this.addScore(Math.round(base * (1 + 0.5 * (moves - 1)) * (1 + this.bonus.tricks + perkOf(profile.rider, 'tricks'))), 'toast.trick');
       this.ui.announceText(name);
     } else if (air > 1.0) {
       this.addScore(100, 'toast.air');
@@ -780,7 +791,7 @@ export class Game {
     const def = COURSES[this.course];
     const progress = courseProgress(def, p.s);
     const relaxed = settings.get().relaxed;
-    const targetSpeed = lerp(def.speed[0], def.speed[1], progress) * (relaxed ? 0.8 : 1);
+    const targetSpeed = lerp(def.speed[0], def.speed[1], progress) * (relaxed ? 0.8 : 1) * (1 + perkOf(profile.rider, 'speed'));
     const reduced = settings.get().reducedMotion;
     p.setKickers(this.world.spawner.kickers);
 
@@ -1096,8 +1107,10 @@ export class Game {
     }
     audio.hit();
     this.camera.shake(0.45);
-    p.speed *= 0.55;
-    p.wobble = settings.get().relaxed ? 2.5 : COURSES[this.course].wobble;
+    // A rider who recovers fast keeps more speed and steadies sooner.
+    const recover = perkOf(profile.rider, 'recover');
+    p.speed *= 1 - 0.45 * (1 - recover);
+    p.wobble = (settings.get().relaxed ? 2.5 : COURSES[this.course].wobble) * (1 - recover * 0.5);
     if (!settings.get().reducedMotion) p.rig.stumble();
     this.invuln = 0.9;
     this.ui.toast('toast.stumble');
@@ -1173,6 +1186,7 @@ export class Game {
     const alt = p.heightAboveSnow;
     if (this.powers.sleigh > 0) this.pullFlakes(alt, 32, 14);
     else if (this.powers.magnet > 0) this.pullFlakes(alt, 18, 10);
+    else if (perkOf(profile.rider, 'magnet')) this.pullFlakes(alt, perkOf(profile.rider, 'magnet'), 6);
     for (const k of this.world.spawner.pickups) {
       if (k.taken) continue;
       const ds = Math.abs(k.s - p.s);
@@ -1207,7 +1221,7 @@ export class Game {
           this.burstAt(at, 30, this.fxColor.setHex(0x9fe0ff), true);
           break;
         case 'boost':
-          p.boost = 3;
+          p.boost = 3 * (1 + perkOf(profile.rider, 'boost'));
           this.stat('boosts');
           audio.boost();
           this.camera.kick(9);
@@ -1263,11 +1277,12 @@ export class Game {
 
   private startPower(kind: 'magnet' | 'double' | 'sleigh' | 'boots', extra = 0) {
     const p = this.player;
-    if (kind === 'boots') this.powers.boots = profile.duration('boots');
-    if (kind === 'magnet') this.powers.magnet = profile.duration('magnet');
-    if (kind === 'double') this.powers.double = profile.duration('double');
+    const last = 1 + perkOf(profile.rider, 'powers');
+    if (kind === 'boots') this.powers.boots = profile.duration('boots') * last;
+    if (kind === 'magnet') this.powers.magnet = profile.duration('magnet') * last;
+    if (kind === 'double') this.powers.double = profile.duration('double') * last;
     if (kind === 'sleigh') {
-      const t = profile.duration('sleigh') + extra;
+      const t = profile.duration('sleigh') * last + extra;
       this.powers.sleigh = t;
       p.fly(t);
       this.world.spawner.airFlakes(p.s + 18, p.s + 18 + p.speed * (t - 1.2), FLY_HEIGHT + 0.9);

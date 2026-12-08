@@ -26,7 +26,7 @@ import {
   type Power,
   type Reward,
 } from '../game/Profile';
-import { RIDERS } from '../game/Riders';
+import { RIDERS, type Perk } from '../game/Riders';
 import { GEAR, gearItem, onSale, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
 import { GEM_PACKS, store } from '../core/Store';
 import { gearPreview } from './GearPreview';
@@ -35,6 +35,9 @@ const POWERS: Power[] = ['magnet', 'sleigh', 'boots', 'double'];
 type ShopTab = 'riders' | 'gear' | 'upgrades' | 'items' | 'gems';
 const SHOP_TABS: ShopTab[] = ['riders', 'gear', 'upgrades', 'items', 'gems'];
 const GEAR_SLOTS: Slot[] = ['skis', 'board', 'suit', 'goggles', 'beanie'];
+/** The rider's own perk, in a few words. */
+const perkLabel = (p: Perk) => fmt(`perk.${p.kind}` as Key, { n: p.kind === 'magnet' ? p.value : Math.round(p.value * 100) });
+
 const BONUS_STATS: BonusStat[] = ['score', 'flakes', 'agility', 'tricks', 'clarity'];
 
 export type Screen = 'loading' | 'home' | 'rider' | 'course' | 'hud' | 'none';
@@ -787,13 +790,15 @@ export class UI {
         const owned = profile.ownsRider(r.id);
         const current = profile.rider === r.id;
         const label = current ? t('shop.selected') : owned ? t('shop.select') : price(r.price);
+        const perk = perkLabel(r.perk);
         return `<li class="rider-card${current ? ' is-current' : ''}${owned ? '' : ' is-locked'}">
           <button type="button" class="rider-card__view" data-view="${r.id}" aria-label="${fmt('shop.view3d', { name })}" title="${fmt('shop.view3d', { name })}">
             <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.webp" alt="" width="512" height="512" loading="lazy" decoding="async" />
             <span class="rider-card__3d" aria-hidden="true">3D</span>
           </button>
           <span class="rider-card__name">${name}</span>
-          <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}: ${label}">${label}</button>
+          <span class="rider-card__perk">${perk}</span>
+          <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}, ${perk}: ${label}">${label}</button>
         </li>`;
       }).join('')}</ul>`;
       return;

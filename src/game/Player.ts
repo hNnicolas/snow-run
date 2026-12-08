@@ -105,6 +105,10 @@ export class Player {
   private manualJump = false;
   private flyTimer = 0;
   jumpScale = 1;
+  /** Rider perks: jump height, slower fall in the air, a shield at the start of each run. */
+  lift = 1;
+  float = 0;
+  startShield = false;
   agility = 1;
   private crestAir = false;
   private lastGroundV = 0;
@@ -151,7 +155,7 @@ export class Player {
     this.airTime = 0;
     this.clearTricks();
     this.wobble = 0;
-    this.shield = false;
+    this.shield = this.startShield;
     this.boost = 0;
     this.lateralV = 0;
     this.onKicker = null;
@@ -214,7 +218,7 @@ export class Player {
   private launchJump(groundV: number) {
     this.relArc = true;
     this.relH = Math.max(0, this.y - this.track.height(this.s, this.d));
-    this.relV = JUMP_V * this.jumpScale;
+    this.relV = JUMP_V * this.jumpScale * this.lift;
     this.relG = GRAVITY;
     this.relFall = FALL_BOOST;
     this.vy = groundV + this.relV;
@@ -390,7 +394,7 @@ export class Player {
       this.airTime += dt;
       if (this.relArc) {
         // Arc measured from the slope: no extra height off a rising bump, no soaring over a drop.
-        this.relV -= (this.relV < 0 ? this.relG * this.relFall : this.relG) * dt;
+        this.relV -= (this.relV < 0 ? this.relG * this.relFall : this.relG) * (1 - this.float) * dt;
         this.relH += this.relV * dt;
         const prevY = this.y;
         this.y = this.track.height(this.s, this.d) + this.relH;
