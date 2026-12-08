@@ -232,6 +232,7 @@ const en = {
   'gear.skis-candy': 'Candy cane',
   'gear.board-gingerbread': 'Gingerbread',
   'gear.goggles-star': 'Christmas star',
+  'gear.beanie-none': 'No beanie',
   'gear.beanie-red': 'Red beanie',
   'gear.beanie-green': 'Pine beanie',
   'gear.beanie-blue': 'Glacier beanie',

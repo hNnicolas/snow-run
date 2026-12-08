@@ -23,6 +23,9 @@ export interface GearItem {
   bonus: Bonus;
 }
 
+/** Bare head: the hair shows. Default beanie slot. */
+export const NO_HAT = 'beanie-none';
+
 export const GEAR: GearItem[] = [
   { id: 'skis-classic', slot: 'skis', rarity: 'common', price: 0, currency: 'flakes', color: 0xd8282f, bonus: {} },
   { id: 'skis-carver', slot: 'skis', rarity: 'rare', price: 1200, currency: 'flakes', color: 0x1d5fd1, bonus: { agility: 0.15 } },
@@ -44,6 +47,7 @@ export const GEAR: GearItem[] = [
   { id: 'goggles-mirror', slot: 'goggles', model: 'ski-goggles', rarity: 'epic', price: 3000, currency: 'flakes', color: 0x6fd3ff, bonus: { clarity: 0.4, score: 0.03 } },
   { id: 'goggles-aurora', slot: 'goggles', rarity: 'legendary', price: 30, currency: 'gems', color: 0x36f0a0, bonus: { clarity: 0.6, score: 0.05 } },
 
+  { id: NO_HAT, slot: 'beanie', rarity: 'common', price: 0, currency: 'flakes', color: 0x9fb3cc, bonus: {} },
   { id: 'beanie-red', slot: 'beanie', model: 'beanie-cap', tint: { material: 0xc62828 }, rarity: 'common', price: 0, currency: 'flakes', color: 0xc62828, bonus: {} },
   { id: 'beanie-green', slot: 'beanie', model: 'beanie-cap', tint: { material: 0x2e7d32 }, rarity: 'common', price: 150, currency: 'flakes', color: 0x2e7d32, bonus: {} },
   { id: 'beanie-blue', slot: 'beanie', model: 'beanie-cap', tint: { material: 0x1d5fd1 }, rarity: 'common', price: 150, currency: 'flakes', color: 0x1d5fd1, bonus: {} },
@@ -85,3 +89,4 @@ export const isDecember = () => new Date().getMonth() === 11;
 export const onSale = (g: GearItem) => !g.advent && (!g.december || isDecember());
 
 export const defaultGear = (slot: Slot) => GEAR.find((g) => g.slot === slot && g.price === 0 && !g.advent)!;
+export const starterGear = () => GEAR.filter((g) => g.price === 0 && !g.advent).map((g) => g.id);

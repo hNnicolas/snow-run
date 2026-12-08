@@ -27,7 +27,7 @@ import {
   type Reward,
 } from '../game/Profile';
 import { RIDERS, type Perk } from '../game/Riders';
-import { GEAR, gearItem, onSale, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
+import { GEAR, gearItem, NO_HAT, onSale, RARITY_COLOR, type BonusStat, type GearItem, type Slot } from '../game/Gear';
 import { GEM_PACKS, store } from '../core/Store';
 import { gearPreview } from './GearPreview';
 
@@ -885,7 +885,7 @@ export class UI {
     const swatch = `#${g.color.toString(16).padStart(6, '0')}`;
     const accent = g.accent ? `#${g.accent.toString(16).padStart(6, '0')}` : swatch;
     return `<li class="gear-card${worn ? ' is-worn' : ''}" style="--rarity:${RARITY_COLOR[g.rarity]}">
-      ${preview ? `<img class="gear-card__img" src="${preview}" alt="" width="96" height="96" />` : `<span class="gear-card__art gear-card__art--${g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>`}
+      ${preview ? `<img class="gear-card__img" src="${preview}" alt="" width="96" height="96" />` : `<span class="gear-card__art gear-card__art--${g.id === NO_HAT ? 'none' : g.slot}" style="--c:${g.slot === 'suit' && g.price === 0 ? '#5b6b88' : swatch};--a:${accent}" aria-hidden="true"></span>`}
       ${owned ? '' : `<button type="button" class="gear-card__try" data-tryon="${g.id}" aria-label="${t('shop.tryOn')}: ${name}" title="${t('shop.tryOn')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 1 2 2c-1 0-2 .8-2 2v1M12 11 3 17.5c-.9.7-.4 2 .7 2h16.6c1.1 0 1.6-1.3.7-2z" /></svg></button>`}
       <span class="gear-card__rarity">${t(`rarity.${g.rarity}` as Key)}</span>
       ${g.december ? `<span class="gear-card__season">${t('shop.december')}</span>` : ''}

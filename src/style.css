@@ -919,6 +919,20 @@ dialog.gift .btn--primary { width: 100%; }
   border-radius: 50%;
   background: #f4f1ea;
 }
+.gear-card__art--none::before {
+  content: '';
+  position: absolute;
+  left: 22px; top: 6px; width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 4px solid var(--c);
+}
+.gear-card__art--none::after {
+  content: '';
+  position: absolute;
+  left: 40px; top: 4px; width: 4px; height: 48px;
+  background: var(--c);
+  transform: rotate(45deg);
+}
 .shop__icon--gems { background: linear-gradient(135deg, #9fe0ff, #4a7dff); }
 .shop__icon--gems::after { content: '◆'; }
 .shop__icon--swap { background: #1f9d55; }

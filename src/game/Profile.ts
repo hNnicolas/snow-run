@@ -1,6 +1,6 @@
 import type { Mission, Stat } from './Booklet';
 
-import { defaultGear, GEAR, gearItem, onSale, SLOTS, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
+import { defaultGear, GEAR, gearItem, NO_HAT, onSale, SLOTS, starterGear, type Bonus, type BonusStat, type GearItem, type Slot } from './Gear';
 
 export const RESCUE_PRICE = 250;
 export const SWAP_GEMS = 10;
@@ -65,6 +65,8 @@ interface ProfileData {
   headstarts: number;
   advent: { year: number; opened: number[] };
   streak: { day: string; n: number };
+  /** Saves from before the bare-head default wore the red beanie without choosing it. */
+  hatless?: boolean;
 }
 
 const KEY = 'snow-run:profile:v1';
@@ -86,7 +88,7 @@ const yesterday = () => {
 const fresh = (): ProfileData => ({
   bank: 0,
   gems: 0,
-  owned: SLOTS.map((slot) => defaultGear(slot).id),
+  owned: starterGear(),
   equip: Object.fromEntries(SLOTS.map((slot) => [slot, defaultGear(slot).id])) as Record<Slot, string>,
   rescues: 0,
   daily: { day: today(), done: false },
@@ -96,6 +98,7 @@ const fresh = (): ProfileData => ({
   headstarts: 0,
   advent: { year: new Date().getFullYear(), opened: [] },
   streak: { day: '', n: 0 },
+  hatless: true,
 });
 
 function load(): ProfileData {
@@ -107,6 +110,8 @@ function load(): ProfileData {
       const data: ProfileData = { ...base, ...saved, upgrades: { ...base.upgrades, ...saved.upgrades }, equip: { ...base.equip, ...saved.equip } };
       // Legacy saves: separate beanie, slot-less catalog.
       if (typeof saved.beanie === 'string' && gearItem(saved.beanie)) data.equip.beanie = saved.beanie;
+      if (!saved.hatless && data.equip.beanie === 'beanie-red') data.equip.beanie = NO_HAT;
+      data.hatless = true;
       data.owned = [...new Set([...base.owned, ...(saved.owned ?? [])])].filter((id) => gearItem(id));
       return data;
     }

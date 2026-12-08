@@ -1,6 +1,6 @@
 import { MobileLock } from '../core/MobileLock';
 import { Color, Group, Mesh, Vector3 } from 'three';
-import { gearItem, type GearItem, type Slot } from './Gear';
+import { gearItem, NO_HAT, type GearItem, type Slot } from './Gear';
 import { assets, type ProtoName } from '../core/Assets';
 import { store } from '../core/Store';
 import { curveTree } from '../world/CurvedWorld';
@@ -363,7 +363,7 @@ export class Game {
     const hat = worn('beanie');
     return {
       model,
-      beanie: hat.color ?? def.beanie,
+      beanie: hat.id === NO_HAT ? null : hat.color ?? def.beanie,
       gear: worn(discipline === 'ski' ? 'skis' : 'board').color,
       outfit: { board: worn('board'), goggles: worn('goggles'), suit: suit.price > 0 ? suit : null, hat, skis: worn('skis') },
     };
