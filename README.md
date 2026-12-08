@@ -104,21 +104,6 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 - **Hazard markers** before low obstacles at high speed.
 - **Off-piste forks** on Himalayan Peaks: a line of rocks and markers splits the run. A sign in the corner counts down to the split, then shows your side is locked until the lanes merge. Commit to the groomed piste, or take the powder corridor with more flakes, logs to jump and a higher avalanche risk.
 
-## Screenshots
-
-![The ten riders: Alex, Mia, Nina, Bjorn, Zoé, Lily, Léo, Rudy, and the kids Yuki and Sora](docs/screenshots/riders.jpg)
-
-| | |
-|---|---|
-| ![Christmas Village at sunset](docs/screenshots/village.jpg) | ![Frozen Forest by day](docs/screenshots/forest.jpg) |
-| **Christmas Village**: Mia at sunset over the chalets | **Frozen Forest**: Bjorn on a snowboard under the chairlift |
-| ![Arctic Extreme under the aurora](docs/screenshots/arctic.jpg) | ![Himalayan Peaks](docs/screenshots/couloir.jpg) |
-| **Arctic Extreme**: Nina skiing under the aurora | **Himalayan Peaks**: Lily in the expert valley |
-| ![North Pole endless run with Yuki](docs/screenshots/north-pole.jpg) | ![Japan Powder with Mount Fuji](docs/screenshots/japan.jpg) |
-| **North Pole**: little Yuki in Candy Lane | **Japan Powder**: Zoé snowboarding below Mount Fuji |
-
-![On a phone: home screen, run selection, rider shop and a night run under the aurora](docs/screenshots/mobile.jpg)
-
 ## Accessibility
 
 - Full keyboard play with visible focus; native dialogs with proper focus handling.
