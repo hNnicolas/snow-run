@@ -11,6 +11,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { assets } from '../core/Assets';
 import { NO_HAT, type GearItem } from '../game/Gear';
 import { boardModel, gogglesModel, hatModel, skiModel, vestModel } from '../game/GearModels';
 
@@ -19,8 +20,10 @@ const SIZE = 192;
 class GearPreview {
   private cache = new Map<string, string>();
 
+  private loaded = false;
+
   get ready() {
-    return true;
+    return this.loaded;
   }
 
   url(id: string) {
@@ -28,11 +31,14 @@ class GearPreview {
   }
 
   load() {
-    return Promise.resolve();
+    return assets.loadHeadwear().then(
+      () => void (this.loaded = true),
+      () => void (this.loaded = true),
+    );
   }
 
   renderAll(items: GearItem[]) {
-    const todo = items.filter((g) => !this.cache.has(g.id) && g.id !== NO_HAT);
+    const todo = items.filter((g) => !this.cache.has(g.id) && g.id !== NO_HAT && (!g.model || assets.hasGear(g.model)));
     if (!todo.length) return false;
     const canvas = document.createElement('canvas');
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });

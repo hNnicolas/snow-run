@@ -353,7 +353,7 @@ export class Rig {
       this.board.position.y = 0.03;
       this.body.add(this.board);
     }
-    const hatItem = outfit.hat?.model ? outfit.hat : profile.hats && beanieColor !== null ? withColor(gearItem('beanie-red')!, beanieColor, true) : null;
+    const hatItem = outfit.hat?.model ? (assets.hasGear(outfit.hat.model) ? outfit.hat : null) : profile.hats && beanieColor !== null ? withColor(gearItem('beanie-red')!, beanieColor, true) : null;
     // CC heads: the skull alone, the hat swallowing the hair's volume.
     const skull = profile.kind === "cc" ? (m: SkinnedMesh) => (m.material as MeshStandardMaterial).name === "skin" : undefined;
     const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95, skull) : null;

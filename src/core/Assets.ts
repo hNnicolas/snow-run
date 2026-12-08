@@ -177,6 +177,30 @@ class AssetStore {
     return pending;
   }
 
+  private headwearJob: Promise<void> | null = null;
+
+  /** Shop headwear: fetched when first worn or browsed, not at start. */
+  loadHeadwear() {
+    return (this.headwearJob ??= this.loadGearPack('headwear').catch((e) => {
+      this.headwearJob = null;
+      throw e;
+    }));
+  }
+
+  hasGear(name: string) {
+    return this.gearScenes.has(name);
+  }
+
+  private async loadGearPack(pack: string) {
+    const g = await this.loader.loadAsync(`${BASE}models/pack-${pack}.glb`);
+    for (const c of [...g.scene.children]) {
+      c.position.set(0, 0, 0);
+      const wrap = new Group();
+      wrap.add(c);
+      this.gearScenes.set(c.name.replace(/^P_/, ''), wrap);
+    }
+  }
+
   gear(name: string): Group {
     const g = this.gearScenes.get(name);
     if (!g) throw new Error(`Équipement non chargé : ${name}`);
@@ -207,16 +231,7 @@ class AssetStore {
     jobs.push(() => this.loadPack('resort', MODELS.resort, false));
     jobs.push(() => this.loadTextures());
     jobs.push(() => this.loadMystery());
-    jobs.push(async () => {
-      const packs = await Promise.all(['gear', 'headwear'].map((p) => this.loader.loadAsync(`${BASE}models/pack-${p}.glb`)));
-      for (const g of packs)
-        for (const c of [...g.scene.children]) {
-          c.position.set(0, 0, 0);
-          const wrap = new Group();
-          wrap.add(c);
-          this.gearScenes.set(c.name.replace(/^P_/, ''), wrap);
-        }
-    });
+    jobs.push(() => this.loadGearPack('gear'));
     let done = 0;
     const total = jobs.length;
     onProgress(0);

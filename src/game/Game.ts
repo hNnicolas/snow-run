@@ -284,7 +284,8 @@ export class Game {
 
   private async selectRider(id: string) {
     const def = riderDef(id);
-    if (!def.kenney) await assets.loadRider(def.id);
+    const hat = profile.equipped('beanie').model;
+    await Promise.all([def.kenney ? null : assets.loadRider(def.id), hat && !assets.hasGear(hat) ? assets.loadHeadwear().catch(() => {}) : null]);
     if (profile.rider === def.id) this.spawnPlayer();
   }
 
