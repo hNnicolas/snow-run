@@ -735,7 +735,7 @@ export class UI {
         const current = profile.rider === r.id;
         const label = current ? t('shop.selected') : owned ? t('shop.select') : price(r.price);
         return `<li class="rider-card${current ? ' is-current' : ''}${owned ? '' : ' is-locked'}">
-          <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.jpg" alt="" width="160" height="200" loading="lazy" decoding="async" />
+          <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.webp" alt="" width="512" height="512" loading="lazy" decoding="async" />
           <span class="rider-card__name">${name}</span>
           <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}: ${label}">${label}</button>
         </li>`;

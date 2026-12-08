@@ -775,11 +775,10 @@ dialog.gift .btn--primary { width: 100%; }
   aspect-ratio: 1;
   height: auto;
   object-fit: cover;
-  object-position: 50% 30%;
   border-radius: 10px;
   background: radial-gradient(circle at 50% 35%, #e9f1fb, #9fb6e6);
 }
-.rider-card.is-locked img { filter: saturate(0.35) brightness(0.8); }
+.rider-card.is-locked img { filter: saturate(0.55) brightness(0.88); }
 .rider-card__name { font-weight: 900; font-size: 1.05rem; }
 .rider-card .shop__btn { width: 100%; }
 .shop__item--upgrade .shop__name { gap: 3px; }

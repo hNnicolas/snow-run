@@ -28,7 +28,8 @@ export function riderShot(rig: Rig): string | null {
   if (renderer === undefined) {
     try {
       renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // Supersampled: the card shows it scaled down, edges and faces stay crisp.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio * 1.5, 3));
       renderer.setSize(W, H, false);
       renderer.outputColorSpace = SRGBColorSpace;
       renderer.toneMapping = ACESFilmicToneMapping;
