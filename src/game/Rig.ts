@@ -57,6 +57,7 @@ export interface RiderModel {
   face?: number;
   /** Tailored suit. */
   fit?: SuitFit;
+  shell?: boolean;
 }
 
 const BOOTS = 0x24272e;
@@ -272,7 +273,7 @@ export class Rig {
     outfit: Outfit = {},
   ) {
     this.discipline = discipline;
-    const { asset, profile, suit, style, face, fit } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined, face: undefined, fit: undefined } : name;
+    const { asset, profile, suit, style, face, fit, shell } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined, face: undefined, fit: undefined, shell: undefined } : name;
     this.profile = profile;
     this.style = style ?? null;
     this.model = cloneSkinned(asset.scene);
@@ -423,7 +424,7 @@ export class Rig {
         const mat = mesh.material as MeshStandardMaterial;
         if (!mesh.isMesh || !mat.isMeshStandardMaterial) return;
         // Baffles run across the body: world up in the mesh's own space, metres per unit.
-        const padded = mat.name === SUIT.jacket || mat.name === SUIT.accent;
+        const padded = !shell && (mat.name === SUIT.jacket || mat.name === SUIT.accent);
         const frame = (mesh as SkinnedMesh).isSkinnedMesh ? bindUp(mesh as SkinnedMesh) : null;
         // Snow patches in metres: quantized skinned meshes need their own bind scale.
         const snowScale = frame ? { value: frame.scale } : this.snowScale;

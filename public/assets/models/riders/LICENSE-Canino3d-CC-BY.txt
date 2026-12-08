@@ -9,6 +9,6 @@ yuki and sora: child proportions (larger head and eyes, shorter limbs and torso)
 
 License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 Changes: ski suits assembled from the three outfits (shell jacket and pants from the man, hooded jacket from the boy,
-boots from the girl), refitted to each skeleton, padded and split into colour panels; gloves cut from the hands;
+boots from the girl), refitted to each skeleton, padded and split into colour panels; gloves cut from the hands; women's sleeves removed, the girl's arm skin shown instead;
 hair recoloured and cut to shoulder length (the boy's own hair replaced by the man's); textures reduced to greyscale
 fabric detail; meshes simplified and compressed. Suit colours applied in game.
