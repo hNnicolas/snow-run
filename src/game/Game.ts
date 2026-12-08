@@ -191,6 +191,7 @@ export class Game {
         return r;
       },
       dress: (id) => this.dressRig(id),
+      riderRig: async (id) => new Rig(riderModel(id, await assets.loadRider(id)), this.discipline, null, true, null, {}),
       disciplineRig: (d) => {
         const o = this.outfit(d);
         return new Rig(o.model, d, o.beanie, true, o.gear, o.outfit);

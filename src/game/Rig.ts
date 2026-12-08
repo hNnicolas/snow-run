@@ -8,6 +8,7 @@ import {
   LinearFilter,
   LoopOnce,
   LoopRepeat,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
@@ -23,6 +24,7 @@ import heroVert from "../shaders/vertex/hero.glsl?raw";
 import heroFragPars from "../shaders/fragment/hero.pars.glsl?raw";
 import heroFabric from "../shaders/fragment/hero-fabric.glsl?raw";
 import heroRim from "../shaders/fragment/hero-rim.glsl?raw";
+import heroQuilt from "../shaders/fragment/hero-quilt.glsl?raw";
 import heroSnowPars from "../shaders/fragment/hero-snow.pars.glsl?raw";
 import heroSnow from "../shaders/fragment/hero-snow.glsl?raw";
 import { assets, type CharacterName } from "../core/Assets";
@@ -30,7 +32,7 @@ import { freeGpu } from "../util/dispose";
 import { clamp, damp } from "../util/math";
 import { curveTree } from "../world/CurvedWorld";
 import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
-import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
+import { KENNEY, type BoneKey, type ClipName, type RiderStyle, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
 import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
@@ -48,6 +50,7 @@ export interface RiderModel {
   profile: RigProfile;
   /** Rider's own ski suit (CC rigs). */
   suit?: SuitColors;
+  style?: RiderStyle;
 }
 
 const BOOTS = 0x24272e;
@@ -129,7 +132,7 @@ const FLIP_PIVOT = 0.85;
  * The player's look: woven fabric, rim light, and avalanche snow caked on the suit. Built per rig
  * (after the suit colours) so each rider has its own snow level.
  */
-function heroMaterial(src: MeshStandardMaterial, snow: { value: number }, snowScale: { value: number }) {
+function heroMaterial(src: MeshStandardMaterial, snow: { value: number }, snowScale: { value: number }, quilt?: { axis: Vector3; scale: number }) {
   const mat = src.clone();
   if (mat.map) {
     mat.map = mat.map.clone();
@@ -138,19 +141,49 @@ function heroMaterial(src: MeshStandardMaterial, snow: { value: number }, snowSc
     mat.map.anisotropy = 4;
     mat.map.needsUpdate = true;
   }
-  mat.roughness = Math.max(mat.roughness, 0.6);
+  // Nylon shell: padded baffles catch the light.
+  mat.roughness = quilt ? 0.42 : Math.max(mat.roughness, 0.6);
   mat.metalness = 0;
+  if (quilt) mat.defines = { ...mat.defines, RIDER_QUILT: "" };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRiderSnow = snow;
     shader.uniforms.uRiderSnowScale = snowScale;
+    if (quilt) {
+      shader.uniforms.uQuiltAxis = { value: quilt.axis };
+      shader.uniforms.uQuiltScale = { value: quilt.scale };
+    }
     shader.vertexShader = inject(inject(shader.vertexShader, "common", heroVertPars), "begin_vertex", heroVert);
     let f = inject(shader.fragmentShader, "common", `${heroFragPars}\n${heroSnowPars}`);
     f = inject(f, "map_fragment", heroFabric);
     f = inject(f, "normal_fragment_maps", heroSnow);
+    f = inject(f, "normal_fragment_maps", heroQuilt);
     shader.fragmentShader = inject(f, "emissivemap_fragment", heroRim);
   };
-  mat.customProgramCacheKey = () => "hero";
+  mat.customProgramCacheKey = () => (quilt ? "hero-quilt" : "hero");
   return mat;
+}
+
+/**
+ * World height per bind-space unit, at rest: quantized skinned positions carry their scale in the
+ * bind matrices, not the node. Row y of bindMatrix⁻¹ · bone · boneInverse · bindMatrix.
+ */
+function bindUp(mesh: SkinnedMesh) {
+  // The bone carrying most of the mesh: refitted garments have unrelated bones at rest.
+  const idx = mesh.geometry.getAttribute("skinIndex");
+  const wt = mesh.geometry.getAttribute("skinWeight");
+  const sum = new Float32Array(mesh.skeleton.bones.length);
+  for (let i = 0; i < idx.count; i += 7) for (let c = 0; c < 4; c++) sum[idx.getComponent(i, c)] += wt.getComponent(i, c);
+  const b = sum.indexOf(Math.max(...sum));
+  const m = new Matrix4()
+    .copy(mesh.matrixWorld)
+    .multiply(mesh.bindMatrixInverse)
+    .multiply(mesh.skeleton.bones[b].matrixWorld)
+    .multiply(mesh.skeleton.boneInverses[b])
+    .multiply(mesh.bindMatrix);
+  const e = m.elements;
+  const axis = new Vector3(e[1], e[5], e[9]);
+  const scale = axis.length();
+  return { axis: axis.divideScalar(scale), scale };
 }
 
 function skiPole() {
@@ -219,6 +252,7 @@ export class Rig {
   private feet: Object3D[] = [];
   /** Ankle bone height above the sole. */
   private sole = 0;
+  private style: RiderStyle | null = null;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -230,8 +264,9 @@ export class Rig {
     outfit: Outfit = {},
   ) {
     this.discipline = discipline;
-    const { asset, profile, suit } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined } : name;
+    const { asset, profile, suit, style } = typeof name === "string" ? { asset: assets.character(name), profile: KENNEY, suit: undefined, style: undefined } : name;
     this.profile = profile;
+    this.style = style ?? null;
     this.model = cloneSkinned(asset.scene);
     if (profile.kind === "kenney") this.model.scale.setScalar(CHARACTER_SCALE);
     else this.model.scale.setScalar(profile.height / naturalHeight(asset, this.model));
@@ -368,9 +403,17 @@ export class Rig {
     if (hero) {
       // Snow patches sized in metres on the body, whatever the model's own units.
       this.snowScale.value = this.model.scale.x;
+      this.root.updateMatrixWorld(true);
       this.model.traverse((o) => {
         const mesh = o as Mesh;
-        if (mesh.isMesh && mesh.name !== "face-decal" && (mesh.material as MeshStandardMaterial).isMeshStandardMaterial) mesh.material = heroMaterial(mesh.material as MeshStandardMaterial, this.snow, this.snowScale);
+        const mat = mesh.material as MeshStandardMaterial;
+        if (!mesh.isMesh || !mat.isMeshStandardMaterial) return;
+        // Baffles run across the body: world up in the mesh's own space, metres per unit.
+        const padded = mat.name === SUIT.jacket || mat.name === SUIT.accent;
+        const frame = (mesh as SkinnedMesh).isSkinnedMesh ? bindUp(mesh as SkinnedMesh) : null;
+        // Snow patches in metres: quantized skinned meshes need their own bind scale.
+        const snowScale = frame ? { value: frame.scale } : this.snowScale;
+        mesh.material = heroMaterial(mat, this.snow, snowScale, padded && frame ? frame : undefined);
       });
     }
     this.body.add(facing);
@@ -437,7 +480,17 @@ export class Rig {
     // Duck (down arrow), speed tuck and landing absorption: knees and hips go down, chest forward.
     const flex = Math.max(this.crouch, this.tuck * 0.5);
     const absorb = clamp(this.comp.x, -0.1, 0.6);
-    const sink = flex * 0.7 + Math.max(0, absorb);
+    const st = this.style;
+    const sink = flex * 0.7 + Math.max(0, absorb) + (st?.crouch ?? 0);
+    if (st) {
+      // The rider's own stance: chest, arms and head over the copied posture.
+      this.turn(b.torso, "x", st.chest);
+      this.turn(b.armL, "z", st.arms);
+      this.turn(b.armR, "z", -st.arms);
+      this.turn(b.armL, "x", -st.reach);
+      this.turn(b.armR, "x", -st.reach);
+      this.turn(b.head, "z", st.tilt);
+    }
     if (sink > 0.01) {
       this.bend(b.legL, b.kneeL, sink);
       this.bend(b.legR, b.kneeR, sink);
@@ -463,7 +516,7 @@ export class Rig {
     const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35) * motion;
     this.turn(b.head, "x", -(this.profile.lookUp ?? 0));
     this.turn(b.head, "y", steer * 0.6);
-    if (ski) this.carveSki(false, 0.13);
+    if (ski) this.carveSki(false, st?.stance ?? 0.13);
     else {
       this.body.rotation.z = lean * 0.25;
       this.body.rotation.y = lean * 0.12;

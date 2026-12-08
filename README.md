@@ -90,7 +90,7 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 | 🎁 Mystery gift | Opened after the run: flakes, rescue sleds or gear |
 
 ### Shop
-- **Riders**: ten characters, four women, four men and two kids, each in their own padded ski suit, on skis or snowboard. Their posture is copied live from the animated ski and snowboard instructors, feet planted on the gear.
+- **Riders**: ten characters, four women, four men and two kids, each in their own quilted puffer suit and with their own stance, on skis or snowboard. Tap a rider card to turn them around in 3D, tilt and zoom up to the face. Their posture is copied live from the animated ski and snowboard instructors, feet planted on the gear.
 - **Gear**: skis, snowboards, suits, goggles and hats, eight per slot in four rarities, each with a small bonus (score, flakes, agility, tricks, visibility).
 - **3D try-on**: preview any item on your rider and spin it before buying.
 - **December exclusives**, upgrades for every power-up, rescue sleds and head starts.

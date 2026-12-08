@@ -83,6 +83,7 @@ export interface UIHandlers {
   action: (a: Action) => void;
   claimStreak: () => AdventReward | null;
   dress: (id: string) => Rig;
+  riderRig: (id: string) => Promise<Rig>;
   disciplineRig: (d: 'ski' | 'board') => Rig;
 }
 
@@ -114,6 +115,8 @@ export class UI {
   private multCache = -1;
   private tryOn: TryOn | null = null;
   private tryOnId = '';
+  /** Rider shown in the 3D viewer ('' when trying gear on). */
+  private viewRider = '';
   private streakAsked = '';
   private tutorialTimer = 0;
 
@@ -159,9 +162,23 @@ export class UI {
     $('btn-tryon-close').addEventListener('click', () => $<HTMLDialogElement>('dlg-tryon').close());
     $<HTMLDialogElement>('dlg-tryon').addEventListener('close', () => {
       this.tryOn?.stop();
-      if ($<HTMLDialogElement>('dlg-shop').open) $('shop-list').querySelector<HTMLButtonElement>(`[data-tryon="${this.tryOnId}"]`)?.focus();
+      const back = this.viewRider ? `[data-view="${this.viewRider}"]` : `[data-tryon="${this.tryOnId}"]`;
+      this.viewRider = '';
+      if ($<HTMLDialogElement>('dlg-shop').open) $('shop-list').querySelector<HTMLButtonElement>(back)?.focus();
     });
-    $('btn-tryon-buy').addEventListener('click', () => {
+    $('btn-tryon-buy').addEventListener('click', async () => {
+      if (this.viewRider) {
+        const id = this.viewRider;
+        const buy = $<HTMLButtonElement>('btn-tryon-buy');
+        buy.setAttribute('aria-busy', 'true');
+        const ok = await h.chooseRider(id);
+        buy.removeAttribute('aria-busy');
+        const name = t(`rider.${id}` as Key);
+        $('tryon-status').textContent = ok ? fmt('shop.done', { item: name }) : fmt('shop.poor', { item: name });
+        this.renderShop();
+        if (ok) $<HTMLDialogElement>('dlg-tryon').close();
+        return;
+      }
       const id = this.tryOnId;
       const ok = h.buy(id);
       const name = t(`gear.${id}` as Key);
@@ -206,6 +223,10 @@ export class UI {
       let selector = '';
       if (d.tryon) {
         this.openTryOn(d.tryon);
+        return;
+      }
+      if (d.view) {
+        void this.openRiderView(d.view);
         return;
       }
       if (d.item) {
@@ -669,6 +690,7 @@ export class UI {
     const g = gearItem(id);
     if (!g) return;
     this.tryOnId = id;
+    this.viewRider = '';
     const name = t(`gear.${id}` as Key);
     $('tryon-title').textContent = name;
     $('tryon-status').textContent = '';
@@ -681,6 +703,37 @@ export class UI {
     $<HTMLDialogElement>('dlg-tryon').showModal();
     this.tryOn ??= new TryOn($('tryon-stage'), () => document.body.classList.contains('reduced'));
     this.tryOn.start(this.h.dress(id));
+  }
+
+  /** Rider on the studio turntable, in their own suit, from the shop's rider cards. */
+  private async openRiderView(id: string) {
+    const r = RIDERS.find((x) => x.id === id);
+    if (!r) return;
+    this.viewRider = id;
+    const name = t(`rider.${id}` as Key);
+    $('tryon-title').textContent = name;
+    $('tryon-status').textContent = t('loading');
+    const stage = $('tryon-stage');
+    stage.setAttribute('aria-label', fmt('shop.view3d', { name }));
+    stage.setAttribute('aria-busy', 'true');
+    const current = profile.rider === id;
+    const owned = profile.ownsRider(id);
+    const buy = $<HTMLButtonElement>('btn-tryon-buy');
+    buy.textContent = current ? t('shop.selected') : owned ? t('shop.select') : profile.bank >= r.price ? fmt('shop.buy', { n: r.price.toLocaleString('en') }) : fmt('shop.need', { n: r.price.toLocaleString('en') });
+    buy.disabled = current;
+    this.dialogReturn = document.activeElement as HTMLElement;
+    $<HTMLDialogElement>('dlg-tryon').showModal();
+    this.tryOn ??= new TryOn(stage, () => document.body.classList.contains('reduced'));
+    try {
+      const rig = await this.h.riderRig(id);
+      if (this.viewRider !== id) return rig.dispose();
+      this.tryOn.start(rig, true);
+      $('tryon-status').textContent = '';
+    } catch {
+      $('tryon-status').textContent = t('error.load');
+    } finally {
+      stage.removeAttribute('aria-busy');
+    }
   }
 
   openAdvent() {
@@ -735,7 +788,10 @@ export class UI {
         const current = profile.rider === r.id;
         const label = current ? t('shop.selected') : owned ? t('shop.select') : price(r.price);
         return `<li class="rider-card${current ? ' is-current' : ''}${owned ? '' : ' is-locked'}">
-          <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.webp" alt="" width="512" height="512" loading="lazy" decoding="async" />
+          <button type="button" class="rider-card__view" data-view="${r.id}" aria-label="${fmt('shop.view3d', { name })}" title="${fmt('shop.view3d', { name })}">
+            <img src="${import.meta.env.BASE_URL}assets/riders/${r.id}.webp" alt="" width="512" height="512" loading="lazy" decoding="async" />
+            <span class="rider-card__3d" aria-hidden="true">3D</span>
+          </button>
           <span class="rider-card__name">${name}</span>
           <button type="button" class="btn shop__btn" data-rider="${r.id}" aria-pressed="${current}" aria-label="${name}: ${label}">${label}</button>
         </li>`;
