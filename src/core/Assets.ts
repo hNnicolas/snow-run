@@ -164,7 +164,7 @@ class AssetStore {
     return c;
   }
 
-  /** Extra riders: loaded on demand (2.8 MB). */
+  /** Riders: loaded on demand (about 700 KB each). */
   async loadRider(id: string): Promise<CharacterAsset> {
     const key = `rider:${id}`;
     const ready = this.characters.get(key);

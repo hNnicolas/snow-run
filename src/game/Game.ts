@@ -22,7 +22,7 @@ import { Chaser } from './Chaser';
 import { LetterToken, letterTextures } from './LetterToken';
 import { surfaceY } from './Ramps';
 import { profile } from './Profile';
-import { QUATERNIUS, riderDef } from './Riders';
+import { riderDef, riderModel } from './Riders';
 import { CameraRig } from './CameraRig';
 import { COURSES, courseProgress, inFork, nextOffPiste, OFF_PISTE_LANE, type CourseId } from './courses';
 import { FLY_HEIGHT, Player, type Tricks } from './Player';
@@ -356,7 +356,7 @@ export class Game {
   private outfit(discipline: Discipline, tried?: GearItem) {
     const def = riderDef(profile.rider);
     const loaded = def.kenney ? null : assets.rider(def.id);
-    const model = def.kenney ?? (loaded ? { asset: loaded, profile: QUATERNIUS, suit: def.suit } : 'character-male-g');
+    const model = def.kenney ?? (loaded ? riderModel(def.id, loaded) : 'character-male-g');
     const worn = (slot: Slot) => (tried?.slot === slot ? tried : profile.equipped(slot));
     const suit = worn('suit');
     const hat = worn('beanie');

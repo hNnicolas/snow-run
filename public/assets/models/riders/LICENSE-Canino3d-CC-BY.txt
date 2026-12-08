@@ -1,0 +1,12 @@
+Riders built from three characters by Canino3d — https://sketchfab.com/Canino3d
+"Free Stylized Cartoon Girl Rigged Character"  https://sketchfab.com/3d-models/dcaa822909ae4e04ad7eb85bc371a8c4
+"Free Cartoon Game Man Character (Rigged)"     https://sketchfab.com/3d-models/a69c8962f4a14ea89bf623d716a81411
+"Free Stylized Cartoon Game Boy Character Rigged" https://sketchfab.com/3d-models/92b4b22d14194be191c0df00f6e62b3d
+
+mia, nina, zoe, lily = girl      alex, bjorn = man      leo, rudy = boy
+
+License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: ski suits assembled from the three outfits (shell jacket and pants from the man, hooded jacket from the boy,
+boots from the girl), refitted to each skeleton, padded and split into colour panels; gloves cut from the hands;
+hair recoloured and cut to shoulder length (the boy's own hair replaced by the man's); textures reduced to greyscale
+fabric detail; meshes simplified and compressed. Suit colours applied in game.

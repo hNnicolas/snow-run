@@ -33,7 +33,6 @@ import { PoseSource, SEGMENTS, type Segment } from "./PoseSource";
 import { KENNEY, type BoneKey, type ClipName, type RigProfile, type SuitColors } from "./Riders";
 import type { CharacterAsset } from "../core/Assets";
 import { defaultGear, type GearItem } from "./Gear";
-import { addFace, faceAnchor } from "./Face";
 import { boardModel, boneBox, flatten, gogglesModel, hatModel, skiModel, vestModel } from "./GearModels";
 
 export interface Outfit {
@@ -47,11 +46,12 @@ export interface Outfit {
 export interface RiderModel {
   asset: CharacterAsset;
   profile: RigProfile;
-  /** Rider's own ski suit (Quaternius rigs). */
+  /** Rider's own ski suit (CC rigs). */
   suit?: SuitColors;
 }
 
 const BOOTS = 0x24272e;
+const SUIT = { jacket: "suit-jacket", accent: "suit-accent", pants: "suit-pants", gloves: "suit-gloves" } as const;
 
 const heights = new WeakMap<CharacterAsset, number>();
 
@@ -213,10 +213,12 @@ export class Rig {
   private chest: Object3D | null = null;
   private airT = 0;
   private wasAir = false;
-  /** Instructor whose posture the rider copies (Quaternius rigs), once its model is loaded. */
+  /** Instructor whose posture the rider copies (CC rigs), once its model is loaded. */
   private source: PoseSource | null = null;
   private aimed: Partial<Record<Segment, [Object3D, Object3D]>> = {};
   private feet: Object3D[] = [];
+  /** Ankle bone height above the sole. */
+  private sole = 0;
   oneShot: ClipName | null = null;
 
   constructor(
@@ -302,21 +304,41 @@ export class Rig {
       this.body.add(this.board);
     }
     const hatItem = outfit.hat?.model ? outfit.hat : profile.hats && beanieColor !== null ? withColor(defaultGear('beanie'), beanieColor, true) : null;
-    const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95) : null;
+    // CC heads: the skull alone, the hat swallowing the hair's volume.
+    const skull = profile.kind === "cc" ? (m: SkinnedMesh) => (m.material as MeshStandardMaterial).name === "skin" : undefined;
+    const hatHead = hatItem ? boneBox(this.model, this.bones.head, 0.1, 0.95, skull) : null;
     if (hatHead && hatItem) {
       const size = hatHead.getSize(new Vector3());
-      const hat = hatModel(hatItem, Math.max(size.x, size.z) * 1.15);
+      const hat = hatModel(hatItem, Math.max(size.x, size.z) * (skull ? 1.36 : 1.15));
       hat.position.set((hatHead.min.x + hatHead.max.x) / 2, hatHead.max.y - size.y * 0.3, (hatHead.min.z + hatHead.max.z) / 2);
+      // Rim on the forehead, just above the brows.
+      const eyeL = skull && profile.eyes && this.model.getObjectByName(profile.eyes[0]);
+      const eyeR = skull && profile.eyes && this.model.getObjectByName(profile.eyes[1]);
+      if (eyeL && eyeR) {
+        this.model.updateMatrixWorld(true);
+        const l = this.model.worldToLocal(eyeL.getWorldPosition(new Vector3()));
+        const r = this.model.worldToLocal(eyeR.getWorldPosition(new Vector3()));
+        hat.position.y = (l.y + r.y) / 2 + l.distanceTo(r) * 0.85;
+        hat.position.z -= l.distanceTo(r) * 0.3;
+        // Hair tucked under the hat: it would poke through the crown.
+        this.model.traverse((o) => {
+          if ((o as Mesh).isMesh && ((o as Mesh).material as MeshStandardMaterial).name === "hair") o.visible = false;
+        });
+      }
       this.model.add(hat);
       this.bones.head.attach(hat);
     }
-    const face = profile.kind === "quaternius" ? faceAnchor(this.model) : null;
-    if (face) addFace(this.model, this.bones.head, face);
-    if (outfit.goggles && face) {
+    const eyes = profile.eyes?.map((n) => this.model.getObjectByName(n));
+    if (outfit.goggles && eyes?.[0] && eyes[1]) {
       // Over the eyes, resting on the nose bridge.
-      const g = gogglesModel(outfit.goggles, face.span * 2.2);
+      this.model.updateMatrixWorld(true);
+      const l = this.model.worldToLocal(eyes[0].getWorldPosition(new Vector3()));
+      const r = this.model.worldToLocal(eyes[1].getWorldPosition(new Vector3()));
+      const span = l.distanceTo(r);
+      const g = gogglesModel(outfit.goggles, span * 2.6);
       const depth = new Box3().setFromObject(g).getSize(tmpV).z;
-      g.position.set(face.center.x, face.center.y + face.span * 0.05, face.front + face.span * 0.3 - depth / 2);
+      const c = l.add(r).multiplyScalar(0.5);
+      g.position.set(c.x, c.y + span * 0.3, c.z + span * 0.6 - depth / 2);
       this.model.add(g);
       this.bones.head.attach(g);
     } else if (outfit.goggles) {
@@ -355,35 +377,28 @@ export class Rig {
     this.root.add(this.body);
     this.deck = this.deckHeight();
     curveTree(this.root);
-    if (profile.kind === "quaternius") this.bindTargets();
+    if (profile.segments) this.bindTargets(profile);
     this.play("idle");
   }
 
-  private bindTargets() {
+  private bindTargets(profile: RigProfile) {
     const get = (n: string) => this.model.getObjectByName(n);
-    this.chest = get("Chest") ?? null;
-    const pairs: Record<Segment, [string, string]> = {
-      abdomen: ["Abdomen", "Chest"],
-      chest: ["Chest", "Head"],
-      thighL: ["UpperLegL", "LowerLegL"],
-      shinL: ["LowerLegL", "FootL"],
-      thighR: ["UpperLegR", "LowerLegR"],
-      shinR: ["LowerLegR", "FootR"],
-      armL: ["UpperArmL", "LowerArmL"],
-      forearmL: ["LowerArmL", "WristL"],
-      armR: ["UpperArmR", "LowerArmR"],
-      forearmR: ["LowerArmR", "WristR"],
-    };
+    this.chest = (profile.chest && get(profile.chest)) || null;
     for (const s of SEGMENTS) {
-      const [from, to] = pairs[s].map(get);
+      const [from, to] = profile.segments![s].map(get);
       if (from && to) this.aimed[s] = [from, to];
     }
-    this.feet = ["FootL", "FootR"].map(get).filter((o): o is Object3D => !!o);
+    this.feet = (profile.feet ?? []).map(get).filter((o): o is Object3D => !!o);
+    // Ankle bones: the soles sit this far below them.
+    this.root.updateMatrixWorld(true);
+    this.model.traverse((o) => (o as SkinnedMesh).isSkinnedMesh && (o as SkinnedMesh).skeleton.update());
+    const floor = new Box3().setFromObject(this.model, true).min.y;
+    this.sole = this.feet.length ? Math.max(0, Math.min(...this.feet.map((f) => this.body.worldToLocal(f.getWorldPosition(tmpV)).y)) - this.body.worldToLocal(tmpA.set(0, floor, 0)).y) : 0;
   }
 
   /** Lazily attached once the instructors have loaded in the background. */
   private poseSource() {
-    if (this.source || this.profile.kind !== "quaternius") return this.source;
+    if (this.source || !this.profile.segments) return this.source;
     const name = this.discipline === "ski" ? "ski-instructor" : "snowboarder";
     if (!assets.hasCreature(name)) return null;
     const src = new PoseSource(assets.creature(name), this.discipline === "ski" ? "Scene" : "Idle");
@@ -446,6 +461,7 @@ export class Rig {
       this.turn(b.armR, "z", arms * (1 + roll * 0.8));
     }
     const steer = clamp(this.leanS.v * 0.08, -0.35, 0.35) * motion;
+    this.turn(b.head, "x", -(this.profile.lookUp ?? 0));
     this.turn(b.head, "y", steer * 0.6);
     if (ski) this.carveSki(false, 0.13);
     else {
@@ -477,9 +493,9 @@ export class Rig {
     this.root.updateMatrixWorld(true);
     const L = this.body.worldToLocal(fl.getWorldPosition(tmpA));
     const R = this.body.worldToLocal(fr.getWorldPosition(tmpB));
-    // Foot bones sit at the sole: soles on the ski / board top surface.
+    // Soles on the ski / board top surface.
     const top = 0.02;
-    const targetY = this.deck + top;
+    const targetY = this.deck + top + this.sole;
     tmpV.set(-(L.x + R.x) / 2, targetY - Math.min(L.y, R.y), -(L.z + R.z) / 2);
     // Hips stay above 72 % of the leg (55 % ducking): crouches stay on the feet, not the knees.
     const leg = b.legL.getWorldPosition(tmpH).distanceTo(b.kneeL.getWorldPosition(tmpK)) + tmpK.distanceTo(fl.getWorldPosition(tmpF));
@@ -602,19 +618,15 @@ export class Rig {
     return out;
   }
 
-  /** Clothes recoloured into a ski suit: arms and bare skin become sleeves, legs the pants, feet boots. */
+  /** Ski suit panels named by the rider build: each takes its colour over the fabric detail. */
   private dressSuit(c: SuitColors) {
+    const colors: Record<string, number> = { [SUIT.jacket]: c.jacket, [SUIT.accent]: c.accent, [SUIT.pants]: c.pants, [SUIT.gloves]: c.gloves, "suit-boots": BOOTS };
     this.model.traverse((o) => {
       const mesh = o as Mesh;
-      if (!mesh.isMesh) return;
-      const part = /_(Body|Legs|Feet|Head)/.exec(`${mesh.name} ${mesh.parent?.name ?? ''}`)?.[1];
-      if (!part || part === 'Head') return;
       const src = mesh.material as MeshStandardMaterial;
+      if (!mesh.isMesh || colors[src.name] === undefined) return;
       const mat = src.clone();
-      mat.map = null;
-      mat.roughness = 0.6;
-      const skin = src.name === 'Skin';
-      mat.color.setHex(part === 'Feet' ? BOOTS : part === 'Legs' ? c.pants : skin ? c.accent : c.jacket);
+      mat.color.setHex(colors[src.name]);
       mesh.material = mat;
     });
   }
@@ -683,7 +695,7 @@ export class Rig {
       r.p.copy(r.o.position);
       r.q.copy(r.o.quaternion);
     }
-    if (this.profile.kind === "quaternius") {
+    if (this.profile.kind !== "kenney") {
       this.lean = this.leanS.step(pose.lean, 9, 0.55, dt);
       // Landing and bumps load the knees, which spring back.
       if (pose.air) this.airT += dt;
@@ -704,8 +716,8 @@ export class Rig {
     const src = this.poseSource();
     if (src) {
       this.poseRetarget(src, pose, dt);
-    } else if (this.profile.kind === "quaternius") {
-      this.poseQuaternius(pose, flex, wob);
+    } else if (this.profile.kind !== "kenney") {
+      this.poseRest(pose, flex, wob);
     } else if (this.discipline === "ski") {
       b.torso.rotation.x += 0.2 + flex * 0.4 + wob;
       b.torso.position.y -= flex * 0.04;
@@ -776,10 +788,10 @@ export class Rig {
   }
 
   /**
-   * Quaternius rest pose is a T-pose with real knees: arms lowered, knees and hips flexed,
+   * Until the instructors load: arms lowered from the rest pose, knees and hips flexed,
    * inside knee deeper in a carve; snowboard stance spreads the feet along the board.
    */
-  private poseQuaternius(pose: Pose, flex: number, wob: number) {
+  private poseRest(pose: Pose, flex: number, wob: number) {
     const b = this.bones;
     const ski = this.discipline === "ski";
     const lean = this.lean;

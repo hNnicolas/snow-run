@@ -38,7 +38,7 @@ import type { GroomedBand } from "../world/GroomerTracks";
 import { courseProgress, inFork, OFF_PISTE_LANE, type CourseDef, type ObstacleKind } from "./courses";
 import { FALL_BOOST, GRAVITY, JUMP_V, kickerFlightTime, kickerLaunchV, TRICK_GRAVITY, type Kicker } from "./Player";
 import { Rig } from "./Rig";
-import { PISTE_RIDERS, QUATERNIUS, riderDef } from "./Riders";
+import { PISTE_RIDERS, riderModel } from "./Riders";
 import { Trail } from "../fx/Trail";
 import { makeFrame, surfaceY, type RampFrame } from "./Ramps";
 import { curveTree } from "../world/CurvedWorld";
@@ -1084,7 +1084,7 @@ export class Spawner {
       const [id, discipline] = PISTE_RIDERS[i % PISTE_RIDERS.length];
       const asset = assets.rider(id);
       const rig = asset
-        ? new Rig({ asset, profile: QUATERNIUS, suit: riderDef(id).suit }, discipline, null)
+        ? new Rig(riderModel(id, asset), discipline, null)
         : new Rig(i % 2 ? "character-female-b" : "character-male-b", discipline, fallback[i % fallback.length]);
       rig.play("idle");
       keep("skier", rig.root, rig, new Trail(60, discipline));

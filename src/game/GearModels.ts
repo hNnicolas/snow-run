@@ -243,7 +243,7 @@ export function vestModel(item: GearItem, fit: Vector3) {
 }
 
 /** Bone bounds in model space: vertices dominated by `bone`, percentiles skip scarves and props. */
-export function boneBox(model: Object3D, bone: Object3D, lo = 0.06, hi = 0.94): Box3 | null {
+export function boneBox(model: Object3D, bone: Object3D, lo = 0.06, hi = 0.94, only?: (mesh: SkinnedMesh) => boolean): Box3 | null {
   model.updateMatrixWorld(true);
   const toModel = new Matrix4().copy(model.matrixWorld).invert();
   const xs: number[] = [];
@@ -252,7 +252,7 @@ export function boneBox(model: Object3D, bone: Object3D, lo = 0.06, hi = 0.94): 
   const v = new Vector3();
   model.traverse((o) => {
     const mesh = o as SkinnedMesh;
-    if (!mesh.isSkinnedMesh) return;
+    if (!mesh.isSkinnedMesh || (only && !only(mesh))) return;
     mesh.skeleton.update();
     const b = mesh.skeleton.bones.indexOf(bone as Bone);
     if (b < 0) return;
