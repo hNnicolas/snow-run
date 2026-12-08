@@ -106,14 +106,16 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 
 ## Screenshots
 
+![The ten riders: Alex, Mia, Nina, Bjorn, Zoé, Lily, Léo, Rudy, and the kids Yuki and Sora](docs/screenshots/riders.jpg)
+
 | | |
 |---|---|
 | ![Christmas Village at sunset](docs/screenshots/village.jpg) | ![Frozen Forest by day](docs/screenshots/forest.jpg) |
 | **Christmas Village**: Mia at sunset over the chalets | **Frozen Forest**: Bjorn on a snowboard under the chairlift |
 | ![Arctic Extreme under the aurora](docs/screenshots/arctic.jpg) | ![Himalayan Peaks](docs/screenshots/couloir.jpg) |
-| **Arctic Extreme**: Nina under the aurora | **Himalayan Peaks**: Lily in the expert valley |
-| ![North Pole endless run](docs/screenshots/north-pole.jpg) | ![Japan Powder with Mount Fuji](docs/screenshots/japan.jpg) |
-| **North Pole**: Léo in Candy Lane | **Japan Powder**: Zoé below Mount Fuji |
+| **Arctic Extreme**: Nina skiing under the aurora | **Himalayan Peaks**: Lily in the expert valley |
+| ![North Pole endless run with Yuki](docs/screenshots/north-pole.jpg) | ![Japan Powder with Mount Fuji](docs/screenshots/japan.jpg) |
+| **North Pole**: little Yuki in Candy Lane | **Japan Powder**: Zoé snowboarding below Mount Fuji |
 
 ![On a phone: home screen, run selection, rider shop and a night run under the aurora](docs/screenshots/mobile.jpg)
 
