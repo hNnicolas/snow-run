@@ -6,7 +6,7 @@
 
 No install, no account. Mirror on [GitHub Pages](https://hnnicolas.github.io/snow-run/).
 
-![Snow Run: Zoé skiing toward Mount Fuji at sunset on Japan Powder](docs/screenshots/hero.jpg)
+![Snow Run: Zoé skiing between bamboo groves toward Mount Fuji as the sun sets on Japan Powder](docs/screenshots/hero.jpg)
 
 Press image in full HD: [docs/press/snow-run-hero-1920x1080.jpg](docs/press/snow-run-hero-1920x1080.jpg).
 
@@ -30,9 +30,9 @@ Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, du
 
 ## Highlights
 
-- **Six runs**, color-coded like real ski slopes, from a green beginner run to a black expert couloir, plus two endless maps.
+- **Six runs**, color-coded like real ski slopes, from a green beginner run to a black expert couloir, plus the endless North Pole.
 - **Real 3D models**: every obstacle, chalet, pickup and piece of gear is an imported open-licensed glTF model, optimized for the web.
-- **Real photographed skies** (Poly Haven) aligned with the scene lighting, with a live aurora on Arctic nights.
+- **Real photographed skies** (Poly Haven) aligned with the scene lighting, with a live aurora on Arctic nights and a sunset that unfolds as you ride down Japan Powder.
 - **Dynamic weather and avalanches** rolled at random on every run.
 - **Mobile-first**: swipe controls, locked screen during a run, installable as a home-screen app.
 - **Accessible**: full keyboard play, screen reader announcements, reduced motion, optional on-screen buttons.
@@ -44,7 +44,7 @@ Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, du
 |---|---|---|---|---|
 | 🟢 | **Christmas Village** | Easy | 1.9 km | Sunset over lit chalets, chairlift and festive decorations |
 | 🔵 | **Frozen Forest** | Medium | 2.5 km | Clear day, pine forest, rope bridges |
-| 🔵 | **Japan Powder** | Endless | ∞ | Mount Fuji, torii shrine path, onsen village with snow macaques, bamboo forest |
+| 🔵 | **Japan Powder** | Medium | 4.5 km | Mount Fuji from day to sunset to night along the run; mountainside shrine, torii path, pine and plum gardens, frozen ponds with stone bridges, onsen village with snow macaques, bamboo forest |
 | 🔴 | **Arctic Extreme** | Hard | 3.0 km | Night, blizzard, aurora, igloos, tunnels through the mountain |
 | 🔴 | **North Pole** | Endless | ∞ | Three looping zones: Candy Lane, Pine Valley, Ice Ridge |
 | ⚫ | **Himalayan Peaks** | Expert | 3.4 km | Steep couloir under Everest, stupas, prayer wheels and flags, yak herds, base camps; forks between the marked piste and an ungroomed off-piste corridor |
