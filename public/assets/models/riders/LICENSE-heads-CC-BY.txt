@@ -1,0 +1,11 @@
+Rider heads grafted on the shared ski suits (see LICENSE-Canino3d-CC-BY.txt for the suits)
+
+zoe   "Dancer girl" by vaess                                   https://sketchfab.com/3d-models/fab3884d0cd0449193c2d43d1a1dd1a0
+lily  "Stylized Women" by YØD                                  https://sketchfab.com/3d-models/b0b32706250a48f2a32d24506bd9f45a
+yuki  "Cartoon Girl Character - Rig Expression" by P-Vi.Art    https://sketchfab.com/3d-models/41b6ad9f8848441e9347f129531b7366
+sora  "cartoon Asian Boy" by giyasudeen31                       https://sketchfab.com/3d-models/db62a970abc549f58f8be3f53ac96f94
+
+License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: head, eyes, lashes, hair and neck cut from each character, straightened, scaled and rebound to the
+rider skeleton; Lily's head (unrigged sculpt) split into skin and hair by colour, hair cut to shoulder length;
+half of Sora's hair strands removed; meshes simplified, textures resized and compressed.

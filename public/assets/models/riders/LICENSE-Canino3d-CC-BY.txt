@@ -4,7 +4,7 @@ Riders built from four characters by Canino3d — https://sketchfab.com/Canino3d
 "Free Stylized Cartoon Game Boy Character Rigged" https://sketchfab.com/3d-models/92b4b22d14194be191c0df00f6e62b3d
 "Free Stylized Sexy Scifi Game Girl Character" (Grace) https://sketchfab.com/3d-models/05e2085a7b4f4638b2f8730fc5ae8c9d
 
-mia, zoe, lily, yuki, sora = girl      nina = Grace's head, eyes, lashes, hair and neck on the girl's suit      alex, bjorn = man      leo, rudy = boy
+mia = girl      zoe, lily, yuki, sora = girl's body (heads: LICENSE-heads-CC-BY.txt)      nina = Grace's head, eyes, lashes, hair and neck on the girl's suit      alex, bjorn = man      leo, rudy = boy
 yuki and sora: child proportions (larger head and eyes, shorter limbs and torso)
 
 License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
