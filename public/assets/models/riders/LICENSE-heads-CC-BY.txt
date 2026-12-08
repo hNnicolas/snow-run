@@ -4,8 +4,9 @@ zoe   "Dancer girl" by vaess                                   https://sketchfab
 lily  "Stylized Women" by YØD                                  https://sketchfab.com/3d-models/b0b32706250a48f2a32d24506bd9f45a
 yuki  "Cartoon Girl Character - Rig Expression" by P-Vi.Art    https://sketchfab.com/3d-models/41b6ad9f8848441e9347f129531b7366
 sora  "cartoon Asian Boy" by giyasudeen31                       https://sketchfab.com/3d-models/db62a970abc549f58f8be3f53ac96f94
+kira  "Anime_Girl_Character_Free_GameReady_Animated" by RahulTambat  https://sketchfab.com/3d-models/b8e1967c0703492e8121d9457f056d27
 
 License: Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
 Changes: head, eyes, lashes, hair and neck cut from each character, straightened, scaled and rebound to the
 rider skeleton; Lily's head (unrigged sculpt) split into skin and hair by colour, hair cut to shoulder length;
-half of Sora's hair strands removed; meshes simplified, textures resized and compressed.
+half of Sora's hair strands removed; Kira's hair bleached to honey blonde and her skin tanned; meshes simplified, textures resized and compressed.

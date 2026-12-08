@@ -1251,7 +1251,7 @@ export class Game {
     booklet.save();
     if (this.banked || this.state === 'menu') return;
     this.banked = true;
-    this.bankedFlakes = Math.round(this.flakes * (1 + this.bonus.flakes));
+    this.bankedFlakes = Math.round(this.flakes * (1 + this.bonus.flakes + perkOf(profile.rider, 'flakes')));
     profile.deposit(this.bankedFlakes);
   }
 

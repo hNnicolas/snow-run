@@ -2,7 +2,7 @@ import type { CharacterAsset, CharacterName } from '../core/Assets';
 import type { SuitFit } from './Fit';
 import type { Segment } from './PoseSource';
 
-export type RiderId = 'alex' | 'mia' | 'nina' | 'bjorn' | 'zoe' | 'lily' | 'leo' | 'rudy' | 'yuki' | 'sora';
+export type RiderId = 'alex' | 'mia' | 'nina' | 'bjorn' | 'zoe' | 'lily' | 'leo' | 'rudy' | 'yuki' | 'sora' | 'kira';
 export type BoneKey = 'root' | 'torso' | 'head' | 'armL' | 'armR' | 'legL' | 'legR' | 'handL' | 'handR' | 'kneeL' | 'kneeR';
 export type ClipName = 'idle' | 'jump' | 'fall' | 'crouch' | 'die' | 'emote-yes' | 'sprint' | 'drive' | 'sit' | 'static';
 
@@ -118,7 +118,7 @@ export interface RiderStyle {
 }
 
 /** Each rider rides differently: one perk of their own on the slope. */
-export type PerkKind = 'agility' | 'jump' | 'recover' | 'boost' | 'tricks' | 'speed' | 'shield' | 'powers' | 'float' | 'magnet';
+export type PerkKind = 'agility' | 'jump' | 'recover' | 'boost' | 'tricks' | 'speed' | 'shield' | 'powers' | 'float' | 'magnet' | 'flakes';
 export interface Perk {
   kind: PerkKind;
   /** Fraction (0.12 = +12 %), except `magnet` (reach in metres) and `shield` (1). */
@@ -152,6 +152,7 @@ export const RIDERS: RiderDef[] = [
   { id: 'zoe', price: 3200, beanie: null, height: 1.62, suit: { jacket: 0xff6fae, pants: 0x2b2d42, accent: 0xffffff, gloves: 0xffffff }, style: { crouch: 0.16, chest: 0.08, arms: 0.12, reach: 0.1, tilt: 0.1, stance: 0.12, lead: 0.15, tempo: 1.3, sway: 0.06, phase: 0.2, board: { crouch: 0.14, arms: 0.3, reach: 0.05, twist: -0.35, lead: 0.4, tilt: 0.14 } }, ride: 'board', fit: { shell: 0.012, waist: 0.016, legs: 0.006 }, perk: { kind: 'tricks', value: 0.35 } },
   { id: 'lily', price: 4000, beanie: null, height: 1.64, suit: { jacket: 0x7e57c2, pants: 0x1b1b1f, accent: 0xb3e5fc, gloves: 0xb3e5fc }, style: { crouch: 0.08, chest: 0, arms: -0.05, reach: 0.3, tilt: -0.1, stance: 0.11, look: 0.06, tempo: 0.8, sway: 0.035, phase: 0.5, board: { crouch: 0.1, arms: 0.1, reach: 0.3, twist: -0.2, lead: 0.25, tilt: -0.08 } }, ride: 'board', fit: { shell: 0.012, waist: 0.016, legs: 0.006 }, perk: { kind: 'speed', value: 0.06 } },
   { id: 'leo', price: 5000, shell: true, beanie: null, height: 1.74, suit: { jacket: 0xff7a1a, pants: 0x2f3e46, accent: 0xf4f6fa, gloves: 0x2f3e46 }, style: { crouch: 0.28, chest: 0.18, arms: 0.05, reach: 0.2, tilt: 0.05, stance: 0.15, lead: 0.12, look: 0.1, tempo: 1.1, sway: 0.03, phase: 0.7, board: { crouch: 0.3, chest: 0.2, arms: 0.1, twist: -0.4, lead: 0.45 } }, ride: 'board', fit: { shell: 0.01, waist: 0.004, legs: 0.005 }, perk: { kind: 'shield', value: 1 } },
+  { id: 'kira', price: 5500, beanie: null, height: 1.65, suit: { jacket: 0xf6f1ea, pants: 0x2b1d2f, accent: 0xff3d8b, gloves: 0xff3d8b }, style: { crouch: 0.1, chest: -0.02, arms: 0.25, reach: 0.05, tilt: 0.16, stance: 0.12, lead: 0.1, look: 0.04, tempo: 1.25, sway: 0.065, phase: 0.75, board: { crouch: 0.12, arms: 0.4, reach: 0.05, twist: -0.3, lead: 0.35, tilt: 0.18 } }, ride: 'board', fit: { shell: 0.012, waist: 0.016, legs: 0.006 }, perk: { kind: 'flakes', value: 0.2 } },
   { id: 'rudy', price: 6000, shell: true, beanie: null, height: 1.7, suit: { jacket: 0xffcc00, pants: 0x1b1b1f, accent: 0xd8282f, gloves: 0x1b1b1f }, style: { crouch: 0.1, chest: -0.02, arms: 0.35, reach: 0.05, tilt: -0.08, stance: 0.16, lead: -0.12, tempo: 1.5, sway: 0.07, phase: 0.95, board: { crouch: 0.12, arms: 0.45, twist: -0.2, lead: 0.15, tilt: -0.12 } }, fit: { shell: 0.01, waist: 0.004, legs: 0.005 }, perk: { kind: 'powers', value: 0.3 } },
   // Kids: big heads, short limbs.
   { id: 'yuki', price: 7000, beanie: null, height: 1.24, suit: { jacket: 0xffb3cf, pants: 0x8fd6e8, accent: 0xfff3a6, gloves: 0xfff3a6 }, style: { crouch: 0.18, chest: 0.02, arms: 0.4, reach: 0.05, tilt: 0.16, stance: 0.1, look: 0.06, tempo: 1.6, sway: 0.06, phase: 0.15, board: { crouch: 0.2, arms: 0.45, twist: -0.15, lead: 0.2 } }, perk: { kind: 'float', value: 0.18 } },
