@@ -40,6 +40,8 @@ export class Engine {
   private scale = 1;
   private calm = 0;
   private floorHits = 0;
+  /** Seconds left before frame times count: shaders still link and textures upload after a prewarm. */
+  private grace = 0;
   onSlowFrames: (() => void) | null = null;
   onResize: ((w: number, h: number) => void) | null = null;
 
@@ -155,6 +157,8 @@ export class Engine {
     const done = this.renderer.compileAsync(this.scene, this.camera);
     this.renderer.setRenderTarget(prev);
     for (const o of hidden) o.visible = false;
+    this.grace = 2;
+    this.fpsAcc = this.fpsFrames = 0;
     return done.catch(() => undefined);
   }
 
@@ -176,9 +180,10 @@ export class Engine {
     this.last = now;
     this.time += dt;
     for (const cb of this.callbacks) cb(dt, this.time);
+    // Before drawing: resizing the canvas clears it, so the new size must be drawn in this same frame.
+    this.monitor(raw);
     if (this.composer) this.composer.render(dt);
     else this.renderer.render(this.scene, this.camera);
-    this.monitor(raw);
   }
 
   /**
@@ -187,6 +192,10 @@ export class Engine {
    */
   private monitor(raw: number) {
     if (raw > 0.5) return;
+    if (this.grace > 0) {
+      this.grace -= raw;
+      return;
+    }
     this.fpsAcc += raw;
     this.fpsFrames++;
     if (this.fpsAcc < 1.5) return;
