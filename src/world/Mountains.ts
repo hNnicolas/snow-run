@@ -137,7 +137,7 @@ export class Mountains {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
       const src = mesh.material as MeshStandardMaterial;
-      const mat = new MeshBasicMaterial({ map: src.map, fog: false });
+      const mat = new MeshBasicMaterial({ map: src.map, fog: false, transparent: true });
       mat.userData.noCurve = true;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uTint = tint;
@@ -187,7 +187,6 @@ export class Mountains {
     this.summit?.holder.traverse((o) => {
       const m = (o as Mesh).material as MeshBasicMaterial | undefined;
       if (!m || !(o as Mesh).isMesh) return;
-      m.transparent = v > 0.01;
       m.opacity = 1 - v * 0.6;
     });
     const m = this.peakMaterial;
