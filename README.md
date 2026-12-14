@@ -104,6 +104,21 @@ Slope markers and run cards use the ski-resort color code, with a shape for each
 - **Hazard markers** before low obstacles at high speed.
 - **Off-piste forks** on Himalayan Peaks: a line of rocks and markers splits the run. A sign in the corner counts down to the split, then shows your side is locked until the lanes merge. Commit to the groomed piste, or take the powder corridor with more flakes, logs to jump and a higher avalanche risk.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Christmas Village: sunset over lit chalets](docs/screenshots/village.jpg) | ![Frozen Forest: clear day in the pine forest](docs/screenshots/forest.jpg) |
+| 🟢 **Christmas Village** | 🔵 **Frozen Forest** |
+| ![Japan Powder: Mount Fuji along the run](docs/screenshots/japan.jpg) | ![Arctic Extreme: night run under the aurora](docs/screenshots/arctic.jpg) |
+| 🔵 **Japan Powder** | 🔴 **Arctic Extreme** |
+| ![North Pole: endless looping zones](docs/screenshots/north-pole.jpg) | ![Himalayan Peaks: the couloir, with fences and markers along the piste](docs/screenshots/couloir.jpg) |
+| 🔴 **North Pole** | ⚫ **Himalayan Peaks** |
+
+![The riders, on skis and snowboards, in their own colours and stance](docs/screenshots/riders.jpg)
+
+![Snow Run on a phone: title screen, run selection, ski shop and a night run](docs/screenshots/mobile.jpg)
+
 ## Accessibility
 
 - Full keyboard play with visible focus; native dialogs with proper focus handling.
@@ -145,14 +160,25 @@ assets-src/  Source glTF models, packed into public/assets/models
 
 ## Development
 
+### Prerequisites
+
+- Node 20+
+- pnpm (run `corepack enable` if it isn't installed yet)
+
+### Commands
+
 ```bash
 pnpm install
-pnpm dev        # local dev server
-pnpm build      # production build in dist/
+pnpm dev        # local dev server (Vite)
+pnpm build      # type-check with tsc, then production build in dist/
 pnpm preview    # serve the build
 ```
 
-Requires Node 20+. For GitHub Pages, build with `BASE_PATH=/snow-run/`. Pushes to `main` deploy automatically to Vercel and GitHub Pages.
+`pnpm build` runs `tsc` before Vite, so any TypeScript error stops the build. Run it before pushing.
+
+### Deployment
+
+Pushes to `main` deploy automatically to Vercel and GitHub Pages. For GitHub Pages, build with `BASE_PATH=/snow-run/`.
 
 ## Credits
 
