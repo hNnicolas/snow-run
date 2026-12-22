@@ -2,7 +2,7 @@
 
 **A 3D Christmas downhill runner that plays in the browser, on desktop and mobile.**
 
-### ▶ [Play now: snow-run-six.vercel.app](https://snow-run-six.vercel.app)
+### ▶ [Play now: snowrun.vercel.app](https://snowrun.vercel.app)
 
 No install, no account. Mirror on [GitHub Pages](https://hnnicolas.github.io/snow-run/).
 

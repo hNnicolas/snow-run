@@ -24,7 +24,7 @@ A short description of the bug.
 
 ## Setup
 
-- Where: <!-- snow-run-six.vercel.app, GitHub Pages mirror, or local (pnpm dev / pnpm preview) -->
+- Where: <!-- snowrun.vercel.app, GitHub Pages mirror, or local (pnpm dev / pnpm preview) -->
 - Device: <!-- e.g. iPhone 13, Pixel 8, desktop -->
 - OS and browser: <!-- e.g. iOS 18 Safari, Windows 11 Chrome 131 -->
 - Controls: <!-- keyboard, swipe, or on-screen buttons -->

@@ -2,57 +2,134 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Snow Run — a 3D Christmas downhill</title>
-    <meta name="description" content="Snow Run: a 3D Christmas downhill runner. Ski or snowboard down six mountains, from a green beginner run to a black expert couloir, right in your browser." />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Snow Run — Merry Christmas!</title>
+    <meta
+      name="description"
+      content="Snow Run: a 3D Christmas downhill runner. Ski or snowboard down six mountains, from a green beginner run to a black expert couloir, right in your browser."
+    />
     <meta name="theme-color" content="#0b1530" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="Snow Run" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Snow Run — a 3D Christmas downhill" />
-    <meta property="og:description" content="Ski or snowboard down six snowy mountains in 3D, from Christmas Village to Mount Fuji. Free in your browser, on desktop and mobile." />
-    <meta property="og:image" content="https://snow-run-six.vercel.app/og-image.jpg?v=3" />
-    <meta property="og:url" content="https://snow-run-six.vercel.app/" />
+    <meta
+      property="og:description"
+      content="Ski or snowboard down six snowy mountains in 3D, from Christmas Village to Mount Fuji. Free in your browser, on desktop and mobile."
+    />
+    <meta
+      property="og:image"
+      content="https://snowrun.vercel.app/og-image.jpg?v=3"
+    />
+    <meta property="og:url" content="https://snowrun.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A skier riding between bamboo groves toward Mount Fuji at sunset in Snow Run" />
+    <meta
+      property="og:image:alt"
+      content="A skier riding between bamboo groves toward Mount Fuji at sunset in Snow Run"
+    />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-      <script>document.documentElement.classList.add('js');</script>
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
   </head>
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
 
     <div id="ui">
-      <section id="screen-loading" class="screen is-active" aria-labelledby="loading-logo">
-        <div id="loading-logo" class="logo logo--small">Snow <span>Run</span></div>
-        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="loading" id="loading-bar">
+      <section
+        id="screen-loading"
+        class="screen is-active"
+        aria-labelledby="loading-logo"
+      >
+        <div id="loading-logo" class="logo logo--small">
+          Snow <span>Run</span>
+        </div>
+        <div
+          class="progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          data-i18n-label="loading"
+          id="loading-bar"
+        >
           <div class="progress__fill"></div>
         </div>
-                <p id="nojs">JavaScript and WebGL required.</p>
+        <p id="nojs">JavaScript and WebGL required.</p>
       </section>
-      <section id="screen-error" class="screen" aria-labelledby="error-title" hidden>
+      <section
+        id="screen-error"
+        class="screen"
+        aria-labelledby="error-title"
+        hidden
+      >
         <div class="sheet">
-          <h1 id="error-title" class="logo logo--small">Snow <span>Run</span></h1>
+          <h1 id="error-title" class="logo logo--small">
+            Snow <span>Run</span>
+          </h1>
           <p id="error-text">WebGL is not available on this device.</p>
         </div>
       </section>
 
       <header class="topbar" id="topbar" hidden>
-        <button type="button" class="icon-btn" id="btn-sound" aria-pressed="true" data-i18n-label="settings.music">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /></svg>
+        <button
+          type="button"
+          class="icon-btn"
+          id="btn-sound"
+          aria-pressed="true"
+          data-i18n-label="settings.music"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" />
+            <path
+              class="wave"
+              d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+            />
+          </svg>
         </button>
-        <button type="button" class="icon-btn" id="btn-install" data-i18n-label="install.title" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <button
+          type="button"
+          class="icon-btn"
+          id="btn-install"
+          data-i18n-label="install.title"
+          hidden
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
         </button>
-        <button type="button" class="icon-btn" id="btn-settings" data-i18n-label="settings">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-.1-1.4 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.4-1.4L15.3 3h-3.9l-.4 2.5a8 8 0 0 0-2.4 1.4l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.8l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.4 1.4l.4 2.5h3.9l.4-2.5a8 8 0 0 0 2.4-1.4l2.4.9 2-3.4z" /></svg>
+        <button
+          type="button"
+          class="icon-btn"
+          id="btn-settings"
+          data-i18n-label="settings"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-.1-1.4 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.4-1.4L15.3 3h-3.9l-.4 2.5a8 8 0 0 0-2.4 1.4l-2.4-.9-2 3.4 2 1.6a8 8 0 0 0 0 2.8l-2 1.6 2 3.4 2.4-.9a8 8 0 0 0 2.4 1.4l.4 2.5h3.9l.4-2.5a8 8 0 0 0 2.4-1.4l2.4.9 2-3.4z"
+            />
+          </svg>
         </button>
       </header>
 
@@ -60,54 +137,144 @@
         <section id="screen-home" class="screen" aria-labelledby="home-title">
           <div class="home">
             <h1 id="home-title" class="logo">Snow <span>Run</span></h1>
-            <button type="button" class="btn btn--primary btn--play" id="btn-play">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+            <button
+              type="button"
+              class="btn btn--primary btn--play"
+              id="btn-play"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
               <span data-i18n="play">Play</span>
             </button>
             <div class="home__row">
-              <button type="button" class="btn btn--booklet" id="btn-booklet"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 14a1 1 0 0 0 0 2h9v-2zm2-10v2h6V7z" /></svg><span data-i18n="booklet.open">Ski booklet</span></button>
-              <button type="button" class="btn btn--advent" id="btn-advent" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h18v12H3zM2 6h20v3H2zM11 6h2v15h-2zM12 6c-2-4-6-4-6-1 0 1 1 1 6 1zm0 0c2-4 6-4 6-1 0 1-1 1-6 1z" /></svg><span data-i18n="advent.open">Advent</span><span class="badge" id="advent-badge" hidden></span></button>
-              <button type="button" class="btn" id="btn-shop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z" /></svg><span data-i18n="shop.open">Shop</span><span class="badge" id="shop-badge" hidden></span></button>
+              <button type="button" class="btn btn--booklet" id="btn-booklet">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 14a1 1 0 0 0 0 2h9v-2zm2-10v2h6V7z"
+                  /></svg
+                ><span data-i18n="booklet.open">Ski booklet</span>
+              </button>
+              <button
+                type="button"
+                class="btn btn--advent"
+                id="btn-advent"
+                hidden
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M3 9h18v12H3zM2 6h20v3H2zM11 6h2v15h-2zM12 6c-2-4-6-4-6-1 0 1 1 1 6 1zm0 0c2-4 6-4 6-1 0 1-1 1-6 1z"
+                  /></svg
+                ><span data-i18n="advent.open">Advent</span
+                ><span class="badge" id="advent-badge" hidden></span>
+              </button>
+              <button type="button" class="btn" id="btn-shop">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M6 7V6a6 6 0 0 1 12 0v1h3l-1.5 14h-15L3 7zm2 0h8V6a4 4 0 0 0-8 0z"
+                  /></svg
+                ><span data-i18n="shop.open">Shop</span
+                ><span class="badge" id="shop-badge" hidden></span>
+              </button>
             </div>
           </div>
         </section>
         <section id="screen-rider" class="screen" aria-labelledby="rider-title">
           <div class="sheet sheet--bottom">
-            <h2 class="sr-only" id="rider-title" data-i18n="rider.title">Ride</h2>
+            <h2 class="sr-only" id="rider-title" data-i18n="rider.title">
+              Ride
+            </h2>
             <fieldset class="choices choices--2">
               <legend class="sr-only" data-i18n="rider.title">Ride</legend>
               <label class="choice">
                 <input type="radio" name="rider" value="ski" checked />
                 <span class="choice__art" aria-hidden="true">
-                  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><path d="M12 48 48 12M20 54 54 20" stroke-width="5" stroke-linecap="round" /><path d="M14 30l18 18M26 18l18 18" stroke-width="2.5" stroke-linecap="round" opacity=".7" /></svg>
+                  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor">
+                    <path
+                      d="M12 48 48 12M20 54 54 20"
+                      stroke-width="5"
+                      stroke-linecap="round"
+                    />
+                    <path
+                      d="M14 30l18 18M26 18l18 18"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      opacity=".7"
+                    />
+                  </svg>
                 </span>
                 <span class="choice__name" data-i18n="rider.ski">Ski</span>
               </label>
               <label class="choice">
                 <input type="radio" name="rider" value="board" />
                 <span class="choice__art" aria-hidden="true">
-                  <svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="25" width="52" height="14" rx="7" transform="rotate(-30 32 32)" /></svg>
+                  <svg viewBox="0 0 64 64" fill="currentColor">
+                    <rect
+                      x="6"
+                      y="25"
+                      width="52"
+                      height="14"
+                      rx="7"
+                      transform="rotate(-30 32 32)"
+                    />
+                  </svg>
                 </span>
-                <span class="choice__name" data-i18n="rider.board">Snowboard</span>
+                <span class="choice__name" data-i18n="rider.board"
+                  >Snowboard</span
+                >
               </label>
             </fieldset>
             <div class="actions">
-              <button type="button" class="btn" data-nav="home" data-i18n="back">Back</button>
-              <button type="button" class="btn btn--primary" data-nav="course" data-i18n="next">Next</button>
+              <button
+                type="button"
+                class="btn"
+                data-nav="home"
+                data-i18n="back"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                class="btn btn--primary"
+                data-nav="course"
+                data-i18n="next"
+              >
+                Next
+              </button>
             </div>
           </div>
         </section>
-        <section id="screen-course" class="screen" aria-labelledby="course-title">
+        <section
+          id="screen-course"
+          class="screen"
+          aria-labelledby="course-title"
+        >
           <div class="sheet sheet--wide sheet--bottom">
-            <h2 class="sr-only" id="course-title" data-i18n="course.title">Run</h2>
+            <h2 class="sr-only" id="course-title" data-i18n="course.title">
+              Run
+            </h2>
             <div class="course-scroll scroll">
               <fieldset class="choices choices--3" id="course-choices">
                 <legend class="sr-only" data-i18n="course.title">Run</legend>
               </fieldset>
             </div>
             <div class="actions">
-              <button type="button" class="btn" data-nav="rider" data-i18n="back">Back</button>
-              <button type="button" class="btn btn--primary" id="btn-start" data-i18n="start">Go</button>
+              <button
+                type="button"
+                class="btn"
+                data-nav="rider"
+                data-i18n="back"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                class="btn btn--primary"
+                id="btn-start"
+                data-i18n="start"
+              >
+                Go
+              </button>
             </div>
           </div>
         </section>
@@ -115,52 +282,173 @@
           <h2 id="hud-title" class="sr-only">Snow Run</h2>
           <div class="hud__top">
             <div class="hud__stats">
-              <p class="stat"><span class="sr-only" data-i18n="hud.score">Score</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.5 5.8 21.2l1.6-7L2 9.5l7.1-.6z" /></svg><output id="hud-score">0</output></p>
-              <p class="stat stat--mult"><span class="sr-only" data-i18n="hud.mult">Score multiplier</span><output id="hud-mult">x1</output></p>
-              <p class="stat"><span class="sr-only" data-i18n="hud.flakes">Flakes</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" /></svg><output id="hud-flakes">0</output></p>
-              <p class="stat stat--muted"><span class="sr-only" data-i18n="hud.distance">Distance</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z" /></svg><output id="hud-distance">0 m</output></p>
+              <p class="stat">
+                <span class="sr-only" data-i18n="hud.score">Score</span
+                ><svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.6 7L12 17.5 5.8 21.2l1.6-7L2 9.5l7.1-.6z"
+                  /></svg
+                ><output id="hud-score">0</output>
+              </p>
+              <p class="stat stat--mult">
+                <span class="sr-only" data-i18n="hud.mult"
+                  >Score multiplier</span
+                ><output id="hud-mult">x1</output>
+              </p>
+              <p class="stat">
+                <span class="sr-only" data-i18n="hud.flakes">Flakes</span
+                ><svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7" /></svg
+                ><output id="hud-flakes">0</output>
+              </p>
+              <p class="stat stat--muted">
+                <span class="sr-only" data-i18n="hud.distance">Distance</span
+                ><svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 20 10 8l4 6 3-4 4 10z" /></svg
+                ><output id="hud-distance">0 m</output>
+              </p>
             </div>
             <div class="hud__right">
               <ul class="powers" id="hud-powers" aria-hidden="true"></ul>
               <p class="shield-badge" id="hud-shield" hidden>
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" /></svg>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" />
+                </svg>
                 <span class="sr-only" data-i18n="hud.shield"></span>
               </p>
-              <button type="button" class="icon-btn" id="btn-pause" data-i18n-label="hud.pause">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+              <button
+                type="button"
+                class="icon-btn"
+                id="btn-pause"
+                data-i18n-label="hud.pause"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+                </svg>
               </button>
             </div>
           </div>
-          <div class="progress progress--run" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-label="hud.progress" id="hud-progress">
+          <div
+            class="progress progress--run"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            data-i18n-label="hud.progress"
+            id="hud-progress"
+          >
             <div class="progress__fill"></div>
           </div>
           <ol class="hud-letters" id="hud-letters"></ol>
           <div class="touchpad" id="touchpad" hidden>
-            <button type="button" class="touchpad__btn touchpad__btn--left" data-action="left" data-i18n-label="touch.left"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
+            <button
+              type="button"
+              class="touchpad__btn touchpad__btn--left"
+              data-action="left"
+              data-i18n-label="touch.left"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M15 5 8 12l7 7" />
+              </svg>
+            </button>
             <div class="touchpad__mid">
-              <button type="button" class="touchpad__btn" data-action="jump" data-i18n-label="touch.jump"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" /></svg></button>
-              <button type="button" class="touchpad__btn" data-action="crouch" data-i18n-label="touch.crouch"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" /></svg></button>
+              <button
+                type="button"
+                class="touchpad__btn"
+                data-action="jump"
+                data-i18n-label="touch.jump"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="touchpad__btn"
+                data-action="crouch"
+                data-i18n-label="touch.crouch"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 9l7 7 7-7" />
+                </svg>
+              </button>
             </div>
-            <button type="button" class="touchpad__btn touchpad__btn--right" data-action="right" data-i18n-label="touch.right"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+            <button
+              type="button"
+              class="touchpad__btn touchpad__btn--right"
+              data-action="right"
+              data-i18n-label="touch.right"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
-          <button type="button" class="headstart" id="btn-headstart" hidden><span data-i18n="headstart.use">Head start</span> <b id="headstart-count"></b></button>
+          <button type="button" class="headstart" id="btn-headstart" hidden>
+            <span data-i18n="headstart.use">Head start</span>
+            <b id="headstart-count"></b>
+          </button>
         </section>
 
-        <div id="countdown" class="countdown" aria-live="assertive" aria-atomic="true"></div>
+        <div
+          id="countdown"
+          class="countdown"
+          aria-live="assertive"
+          aria-atomic="true"
+        ></div>
         <div id="tutorial" class="tutorial" aria-hidden="true" hidden>
           <div class="tut tut--lanes">
-            <svg class="tut__scene" viewBox="0 0 96 56"><path class="tut__post" d="M36 6v44M60 6v44" /><path d="M28 28H8m0 0 7-7m-7 7 7 7M68 28h20m0 0-7-7m7 7-7 7" /></svg>
-            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <svg class="tut__scene" viewBox="0 0 96 56">
+              <path class="tut__post" d="M36 6v44M60 6v44" />
+              <path d="M28 28H8m0 0 7-7m-7 7 7 7M68 28h20m0 0-7-7m7 7-7 7" />
+            </svg>
+            <span class="tut__touch"
+              ><svg class="tut__hand" viewBox="0 0 24 24">
+                <path
+                  d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z"
+                /></svg
+            ></span>
             <span class="tut__keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd></span>
           </div>
           <div class="tut tut--jump">
-            <svg class="tut__scene" viewBox="0 0 96 56"><rect class="tut__log" x="22" y="42" width="52" height="11" rx="5.5" /><path d="M48 34V5m0 0-8 8m8-8 8 8" /></svg>
-            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <svg class="tut__scene" viewBox="0 0 96 56">
+              <rect
+                class="tut__log"
+                x="22"
+                y="42"
+                width="52"
+                height="11"
+                rx="5.5"
+              />
+              <path d="M48 34V5m0 0-8 8m8-8 8 8" />
+            </svg>
+            <span class="tut__touch"
+              ><svg class="tut__hand" viewBox="0 0 24 24">
+                <path
+                  d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z"
+                /></svg
+            ></span>
             <span class="tut__keys"><kbd>&uarr;</kbd></span>
           </div>
           <div class="tut tut--duck">
-            <svg class="tut__scene" viewBox="0 0 96 56"><path class="tut__post" d="M18 4v50M78 4v50" /><path class="tut__banner" d="M18 4h60v11H18z" /><path d="M48 22v29m0 0-8-8m8 8 8-8" /></svg>
-            <span class="tut__touch"><svg class="tut__hand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z" /></svg></span>
+            <svg class="tut__scene" viewBox="0 0 96 56">
+              <path class="tut__post" d="M18 4v50M78 4v50" />
+              <path class="tut__banner" d="M18 4h60v11H18z" />
+              <path d="M48 22v29m0 0-8-8m8 8 8-8" />
+            </svg>
+            <span class="tut__touch"
+              ><svg class="tut__hand" viewBox="0 0 24 24">
+                <path
+                  d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2L17 21H9.5L5.6 16a1.4 1.4 0 0 1 2.1-1.9L9 15.4z"
+                /></svg
+            ></span>
             <span class="tut__keys"><kbd>&darr;</kbd></span>
           </div>
         </div>
@@ -170,42 +458,142 @@
             <path class="fork-sign__trunk" d="M36 62V42" />
             <path class="fork-sign__piste" d="M36 42C36 30 22 26 20 10" />
             <path class="fork-sign__off" d="M36 42C36 30 50 26 52 10" />
-            <g class="fork-sign__diamonds"><path d="M58 22l5-5 5 5-5 5z" /><path d="M58 32l5-5 5 5-5 5z" /></g>
-            <g class="fork-sign__lock"><rect x="-6" y="-2" width="12" height="10" rx="2" /><path d="M-3.5-2v-3a3.5 3.5 0 0 1 7 0v3" /></g>
+            <g class="fork-sign__diamonds">
+              <path d="M58 22l5-5 5 5-5 5z" />
+              <path d="M58 32l5-5 5 5-5 5z" />
+            </g>
+            <g class="fork-sign__lock">
+              <rect x="-6" y="-2" width="12" height="10" rx="2" />
+              <path d="M-3.5-2v-3a3.5 3.5 0 0 1 7 0v3" />
+            </g>
           </svg>
           <output id="hud-fork-dist"></output>
         </div>
-        <div id="hud-avalanche" class="avalanche-sign" aria-hidden="true" hidden><svg viewBox="0 0 64 56" width="64" height="56"><path d="M32 3 61 53H3Z" fill="#ffcf4d" stroke="#1b1b1f" stroke-width="4" stroke-linejoin="round"/><path d="M14 47 26 31l6 7 8-12 12 21Z" fill="#fff" stroke="#1b1b1f" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+        <div
+          id="hud-avalanche"
+          class="avalanche-sign"
+          aria-hidden="true"
+          hidden
+        >
+          <svg viewBox="0 0 64 56" width="64" height="56">
+            <path
+              d="M32 3 61 53H3Z"
+              fill="#ffcf4d"
+              stroke="#1b1b1f"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M14 47 26 31l6 7 8-12 12 21Z"
+              fill="#fff"
+              stroke="#1b1b1f"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
       </main>
       <dialog id="dlg-pause" aria-labelledby="pause-title">
         <h2 id="pause-title" data-i18n="pause.title">Pause</h2>
         <div class="stack">
-          <button type="button" class="btn btn--primary" id="btn-resume" data-i18n="resume" autofocus>Resume</button>
-          <button type="button" class="btn" id="btn-restart" data-i18n="restart">Restart</button>
-          <button type="button" class="btn" id="btn-pause-booklet" data-i18n="booklet.open">Ski booklet</button>
-          <button type="button" class="btn" id="btn-pause-settings" data-i18n="settings">Settings</button>
-          <button type="button" class="btn" id="btn-quit" data-i18n="menu">Menu</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-resume"
+            data-i18n="resume"
+            autofocus
+          >
+            Resume
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-restart"
+            data-i18n="restart"
+          >
+            Restart
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-pause-booklet"
+            data-i18n="booklet.open"
+          >
+            Ski booklet
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-pause-settings"
+            data-i18n="settings"
+          >
+            Settings
+          </button>
+          <button type="button" class="btn" id="btn-quit" data-i18n="menu">
+            Menu
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-results" aria-labelledby="results-title">
         <div class="results__medal" id="results-medal" aria-hidden="true"></div>
         <h2 id="results-title" data-i18n="results.finish">Finish</h2>
         <p class="results__medal-label" id="results-medal-label"></p>
-        <div class="results__best" id="results-best" hidden data-i18n="results.newBest">New best</div>
+        <div
+          class="results__best"
+          id="results-best"
+          hidden
+          data-i18n="results.newBest"
+        >
+          New best
+        </div>
         <dl class="results__stats" id="results-stats"></dl>
         <div class="results__goals" id="results-goals"></div>
         <div class="stack">
-          <button type="button" class="btn btn--primary" id="btn-retry" data-i18n="results.retry" autofocus>Again</button>
-          <button type="button" class="btn" id="btn-results-booklet" data-i18n="booklet.open">Ski booklet</button>
-          <button type="button" class="btn" id="btn-other" data-i18n="results.other">Runs</button>
-          <button type="button" class="btn" id="btn-results-menu" data-i18n="menu">Menu</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-retry"
+            data-i18n="results.retry"
+            autofocus
+          >
+            Again
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-results-booklet"
+            data-i18n="booklet.open"
+          >
+            Ski booklet
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-other"
+            data-i18n="results.other"
+          >
+            Runs
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-results-menu"
+            data-i18n="menu"
+          >
+            Menu
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-booklet" class="booklet" aria-labelledby="booklet-title">
         <header class="booklet__head">
-          <div class="booklet__school" data-i18n="booklet.school">Snow Run Ski School</div>
+          <div class="booklet__school" data-i18n="booklet.school">
+            Snow Run Ski School
+          </div>
           <h2 id="booklet-title" data-i18n="booklet.title">Ski booklet</h2>
-          <p class="booklet__mult"><span data-i18n="booklet.multiplier">Score multiplier</span> <b id="booklet-mult">x1</b></p>
+          <p class="booklet__mult">
+            <span data-i18n="booklet.multiplier">Score multiplier</span>
+            <b id="booklet-mult">x1</b>
+          </p>
         </header>
         <div class="booklet__page">
           <h3 data-i18n="booklet.levels">My levels</h3>
@@ -218,238 +606,1376 @@
           <h3 data-i18n="booklet.word">Word of the day</h3>
           <ol class="booklet__word" id="booklet-word"></ol>
           <p class="booklet__hint" id="booklet-word-hint"></p>
-          <button type="button" class="btn btn--primary booklet__close" id="btn-booklet-close" data-i18n="close" autofocus>Close</button>
+          <button
+            type="button"
+            class="btn btn--primary booklet__close"
+            id="btn-booklet-close"
+            data-i18n="close"
+            autofocus
+          >
+            Close
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-shop" class="dialog--wide" aria-labelledby="shop-title">
         <h2 id="shop-title" data-i18n="shop.title">Ski shop</h2>
-        <p class="shop__bank"><span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b> <span class="shop__gems"><span data-i18n="shop.tab.gems">Gems</span> <b id="shop-gems">0</b></span></p>
+        <p class="shop__bank">
+          <span data-i18n="home.bank">Flakes</span> <b id="shop-bank">0</b>
+          <span class="shop__gems"
+            ><span data-i18n="shop.tab.gems">Gems</span>
+            <b id="shop-gems">0</b></span
+          >
+        </p>
         <p class="sr-only" id="shop-status" role="status"></p>
-        <div class="shop__tabs" id="shop-tabs" role="tablist" data-i18n-label="shop.title">
-          <button type="button" role="tab" id="tab-riders" data-tab="riders" aria-controls="shop-list" data-i18n="shop.tab.riders">Riders</button>
-          <button type="button" role="tab" id="tab-gear" data-tab="gear" aria-controls="shop-list" data-i18n="shop.tab.gear">Gear</button>
-          <button type="button" role="tab" id="tab-upgrades" data-tab="upgrades" aria-controls="shop-list" data-i18n="shop.tab.upgrades">Upgrades</button>
-          <button type="button" role="tab" id="tab-items" data-tab="items" aria-controls="shop-list" data-i18n="shop.tab.items">Items</button>
-          <button type="button" role="tab" id="tab-gems" data-tab="gems" aria-controls="shop-list" data-i18n="shop.tab.gems">Gems</button>
+        <div
+          class="shop__tabs"
+          id="shop-tabs"
+          role="tablist"
+          data-i18n-label="shop.title"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-riders"
+            data-tab="riders"
+            aria-controls="shop-list"
+            data-i18n="shop.tab.riders"
+          >
+            Riders
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-gear"
+            data-tab="gear"
+            aria-controls="shop-list"
+            data-i18n="shop.tab.gear"
+          >
+            Gear
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-upgrades"
+            data-tab="upgrades"
+            aria-controls="shop-list"
+            data-i18n="shop.tab.upgrades"
+          >
+            Upgrades
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-items"
+            data-tab="items"
+            aria-controls="shop-list"
+            data-i18n="shop.tab.items"
+          >
+            Items
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-gems"
+            data-tab="gems"
+            aria-controls="shop-list"
+            data-i18n="shop.tab.gems"
+          >
+            Gems
+          </button>
         </div>
         <div id="shop-list" class="shop" role="tabpanel" tabindex="0"></div>
         <div class="actions">
-          <button type="button" class="btn btn--primary" id="btn-shop-close" data-i18n="close" autofocus>Close</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-shop-close"
+            data-i18n="close"
+            autofocus
+          >
+            Close
+          </button>
         </div>
       </dialog>
-      <dialog id="dlg-advent" class="dialog--wide advent" aria-labelledby="advent-title">
+      <dialog
+        id="dlg-advent"
+        class="dialog--wide advent"
+        aria-labelledby="advent-title"
+      >
         <h2 id="advent-title" data-i18n="advent.title">Advent calendar</h2>
         <p class="sr-only" id="advent-status" role="status"></p>
         <ol class="advent__grid" id="advent-grid"></ol>
         <div class="actions">
-          <button type="button" class="btn btn--primary" id="btn-advent-close" data-i18n="close" autofocus>Close</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-advent-close"
+            data-i18n="close"
+            autofocus
+          >
+            Close
+          </button>
         </div>
       </dialog>
-      <dialog id="dlg-streak" class="dialog--wide streak" aria-labelledby="streak-title">
+      <dialog
+        id="dlg-streak"
+        class="dialog--wide streak"
+        aria-labelledby="streak-title"
+      >
         <h2 id="streak-title" data-i18n="streak.title">Daily reward</h2>
         <ol class="streak__grid" id="streak-grid"></ol>
         <p class="streak__status" id="streak-status" role="status"></p>
         <div class="actions">
-          <button type="button" class="btn btn--primary" id="btn-streak" autofocus data-i18n="streak.claim">Claim</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-streak"
+            autofocus
+            data-i18n="streak.claim"
+          >
+            Claim
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-tryon" class="tryon" aria-labelledby="tryon-title">
         <h2 id="tryon-title" data-i18n="shop.tryOn">Try on</h2>
-        <div class="tryon__stage" id="tryon-stage" tabindex="0" role="img" aria-label="Try on" data-i18n-label="shop.tryOn" aria-describedby="tryon-hint"></div>
+        <div
+          class="tryon__stage"
+          id="tryon-stage"
+          tabindex="0"
+          role="img"
+          aria-label="Try on"
+          data-i18n-label="shop.tryOn"
+          aria-describedby="tryon-hint"
+        ></div>
         <p class="tryon__hint" id="tryon-hint" data-i18n="tryon.rotate"></p>
         <p class="sr-only" id="tryon-status" role="status"></p>
         <div class="actions">
-          <button type="button" class="btn" id="btn-tryon-close" data-i18n="close">Close</button>
-          <button type="button" class="btn btn--primary" id="btn-tryon-buy" data-i18n="shop.wear">Wear</button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-tryon-close"
+            data-i18n="close"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-tryon-buy"
+            data-i18n="shop.wear"
+          >
+            Wear
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-install" class="install" aria-labelledby="install-title">
         <h2 id="install-title" data-i18n="install.title">Play full screen</h2>
         <ol class="install__steps">
-          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H4v10h16V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span data-i18n="install.share">Tap Share</span></li>
-          <li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg><span data-i18n="install.add">Add to Home Screen</span></li>
+          <li>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H4v10h16V11h-2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              /></svg
+            ><span data-i18n="install.share">Tap Share</span>
+          </li>
+          <li>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect
+                x="4"
+                y="4"
+                width="16"
+                height="16"
+                rx="4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M12 8v8M8 12h8"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              /></svg
+            ><span data-i18n="install.add">Add to Home Screen</span>
+          </li>
         </ol>
         <div class="actions">
-          <button type="button" class="btn btn--primary" id="btn-install-close" data-i18n="close" autofocus>Close</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-install-close"
+            data-i18n="close"
+            autofocus
+          >
+            Close
+          </button>
         </div>
       </dialog>
-      <dialog id="dlg-saveme" aria-labelledby="saveme-title" aria-describedby="saveme-text">
+      <dialog
+        id="dlg-saveme"
+        aria-labelledby="saveme-title"
+        aria-describedby="saveme-text"
+      >
         <h2 id="saveme-title" data-i18n="saveme.title">Keep going?</h2>
         <p id="saveme-text"></p>
         <div class="saveme__timer" aria-hidden="true"><i></i></div>
         <div class="stack">
-          <button type="button" class="btn btn--primary" id="btn-saveme-yes" autofocus data-i18n="saveme.title">Keep going?</button>
-          <button type="button" class="btn" id="btn-saveme-no" data-i18n="saveme.no">No thanks</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            id="btn-saveme-yes"
+            autofocus
+            data-i18n="saveme.title"
+          >
+            Keep going?
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="btn-saveme-no"
+            data-i18n="saveme.no"
+          >
+            No thanks
+          </button>
         </div>
       </dialog>
       <dialog id="dlg-gift" class="gift" aria-labelledby="gift-title">
         <h2 id="gift-title" data-i18n="gift.title">Mystery gift</h2>
         <p class="gift__left" id="gift-left"></p>
-        <div class="gift__stage" id="gift-stage" aria-hidden="true"><div class="gift__box" id="gift-box"><span>?</span></div></div>
+        <div class="gift__stage" id="gift-stage" aria-hidden="true">
+          <div class="gift__box" id="gift-box"><span>?</span></div>
+        </div>
         <p class="gift__reward" id="gift-reward" role="status"></p>
-        <button type="button" class="btn btn--primary" id="btn-gift" autofocus data-i18n="gift.open">Open</button>
+        <button
+          type="button"
+          class="btn btn--primary"
+          id="btn-gift"
+          autofocus
+          data-i18n="gift.open"
+        >
+          Open
+        </button>
       </dialog>
-      <dialog id="dlg-settings" aria-labelledby="settings-title" class="dialog--wide">
+      <dialog
+        id="dlg-settings"
+        aria-labelledby="settings-title"
+        class="dialog--wide"
+      >
         <form method="dialog" id="settings-form">
           <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
           <fieldset>
             <legend data-i18n="settings.audio">Sound</legend>
-            <label class="switch"><input type="checkbox" name="music" /><span data-i18n="settings.music">Music</span></label>
-            <label class="switch"><input type="checkbox" name="sfx" /><span data-i18n="settings.sfx">Effects</span></label>
+            <label class="switch"
+              ><input type="checkbox" name="music" /><span
+                data-i18n="settings.music"
+                >Music</span
+              ></label
+            >
+            <label class="switch"
+              ><input type="checkbox" name="sfx" /><span
+                data-i18n="settings.sfx"
+                >Effects</span
+              ></label
+            >
           </fieldset>
           <fieldset>
             <legend data-i18n="settings.display">Display</legend>
-            <label class="field"><span data-i18n="settings.quality"></span>
+            <label class="field"
+              ><span data-i18n="settings.quality"></span>
               <select name="quality">
                 <option value="auto" data-i18n="settings.quality.auto"></option>
                 <option value="low" data-i18n="settings.quality.low"></option>
-                <option value="medium" data-i18n="settings.quality.medium"></option>
+                <option
+                  value="medium"
+                  data-i18n="settings.quality.medium"
+                ></option>
                 <option value="high" data-i18n="settings.quality.high"></option>
               </select>
             </label>
-            <label class="field"><span data-i18n="settings.ambiance"></span>
+            <label class="field"
+              ><span data-i18n="settings.ambiance"></span>
               <select name="ambiance">
-                <option value="auto" data-i18n="settings.ambiance.auto"></option>
+                <option
+                  value="auto"
+                  data-i18n="settings.ambiance.auto"
+                ></option>
                 <option value="day" data-i18n="settings.ambiance.day"></option>
-                <option value="sunset" data-i18n="settings.ambiance.sunset"></option>
-                <option value="night" data-i18n="settings.ambiance.night"></option>
+                <option
+                  value="sunset"
+                  data-i18n="settings.ambiance.sunset"
+                ></option>
+                <option
+                  value="night"
+                  data-i18n="settings.ambiance.night"
+                ></option>
               </select>
             </label>
           </fieldset>
           <fieldset>
             <legend data-i18n="settings.comfort">Comfort</legend>
-            <label class="switch"><input type="checkbox" name="reducedMotion" /><span data-i18n="settings.reducedMotion"></span></label>
-            <label class="switch"><input type="checkbox" name="softLights" /><span data-i18n="settings.softLights"></span></label>
-            <label class="switch"><input type="checkbox" name="relaxed" /><span data-i18n="settings.relaxed"></span></label>
-            <label class="switch"><input type="checkbox" name="touchButtons" /><span data-i18n="settings.touchButtons"></span></label>
+            <label class="switch"
+              ><input type="checkbox" name="reducedMotion" /><span
+                data-i18n="settings.reducedMotion"
+              ></span
+            ></label>
+            <label class="switch"
+              ><input type="checkbox" name="softLights" /><span
+                data-i18n="settings.softLights"
+              ></span
+            ></label>
+            <label class="switch"
+              ><input type="checkbox" name="relaxed" /><span
+                data-i18n="settings.relaxed"
+              ></span
+            ></label>
+            <label class="switch"
+              ><input type="checkbox" name="touchButtons" /><span
+                data-i18n="settings.touchButtons"
+              ></span
+            ></label>
           </fieldset>
           <div class="actions">
-            <button type="button" class="btn" id="btn-credits" data-i18n="credits">Credits</button>
-            <button class="btn btn--primary" value="close" data-i18n="close">Close</button>
+            <button
+              type="button"
+              class="btn"
+              id="btn-credits"
+              data-i18n="credits"
+            >
+              Credits
+            </button>
+            <button class="btn btn--primary" value="close" data-i18n="close">
+              Close
+            </button>
           </div>
         </form>
       </dialog>
-      <dialog id="dlg-credits" aria-labelledby="credits-title" class="dialog--wide">
+      <dialog
+        id="dlg-credits"
+        aria-labelledby="credits-title"
+        class="dialog--wide"
+      >
         <h2 id="credits-title" data-i18n="credits.title">Credits</h2>
-                <ul class="credits">
-          <li><a href="https://kenney.nl/assets/holiday-kit" target="_blank" rel="noopener">Holiday Kit</a> — Kenney — CC0</li>
-          <li><a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noopener">Nature Kit</a> — Kenney — CC0</li>
-          <li><a href="https://kenney.nl/assets/mini-characters-1" target="_blank" rel="noopener">Mini Characters</a> — Kenney — CC0</li>
-          <li><a href="https://polyhaven.com/a/snow_02" target="_blank" rel="noopener">Snow 02</a> — Rob Tuytel, Poly Haven — CC0</li>
-          <li><a href="https://poly.pizza/m/LVg3ynJDxa" target="_blank" rel="noopener">Present</a> — CreativeTrio — CC0</li>
-          <li><a href="https://poly.pizza/m/07__lYTDdEH" target="_blank" rel="noopener">Torii Gate</a> — Hattie Stroud — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/8ZgGY1XCfuR" target="_blank" rel="noopener">torii</a> — sugamo — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/cXyQGUwmlA5" target="_blank" rel="noopener">Japanese Torii (lantern gate)</a> — Jacques Fourie — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/5gZfOZIW92k" target="_blank" rel="noopener">Japanese Stone Lamp</a> — Flopsi — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/0SguM8o_PMc" target="_blank" rel="noopener">Toro</a> — Matt Newell — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/2sPka6T7BqR" target="_blank" rel="noopener">Mount Fuji</a> — sugamo — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/1zS7ucaAd4J" target="_blank" rel="noopener">Pagoda</a> — Poly by Google — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/d1M5ncMBUDi" target="_blank" rel="noopener">Pagoda</a> — Poly by Google — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/auVD_m-ugF0" target="_blank" rel="noopener">Bamboo</a> — Poly by Google — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/0CX6wj64Swu" target="_blank" rel="noopener">Vending Machine</a> — Don Carson — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/6GBcyh7RSuB" target="_blank" rel="noopener">JapaneseWhiteFox</a> — Aimi Sekiguchi — CC-BY 3.0</li>
-          <li>Music: “Ski Show”, “Snowboard Show”, “Speed Racing”, “Motivation” (alexzavesa), “Kawaii Japan”, supplied by the project owner</li>
-          <li>Music: “Electro Summer Positive Party” — Alex Kizenkov — Pixabay Content License</li>
-          <li><a href="https://poly.pizza/m/84MpXMAPNQ" target="_blank" rel="noopener">Santa Hat</a> — J-Toastie — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/draiTvOLMQ" target="_blank" rel="noopener">Cat Beanie</a> — J-Toastie — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/IBL2UX2eOZ" target="_blank" rel="noopener">Frog Hat</a> — J-Toastie — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/Zh87A7UV3V" target="_blank" rel="noopener">Glasses / Pixel Glasses</a> — iPoly3D — CC0</li>
-          <li><a href="https://sketchfab.com/3d-models/ps1-japanese-macaque-snow-monkey-ab43f905bcc545808ff8b797ff92eda8" target="_blank" rel="noopener">PS1 Japanese Macaque (Snow Monkey)</a> — uosew — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/1b757cde000240cb84d571032946bfe6" target="_blank" rel="noopener">Japanese house "minka" (gassho farmhouses)</a> — kolya5561 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/01ddb345553c4ddf9bd51400406434bb" target="_blank" rel="noopener">Minka House (Japanese Traditional House)</a> — FinnyInTheBinny — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/70f36c58345440fe8e7b6168854881e7" target="_blank" rel="noopener">Asian House Pack - Low Poly</a> — PolyDavid — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/335c9fd251a84b9b87a091b7ed7571a7" target="_blank" rel="noopener">Ski Goggles</a> — Sylvain Delandre (lemanitek) — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5" target="_blank" rel="noopener">Low-Poly Freeride Skis</a> — Romainhj — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/skis-87ec548477a948fe94d11f6f2eb4319d" target="_blank" rel="noopener">Skis</a> — sara3dbear — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/intermediate-advanced-snowboard-267e04a025434d7d8587ec2ee60ad62e" target="_blank" rel="noopener">Intermediate Advanced Snowboard</a> — Final Render Animation Studio — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f" target="_blank" rel="noopener">Oni</a> — Mardukblake — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/samurai-oni-6620782947774ce6b856416ef6d78739" target="_blank" rel="noopener">Samurai Oni</a> — minhdaow — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/snowboarder-onirix-b8a85b8427c64d098ca598188baca93c" target="_blank" rel="noopener">Snowboarder Onirix</a> — onirix — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/skiing-lady-52aabb1e0773487b93a6e56d0f0b875b" target="_blank" rel="noopener">Skiing Lady</a> — lancehuang526 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3" target="_blank" rel="noopener">Mount Fuji</a> — bimadwiananto — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/mount-everest-himalaya-80d588d076a24019b7708d43e670a631" target="_blank" rel="noopener">Mount Everest - Himalaya</a> — dijix009 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/buddhist-stupa-shrine-realistic-low-poly-bf73366362cb42bba9d10fd96568741a" target="_blank" rel="noopener">Buddhist Stupa Shrine Realistic Low Poly</a> — Semantic Creation — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/prayer-wheel-8da83b65c713447586d7e6182d78dd06" target="_blank" rel="noopener">Prayer Wheel</a> — Özlem Çandır — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/yak-f04e827e94d048d2a72116faf0f67988" target="_blank" rel="noopener">yak</a> — toro ardido modelos 3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/low-poly-tents-collection-v1-3381abbe9aa0401ea6c6a2bea05f2f9a" target="_blank" rel="noopener">Low Poly Tents Collection (V1)</a> — CircuitZ — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/01109a50c608456e8162ce48e709b3d2" target="_blank" rel="noopener">Japanese hot springs</a> — seirogan — CC-BY 4.0</li>
-          <li><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> panoramas (Snowy Field, Winter Lake 01, Kloppenheim 02) — CC0</li>
-          <li><a href="https://ambientcg.com/view?id=Ice002" target="_blank" rel="noopener">Ice 002</a> — ambientCG — CC0</li>
-          <li><a href="https://sketchfab.com/3d-models/2cbb90a5f22c4eeead51979b50f9d48c" target="_blank" rel="noopener">Cartoon Low Poly Snowcat Small</a> — antonmoek — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/e64b45f5c11c4aeca70be9a485d66ee7" target="_blank" rel="noopener">1379 Chairlift</a> — jaimerog — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/44ed4093f2904361898b9cbc3dcc1aa9" target="_blank" rel="noopener">Snowy North American Chalet Cabin</a> — artel_3D — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/d9bfef8e297146f5a428a45fb246077a" target="_blank" rel="noopener">Bridge_wooden (low-poly)</a> — Arigura — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/b4e559480f364fdfb4915c046b0dc9a0" target="_blank" rel="noopener">Low Poly Cartoon Beanie Cap</a> — chroma3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/1bd8786947054ebe8dcde3dabf944879" target="_blank" rel="noopener">Christmas Lights</a> — BehleCaleb — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/e6307768bff547229db86a6c67144237" target="_blank" rel="noopener">santa's sleigh</a> — amogusstrikesback2 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/d2c99d16f0b8475aafeb1709d28fe215" target="_blank" rel="noopener">Low Poly Igloo</a> — Pixel_Monster — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/78d71e90dec54343b583d49bbef85023" target="_blank" rel="noopener">An Simple Street Lamp Covered With Snow</a> — stefanorivera — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/c0bb08d1b9054213abcdca62c19580bf" target="_blank" rel="noopener">Wooden sign - low poly</a> — ForevereQ — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/9daa7e197807443cab2f1953372f92f2" target="_blank" rel="noopener">Horseshoe Magnet</a> — ArchieCGD — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/cartoon-boots-8bad3901edc7486b90f36bb185d1b830" target="_blank" rel="noopener">Cartoon Boots</a> — vesty — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/skate-kicker-game-ready-4k-53914bea4d7e4798a4535d3e445274a5" target="_blank" rel="noopener">Skate Kicker</a> — bralunit — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be" target="_blank" rel="noopener">Low Poly Red Flag - Wooden Pole Banner</a> — marishka1611 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454" target="_blank" rel="noopener">Road Safety Pole – Low Poly Traffic Delineator</a> — KenVeel — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/free-stylized-cartoon-girl-rigged-character-dcaa822909ae4e04ad7eb85bc371a8c4" target="_blank" rel="noopener">Free Stylized Cartoon Girl (riders)</a> — Canino3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/free-cartoon-game-man-character-rigged-a69c8962f4a14ea89bf623d716a81411" target="_blank" rel="noopener">Free Cartoon Game Man (riders)</a> — Canino3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/free-stylized-cartoon-game-boy-character-rigged-92b4b22d14194be191c0df00f6e62b3d" target="_blank" rel="noopener">Free Stylized Cartoon Game Boy (riders)</a> — Canino3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/free-stylized-sexy-scifi-game-girl-character-05e2085a7b4f4638b2f8730fc5ae8c9d" target="_blank" rel="noopener">Grace (Nina's head)</a> — Canino3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/dancer-girl-fab3884d0cd0449193c2d43d1a1dd1a0" target="_blank" rel="noopener">Dancer girl (Zoé's head)</a> — vaess — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/stylized-women-b0b32706250a48f2a32d24506bd9f45a" target="_blank" rel="noopener">Stylized Women (Lily's head)</a> — YØD — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/cartoon-girl-character-rig-expression-41b6ad9f8848441e9347f129531b7366" target="_blank" rel="noopener">Cartoon Girl Character - Rig Expression (Yuki's head)</a> — P-Vi.Art — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/cartoon-asian-boy-db62a970abc549f58f8be3f53ac96f94" target="_blank" rel="noopener">cartoon Asian Boy (Sora's head)</a> — giyasudeen31 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/everyday-jane-casual-modern-woman-rigged-4c32c738e0074637beac26bbe670aca3" target="_blank" rel="noopener">Everyday Jane (Kira's head)</a> — XRProfXR — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/stylized-girl-bust-52a5aed845c4443cb4e02119e752692a" target="_blank" rel="noopener">Stylized Girl Bust (Ava's head)</a> — Stan — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/3december-day-08-earmuffs-cb44876e8d3849dbb6dfd559f284fc70" target="_blank" rel="noopener">3December day 08 earmuffs (Fluffy earmuffs)</a> — Aurelio Maldonado — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/3december-earmuffs-629c2b7ef5d44aceaf50fadca448eae4" target="_blank" rel="noopener">#3December - Earmuffs (Knitted earmuffs)</a> — P3TroV — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/hair-bow-hair-ribbon-388dc49d323d42fdbd08e53021c10e82" target="_blank" rel="noopener">Hair Bow, Hair Ribbon (Velvet bow)</a> — Rauschkugel — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/christmas-reindeer-headband-60b0f5bad10749208e9cb8e80082fbba" target="_blank" rel="noopener">Christmas Reindeer Headband (Reindeer antlers)</a> — Veicoo — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/low-poly-beanie-f1d328dc5d49429e8b381ca3c38a25c4" target="_blank" rel="noopener">Low-poly beanie (Docker beanie)</a> — Iggy3D — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/low-poly-cartoon-beanie-cap-b4e559480f364fdfb4915c046b0dc9a0" target="_blank" rel="noopener">Low Poly Cartoon Beanie Cap (Andes beanie)</a> — chroma3d — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/ushanka-trapper-hat-1046cd56a67d4b79902e47aa0daf3ccb" target="_blank" rel="noopener">Ushanka - Trapper Hat (Trapper hat)</a> — PeteDeee — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/beanie-with-pom-pom-16569f9d12da457aa20884fb8ea97080" target="_blank" rel="noopener">Beanie With Pom-Pom (Nordic pom-pom)</a> — lord cabal — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/helmetnormalao-93037025fcf04b5c8ff81a27ad269ccb" target="_blank" rel="noopener">Helmet(normal+AO) (Snow helmet)</a> — simanovskydmitry — CC-BY 4.0</li>
-          <li><a href="https://poly.pizza/m/n5nJIQAozN" target="_blank" rel="noopener">Star Coin</a> — Quaternius — CC0</li>
-          <li><a href="https://poly.pizza/m/09p9-Mnp4Sc" target="_blank" rel="noopener">Gem</a> — Poly by Google — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/cWKeLYaXdef" target="_blank" rel="noopener">Winter Sled</a> — Jakers_H — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/tQdzbZ1Cmw" target="_blank" rel="noopener">Stag</a> — Quaternius — CC0</li>
-          <li><a href="https://poly.pizza/m/7PZhxLFiGc2" target="_blank" rel="noopener">red lantern</a> — Sophie Kim — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/kDo0SbQW9Y" target="_blank" rel="noopener">Light bulb</a> — reelpersen — CC0</li>
-          <li><a href="https://poly.pizza/m/dGAmgoz6L4T" target="_blank" rel="noopener">kadomatsu</a> — sugamo — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/f7SPcHbOxQ" target="_blank" rel="noopener">Bonsai</a> — Zsky — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/bk19zLgwVAW" target="_blank" rel="noopener">Tree</a> — konta johanna — CC-BY 3.0</li>
-          <li><a href="https://poly.pizza/m/y4wdQpg767" target="_blank" rel="noopener">Shiba Inu</a> — Quaternius — CC0</li>
-          <li><a href="https://sketchfab.com/3d-models/e250ed3b9dc64417bd032005ea532aca" target="_blank" rel="noopener">Japan Shrine</a> — Blackarus — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/6d97fa4e42284a2bb652cacbf53c56e1" target="_blank" rel="noopener">Japanese pine tree</a> — hokugo_wd — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/7b1feb8d870d4c79bed5eddd2a9f7314" target="_blank" rel="noopener">Japanese Torii (Low Poly)</a> — helloworld68 — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb" target="_blank" rel="noopener">Japanese Toro</a> — André Bernardo — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/93acfc525f5c4a92930e3a246ce58cfd" target="_blank" rel="noopener">Ancient Bridge</a> — fruitsue — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/7c9e7c4e971f4953b06faf300cbb1209" target="_blank" rel="noopener">Japanese Cherry Tree (low-Poly)</a> — Sereib — CC-BY 4.0</li>
-          <li><a href="https://polyhaven.com/hdris/skies" target="_blank" rel="noopener">Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night</a> — Poly Haven — CC0</li>
-          <li><a href="https://kenney.nl/assets/particle-pack" target="_blank" rel="noopener">Particle Pack, Smoke Particles</a> — Kenney — CC0</li>
-          <li><a href="https://ambientcg.com/view?id=Snow007A" target="_blank" rel="noopener">Snow 007 A</a> — ambientCG — CC0</li>
-          <li><a href="https://fonts.google.com/specimen/Luckiest+Guy" target="_blank" rel="noopener">Luckiest Guy</a> — Astigmatic — Apache 2.0</li>
-          <li><a href="https://sketchfab.com/3d-models/modular-caves-66d33b65d4fc471db78a7e4da2232623" target="_blank" rel="noopener">Modular caves</a> — 3dAssetsForGames — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/ice-block-66efdeab7d214907b32bbcb47d9b55ad" target="_blank" rel="noopener">Ice Block</a> — bilgehan.korkmaz — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/ski-fi-fence-a07b5c0d2cd44e30a66c141d43dfedaa" target="_blank" rel="noopener">Ski-Fi Fence</a> — okystik — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4" target="_blank" rel="noopener">Wood Cottage - Lowpoly</a> — rkmorello — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/alpine-chalet-house-2ac40506a2d74e60be6e9df6657a6367" target="_blank" rel="noopener">Alpine Chalet house</a> — Gerhald — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236" target="_blank" rel="noopener">Chair Lift</a> — Kagelok — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/mountain-peak-fbd8fd40b51d40f5a7c0a7dc7526a192" target="_blank" rel="noopener">Mountain peak</a> — Bapichu — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/mountain-low-poly-for-distant-mountains-cb7f28b5ee0e4ddfb12700ff9d9d35c8" target="_blank" rel="noopener">Mountain low poly For distant mountains</a> — adventurer — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/chevron-f4a277b8d9cd47e0bea272eb58c1c5b0" target="_blank" rel="noopener">Chevron</a> — Dragos Circa — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/horkidui-custom-ski-pole-concept-7adec51aeab34cb39b89ccc687502e7b" target="_blank" rel="noopener">HorkidUI Custom Ski Pole Concept</a> — KylePCT — CC-BY 4.0</li>
-          <li><a href="https://poly.pizza/m/sOBfmF9nEY" target="_blank" rel="noopener">Race Flag</a> — Zsky — CC-BY 3.0</li>
-          <li><a href="https://sketchfab.com/3d-models/miniature-hot-spring-autumn-d552a6f0112b480181f13ea4633a22bf" target="_blank" rel="noopener">Miniature Hot Spring Autumn</a> — horse_water — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9" target="_blank" rel="noopener">Low-Poly Gold Coin</a> — BillieBones — CC-BY 4.0</li>
-          <li><a href="https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917" target="_blank" rel="noopener">Arch Sports Arco</a> — One Up Game Assets — CC-BY 4.0</li>
-          <li><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> — MIT</li>
+        <ul class="credits">
+          <li>
+            <a
+              href="https://kenney.nl/assets/holiday-kit"
+              target="_blank"
+              rel="noopener"
+              >Holiday Kit</a
+            >
+            — Kenney — CC0
+          </li>
+          <li>
+            <a
+              href="https://kenney.nl/assets/nature-kit"
+              target="_blank"
+              rel="noopener"
+              >Nature Kit</a
+            >
+            — Kenney — CC0
+          </li>
+          <li>
+            <a
+              href="https://kenney.nl/assets/mini-characters-1"
+              target="_blank"
+              rel="noopener"
+              >Mini Characters</a
+            >
+            — Kenney — CC0
+          </li>
+          <li>
+            <a
+              href="https://polyhaven.com/a/snow_02"
+              target="_blank"
+              rel="noopener"
+              >Snow 02</a
+            >
+            — Rob Tuytel, Poly Haven — CC0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/LVg3ynJDxa"
+              target="_blank"
+              rel="noopener"
+              >Present</a
+            >
+            — CreativeTrio — CC0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/07__lYTDdEH"
+              target="_blank"
+              rel="noopener"
+              >Torii Gate</a
+            >
+            — Hattie Stroud — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/8ZgGY1XCfuR"
+              target="_blank"
+              rel="noopener"
+              >torii</a
+            >
+            — sugamo — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/cXyQGUwmlA5"
+              target="_blank"
+              rel="noopener"
+              >Japanese Torii (lantern gate)</a
+            >
+            — Jacques Fourie — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/5gZfOZIW92k"
+              target="_blank"
+              rel="noopener"
+              >Japanese Stone Lamp</a
+            >
+            — Flopsi — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/0SguM8o_PMc"
+              target="_blank"
+              rel="noopener"
+              >Toro</a
+            >
+            — Matt Newell — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/2sPka6T7BqR"
+              target="_blank"
+              rel="noopener"
+              >Mount Fuji</a
+            >
+            — sugamo — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/1zS7ucaAd4J"
+              target="_blank"
+              rel="noopener"
+              >Pagoda</a
+            >
+            — Poly by Google — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/d1M5ncMBUDi"
+              target="_blank"
+              rel="noopener"
+              >Pagoda</a
+            >
+            — Poly by Google — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/auVD_m-ugF0"
+              target="_blank"
+              rel="noopener"
+              >Bamboo</a
+            >
+            — Poly by Google — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/0CX6wj64Swu"
+              target="_blank"
+              rel="noopener"
+              >Vending Machine</a
+            >
+            — Don Carson — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/6GBcyh7RSuB"
+              target="_blank"
+              rel="noopener"
+              >JapaneseWhiteFox</a
+            >
+            — Aimi Sekiguchi — CC-BY 3.0
+          </li>
+          <li>
+            Music: “Ski Show”, “Snowboard Show”, “Speed Racing”, “Motivation”
+            (alexzavesa), “Kawaii Japan”, supplied by the project owner
+          </li>
+          <li>
+            Music: “Electro Summer Positive Party” — Alex Kizenkov — Pixabay
+            Content License
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/84MpXMAPNQ"
+              target="_blank"
+              rel="noopener"
+              >Santa Hat</a
+            >
+            — J-Toastie — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/draiTvOLMQ"
+              target="_blank"
+              rel="noopener"
+              >Cat Beanie</a
+            >
+            — J-Toastie — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/IBL2UX2eOZ"
+              target="_blank"
+              rel="noopener"
+              >Frog Hat</a
+            >
+            — J-Toastie — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/Zh87A7UV3V"
+              target="_blank"
+              rel="noopener"
+              >Glasses / Pixel Glasses</a
+            >
+            — iPoly3D — CC0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/ps1-japanese-macaque-snow-monkey-ab43f905bcc545808ff8b797ff92eda8"
+              target="_blank"
+              rel="noopener"
+              >PS1 Japanese Macaque (Snow Monkey)</a
+            >
+            — uosew — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/1b757cde000240cb84d571032946bfe6"
+              target="_blank"
+              rel="noopener"
+              >Japanese house "minka" (gassho farmhouses)</a
+            >
+            — kolya5561 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/01ddb345553c4ddf9bd51400406434bb"
+              target="_blank"
+              rel="noopener"
+              >Minka House (Japanese Traditional House)</a
+            >
+            — FinnyInTheBinny — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/70f36c58345440fe8e7b6168854881e7"
+              target="_blank"
+              rel="noopener"
+              >Asian House Pack - Low Poly</a
+            >
+            — PolyDavid — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/335c9fd251a84b9b87a091b7ed7571a7"
+              target="_blank"
+              rel="noopener"
+              >Ski Goggles</a
+            >
+            — Sylvain Delandre (lemanitek) — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/8b27a5ff5c6f436ab18d6d1d5862aeb5"
+              target="_blank"
+              rel="noopener"
+              >Low-Poly Freeride Skis</a
+            >
+            — Romainhj — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/skis-87ec548477a948fe94d11f6f2eb4319d"
+              target="_blank"
+              rel="noopener"
+              >Skis</a
+            >
+            — sara3dbear — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/intermediate-advanced-snowboard-267e04a025434d7d8587ec2ee60ad62e"
+              target="_blank"
+              rel="noopener"
+              >Intermediate Advanced Snowboard</a
+            >
+            — Final Render Animation Studio — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/63695230beb44ae68650bdd4d914917f"
+              target="_blank"
+              rel="noopener"
+              >Oni</a
+            >
+            — Mardukblake — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/samurai-oni-6620782947774ce6b856416ef6d78739"
+              target="_blank"
+              rel="noopener"
+              >Samurai Oni</a
+            >
+            — minhdaow — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/snowboarder-onirix-b8a85b8427c64d098ca598188baca93c"
+              target="_blank"
+              rel="noopener"
+              >Snowboarder Onirix</a
+            >
+            — onirix — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/skiing-lady-52aabb1e0773487b93a6e56d0f0b875b"
+              target="_blank"
+              rel="noopener"
+              >Skiing Lady</a
+            >
+            — lancehuang526 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/mount-fuji-12b65715c6214cbe8f66fe4a7b9af4f3"
+              target="_blank"
+              rel="noopener"
+              >Mount Fuji</a
+            >
+            — bimadwiananto — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/mount-everest-himalaya-80d588d076a24019b7708d43e670a631"
+              target="_blank"
+              rel="noopener"
+              >Mount Everest - Himalaya</a
+            >
+            — dijix009 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/buddhist-stupa-shrine-realistic-low-poly-bf73366362cb42bba9d10fd96568741a"
+              target="_blank"
+              rel="noopener"
+              >Buddhist Stupa Shrine Realistic Low Poly</a
+            >
+            — Semantic Creation — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/prayer-wheel-8da83b65c713447586d7e6182d78dd06"
+              target="_blank"
+              rel="noopener"
+              >Prayer Wheel</a
+            >
+            — Özlem Çandır — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/yak-f04e827e94d048d2a72116faf0f67988"
+              target="_blank"
+              rel="noopener"
+              >yak</a
+            >
+            — toro ardido modelos 3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/low-poly-tents-collection-v1-3381abbe9aa0401ea6c6a2bea05f2f9a"
+              target="_blank"
+              rel="noopener"
+              >Low Poly Tents Collection (V1)</a
+            >
+            — CircuitZ — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/01109a50c608456e8162ce48e709b3d2"
+              target="_blank"
+              rel="noopener"
+              >Japanese hot springs</a
+            >
+            — seirogan — CC-BY 4.0
+          </li>
+          <li>
+            <a href="https://polyhaven.com" target="_blank" rel="noopener"
+              >Poly Haven</a
+            >
+            panoramas (Snowy Field, Winter Lake 01, Kloppenheim 02) — CC0
+          </li>
+          <li>
+            <a
+              href="https://ambientcg.com/view?id=Ice002"
+              target="_blank"
+              rel="noopener"
+              >Ice 002</a
+            >
+            — ambientCG — CC0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/2cbb90a5f22c4eeead51979b50f9d48c"
+              target="_blank"
+              rel="noopener"
+              >Cartoon Low Poly Snowcat Small</a
+            >
+            — antonmoek — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/e64b45f5c11c4aeca70be9a485d66ee7"
+              target="_blank"
+              rel="noopener"
+              >1379 Chairlift</a
+            >
+            — jaimerog — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/44ed4093f2904361898b9cbc3dcc1aa9"
+              target="_blank"
+              rel="noopener"
+              >Snowy North American Chalet Cabin</a
+            >
+            — artel_3D — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/d9bfef8e297146f5a428a45fb246077a"
+              target="_blank"
+              rel="noopener"
+              >Bridge_wooden (low-poly)</a
+            >
+            — Arigura — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/b4e559480f364fdfb4915c046b0dc9a0"
+              target="_blank"
+              rel="noopener"
+              >Low Poly Cartoon Beanie Cap</a
+            >
+            — chroma3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/1bd8786947054ebe8dcde3dabf944879"
+              target="_blank"
+              rel="noopener"
+              >Christmas Lights</a
+            >
+            — BehleCaleb — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/e6307768bff547229db86a6c67144237"
+              target="_blank"
+              rel="noopener"
+              >santa's sleigh</a
+            >
+            — amogusstrikesback2 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/d2c99d16f0b8475aafeb1709d28fe215"
+              target="_blank"
+              rel="noopener"
+              >Low Poly Igloo</a
+            >
+            — Pixel_Monster — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/78d71e90dec54343b583d49bbef85023"
+              target="_blank"
+              rel="noopener"
+              >An Simple Street Lamp Covered With Snow</a
+            >
+            — stefanorivera — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/c0bb08d1b9054213abcdca62c19580bf"
+              target="_blank"
+              rel="noopener"
+              >Wooden sign - low poly</a
+            >
+            — ForevereQ — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/9daa7e197807443cab2f1953372f92f2"
+              target="_blank"
+              rel="noopener"
+              >Horseshoe Magnet</a
+            >
+            — ArchieCGD — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/cartoon-boots-8bad3901edc7486b90f36bb185d1b830"
+              target="_blank"
+              rel="noopener"
+              >Cartoon Boots</a
+            >
+            — vesty — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/skate-kicker-game-ready-4k-53914bea4d7e4798a4535d3e445274a5"
+              target="_blank"
+              rel="noopener"
+              >Skate Kicker</a
+            >
+            — bralunit — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/low-poly-red-flag-wooden-pole-banner-8d52d2408ef84046bc0a0f6102ec41be"
+              target="_blank"
+              rel="noopener"
+              >Low Poly Red Flag - Wooden Pole Banner</a
+            >
+            — marishka1611 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/road-safety-pole-low-poly-traffic-delineator-3dde41f66cb345f3996df6068f002454"
+              target="_blank"
+              rel="noopener"
+              >Road Safety Pole – Low Poly Traffic Delineator</a
+            >
+            — KenVeel — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/free-stylized-cartoon-girl-rigged-character-dcaa822909ae4e04ad7eb85bc371a8c4"
+              target="_blank"
+              rel="noopener"
+              >Free Stylized Cartoon Girl (riders)</a
+            >
+            — Canino3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/free-cartoon-game-man-character-rigged-a69c8962f4a14ea89bf623d716a81411"
+              target="_blank"
+              rel="noopener"
+              >Free Cartoon Game Man (riders)</a
+            >
+            — Canino3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/free-stylized-cartoon-game-boy-character-rigged-92b4b22d14194be191c0df00f6e62b3d"
+              target="_blank"
+              rel="noopener"
+              >Free Stylized Cartoon Game Boy (riders)</a
+            >
+            — Canino3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/free-stylized-sexy-scifi-game-girl-character-05e2085a7b4f4638b2f8730fc5ae8c9d"
+              target="_blank"
+              rel="noopener"
+              >Grace (Nina's head)</a
+            >
+            — Canino3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/dancer-girl-fab3884d0cd0449193c2d43d1a1dd1a0"
+              target="_blank"
+              rel="noopener"
+              >Dancer girl (Zoé's head)</a
+            >
+            — vaess — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/stylized-women-b0b32706250a48f2a32d24506bd9f45a"
+              target="_blank"
+              rel="noopener"
+              >Stylized Women (Lily's head)</a
+            >
+            — YØD — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/cartoon-girl-character-rig-expression-41b6ad9f8848441e9347f129531b7366"
+              target="_blank"
+              rel="noopener"
+              >Cartoon Girl Character - Rig Expression (Yuki's head)</a
+            >
+            — P-Vi.Art — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/cartoon-asian-boy-db62a970abc549f58f8be3f53ac96f94"
+              target="_blank"
+              rel="noopener"
+              >cartoon Asian Boy (Sora's head)</a
+            >
+            — giyasudeen31 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/everyday-jane-casual-modern-woman-rigged-4c32c738e0074637beac26bbe670aca3"
+              target="_blank"
+              rel="noopener"
+              >Everyday Jane (Kira's head)</a
+            >
+            — XRProfXR — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/stylized-girl-bust-52a5aed845c4443cb4e02119e752692a"
+              target="_blank"
+              rel="noopener"
+              >Stylized Girl Bust (Ava's head)</a
+            >
+            — Stan — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/3december-day-08-earmuffs-cb44876e8d3849dbb6dfd559f284fc70"
+              target="_blank"
+              rel="noopener"
+              >3December day 08 earmuffs (Fluffy earmuffs)</a
+            >
+            — Aurelio Maldonado — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/3december-earmuffs-629c2b7ef5d44aceaf50fadca448eae4"
+              target="_blank"
+              rel="noopener"
+              >#3December - Earmuffs (Knitted earmuffs)</a
+            >
+            — P3TroV — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/hair-bow-hair-ribbon-388dc49d323d42fdbd08e53021c10e82"
+              target="_blank"
+              rel="noopener"
+              >Hair Bow, Hair Ribbon (Velvet bow)</a
+            >
+            — Rauschkugel — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/christmas-reindeer-headband-60b0f5bad10749208e9cb8e80082fbba"
+              target="_blank"
+              rel="noopener"
+              >Christmas Reindeer Headband (Reindeer antlers)</a
+            >
+            — Veicoo — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/low-poly-beanie-f1d328dc5d49429e8b381ca3c38a25c4"
+              target="_blank"
+              rel="noopener"
+              >Low-poly beanie (Docker beanie)</a
+            >
+            — Iggy3D — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/low-poly-cartoon-beanie-cap-b4e559480f364fdfb4915c046b0dc9a0"
+              target="_blank"
+              rel="noopener"
+              >Low Poly Cartoon Beanie Cap (Andes beanie)</a
+            >
+            — chroma3d — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/ushanka-trapper-hat-1046cd56a67d4b79902e47aa0daf3ccb"
+              target="_blank"
+              rel="noopener"
+              >Ushanka - Trapper Hat (Trapper hat)</a
+            >
+            — PeteDeee — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/beanie-with-pom-pom-16569f9d12da457aa20884fb8ea97080"
+              target="_blank"
+              rel="noopener"
+              >Beanie With Pom-Pom (Nordic pom-pom)</a
+            >
+            — lord cabal — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/helmetnormalao-93037025fcf04b5c8ff81a27ad269ccb"
+              target="_blank"
+              rel="noopener"
+              >Helmet(normal+AO) (Snow helmet)</a
+            >
+            — simanovskydmitry — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/n5nJIQAozN"
+              target="_blank"
+              rel="noopener"
+              >Star Coin</a
+            >
+            — Quaternius — CC0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/09p9-Mnp4Sc"
+              target="_blank"
+              rel="noopener"
+              >Gem</a
+            >
+            — Poly by Google — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/cWKeLYaXdef"
+              target="_blank"
+              rel="noopener"
+              >Winter Sled</a
+            >
+            — Jakers_H — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/tQdzbZ1Cmw"
+              target="_blank"
+              rel="noopener"
+              >Stag</a
+            >
+            — Quaternius — CC0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/7PZhxLFiGc2"
+              target="_blank"
+              rel="noopener"
+              >red lantern</a
+            >
+            — Sophie Kim — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/kDo0SbQW9Y"
+              target="_blank"
+              rel="noopener"
+              >Light bulb</a
+            >
+            — reelpersen — CC0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/dGAmgoz6L4T"
+              target="_blank"
+              rel="noopener"
+              >kadomatsu</a
+            >
+            — sugamo — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/f7SPcHbOxQ"
+              target="_blank"
+              rel="noopener"
+              >Bonsai</a
+            >
+            — Zsky — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/bk19zLgwVAW"
+              target="_blank"
+              rel="noopener"
+              >Tree</a
+            >
+            — konta johanna — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/y4wdQpg767"
+              target="_blank"
+              rel="noopener"
+              >Shiba Inu</a
+            >
+            — Quaternius — CC0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/e250ed3b9dc64417bd032005ea532aca"
+              target="_blank"
+              rel="noopener"
+              >Japan Shrine</a
+            >
+            — Blackarus — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/6d97fa4e42284a2bb652cacbf53c56e1"
+              target="_blank"
+              rel="noopener"
+              >Japanese pine tree</a
+            >
+            — hokugo_wd — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/7b1feb8d870d4c79bed5eddd2a9f7314"
+              target="_blank"
+              rel="noopener"
+              >Japanese Torii (Low Poly)</a
+            >
+            — helloworld68 — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb"
+              target="_blank"
+              rel="noopener"
+              >Japanese Toro</a
+            >
+            — André Bernardo — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/93acfc525f5c4a92930e3a246ce58cfd"
+              target="_blank"
+              rel="noopener"
+              >Ancient Bridge</a
+            >
+            — fruitsue — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/7c9e7c4e971f4953b06faf300cbb1209"
+              target="_blank"
+              rel="noopener"
+              >Japanese Cherry Tree (low-Poly)</a
+            >
+            — Sereib — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://polyhaven.com/hdris/skies"
+              target="_blank"
+              rel="noopener"
+              >Golden Gate Hills, The Sky Is On Fire, Rogland Clear Night</a
+            >
+            — Poly Haven — CC0
+          </li>
+          <li>
+            <a
+              href="https://kenney.nl/assets/particle-pack"
+              target="_blank"
+              rel="noopener"
+              >Particle Pack, Smoke Particles</a
+            >
+            — Kenney — CC0
+          </li>
+          <li>
+            <a
+              href="https://ambientcg.com/view?id=Snow007A"
+              target="_blank"
+              rel="noopener"
+              >Snow 007 A</a
+            >
+            — ambientCG — CC0
+          </li>
+          <li>
+            <a
+              href="https://fonts.google.com/specimen/Luckiest+Guy"
+              target="_blank"
+              rel="noopener"
+              >Luckiest Guy</a
+            >
+            — Astigmatic — Apache 2.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/modular-caves-66d33b65d4fc471db78a7e4da2232623"
+              target="_blank"
+              rel="noopener"
+              >Modular caves</a
+            >
+            — 3dAssetsForGames — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/ice-block-66efdeab7d214907b32bbcb47d9b55ad"
+              target="_blank"
+              rel="noopener"
+              >Ice Block</a
+            >
+            — bilgehan.korkmaz — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/ski-fi-fence-a07b5c0d2cd44e30a66c141d43dfedaa"
+              target="_blank"
+              rel="noopener"
+              >Ski-Fi Fence</a
+            >
+            — okystik — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/wood-cottage-lowpoly-1f0e4563c9b6421f8bb73d3f059d5ef4"
+              target="_blank"
+              rel="noopener"
+              >Wood Cottage - Lowpoly</a
+            >
+            — rkmorello — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/alpine-chalet-house-2ac40506a2d74e60be6e9df6657a6367"
+              target="_blank"
+              rel="noopener"
+              >Alpine Chalet house</a
+            >
+            — Gerhald — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/chair-lift-afd305cdd4cb450f80b59f24b4b3e236"
+              target="_blank"
+              rel="noopener"
+              >Chair Lift</a
+            >
+            — Kagelok — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/mountain-peak-fbd8fd40b51d40f5a7c0a7dc7526a192"
+              target="_blank"
+              rel="noopener"
+              >Mountain peak</a
+            >
+            — Bapichu — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/mountain-low-poly-for-distant-mountains-cb7f28b5ee0e4ddfb12700ff9d9d35c8"
+              target="_blank"
+              rel="noopener"
+              >Mountain low poly For distant mountains</a
+            >
+            — adventurer — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/chevron-f4a277b8d9cd47e0bea272eb58c1c5b0"
+              target="_blank"
+              rel="noopener"
+              >Chevron</a
+            >
+            — Dragos Circa — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/horkidui-custom-ski-pole-concept-7adec51aeab34cb39b89ccc687502e7b"
+              target="_blank"
+              rel="noopener"
+              >HorkidUI Custom Ski Pole Concept</a
+            >
+            — KylePCT — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://poly.pizza/m/sOBfmF9nEY"
+              target="_blank"
+              rel="noopener"
+              >Race Flag</a
+            >
+            — Zsky — CC-BY 3.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/miniature-hot-spring-autumn-d552a6f0112b480181f13ea4633a22bf"
+              target="_blank"
+              rel="noopener"
+              >Miniature Hot Spring Autumn</a
+            >
+            — horse_water — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/7a40d686492545d1a6f6bd0c487f1cb9"
+              target="_blank"
+              rel="noopener"
+              >Low-Poly Gold Coin</a
+            >
+            — BillieBones — CC-BY 4.0
+          </li>
+          <li>
+            <a
+              href="https://sketchfab.com/3d-models/fc6fd6cf871b48bfab0d81741e0cb917"
+              target="_blank"
+              rel="noopener"
+              >Arch Sports Arco</a
+            >
+            — One Up Game Assets — CC-BY 4.0
+          </li>
+          <li>
+            <a href="https://threejs.org" target="_blank" rel="noopener"
+              >Three.js</a
+            >
+            — MIT
+          </li>
         </ul>
-        <p>CC-BY 3.0 models: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/3.0</a>. Changes: recoloured, textures baked to vertex colours, compressed. Everything else is original.</p>
-        <form method="dialog" class="actions"><button class="btn btn--primary" data-i18n="close">Close</button></form>
+        <p>
+          CC-BY 3.0 models:
+          <a
+            href="https://creativecommons.org/licenses/by/3.0/"
+            target="_blank"
+            rel="noopener"
+            >creativecommons.org/licenses/by/3.0</a
+          >. Changes: recoloured, textures baked to vertex colours, compressed.
+          Everything else is original.
+        </p>
+        <form method="dialog" class="actions">
+          <button class="btn btn--primary" data-i18n="close">Close</button>
+        </form>
       </dialog>
 
-      <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <div
+        id="sr-live"
+        class="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
