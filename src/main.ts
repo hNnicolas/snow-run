@@ -1,3 +1,4 @@
+import './core/Migrate';
 import { profile } from './game/Profile';
 import { renderModelIcons } from './ui/ModelIcons';
 import './style.css';

@@ -44,6 +44,20 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <script>
       document.documentElement.classList.add("js");
+      // Old domain: carry the saves over to the main one (localStorage is per origin).
+      if (location.hostname === "snow-run-six.vercel.app") {
+        var save = {};
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf("snow-run:") === 0) save[k] = localStorage.getItem(k);
+          }
+        } catch (e) {}
+        var hash = Object.keys(save).length
+          ? "#import=" + encodeURIComponent(JSON.stringify(save))
+          : "";
+        location.replace("https://snowrun.vercel.app/" + location.search + hash);
+      }
     </script>
   </head>
   <body>
