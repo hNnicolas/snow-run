@@ -1,5 +1,5 @@
 const en = {
-  'meta.title': 'Snow Run — a 3D Christmas downhill',
+  'meta.title': 'Snow Run — Merry Christmas!',
   loading: 'Loading',
   play: 'Play',
   settings: 'Settings',
