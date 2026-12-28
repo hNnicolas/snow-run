@@ -25,6 +25,7 @@ Ski or snowboard down six mountains: switch lanes, jump kickers and snowcats, du
 - [Technical overview](#technical-overview)
 - [Development](#development)
 - [Credits](#credits)
+- [License](#license)
 
 ---
 
@@ -186,3 +187,7 @@ Pushes to `main` deploy automatically to Vercel and GitHub Pages. For GitHub Pag
 - **Skies and textures**: Poly Haven and ambientCG (CC0); particles by Kenney (CC0).
 - **Font**: Luckiest Guy by Astigmatic (Apache 2.0).
 - **Music**: tracks supplied by the project owner; Himalayan Peaks: “Electro Summer Positive Party” by Alex Kizenkov (Pixabay Content License).
+
+## License
+
+Source code under the [MIT License](LICENSE). Third-party assets keep their own licenses, listed in [ASSETS_CREDITS.md](ASSETS_CREDITS.md).
